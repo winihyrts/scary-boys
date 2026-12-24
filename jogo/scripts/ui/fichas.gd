@@ -1,25 +1,37 @@
 extends RefCounted
 ## Textos e números das telas de menu: ficha de cada personagem e o mapa do mundo.
 
+## Classes dos personagens: Tanque segura a porrada, Dano derruba rápido, Controlador controla a luta e ajuda o grupo.
+const CLASSES := ["tanque", "dano", "controlador"]
+const CLASSE_NOME := {"tanque": "Tanque", "dano": "Dano", "controlador": "Controlador"}
+const CLASSE_COR := {"tanque": Color(0.35, 0.7, 0.95), "dano": Color(0.95, 0.4, 0.3), "controlador": Color(0.7, 0.5, 0.95)}
+
+static func classe(id: String) -> String:
+	return str(HEROIS.get(id, {}).get("classe", "controlador"))
+
+## Personagens de uma classe, na ordem do jogo.
+static func da_classe(c: String) -> Array:
+	return Data.CHARACTER_ORDER.filter(func(id): return classe(id) == c)
+
 ## Ficha dos personagens. Barras de 1 a 5 (a vida vem da progressão de verdade).
 const HEROIS := {
-	"devorador": {"papel": "Tanque · Corpo a corpo", "dano": 3, "velocidade": 2, "alcance": 1, "dificuldade": 2,
+	"devorador": {"classe": "tanque", "papel": "Tanque · Corpo a corpo", "dano": 3, "velocidade": 2, "alcance": 1, "dificuldade": 2,
 		"historia": "Come de tudo e fica mais forte a cada mordida. Quanto mais comida, maior (e mais perigoso) ele fica. É quem segura a porrada pro grupo."},
-	"palito": {"papel": "Assassino · Ágil", "dano": 4, "velocidade": 5, "alcance": 1, "dificuldade": 4,
+	"palito": {"classe": "dano", "papel": "Dano · Assassino ágil", "dano": 4, "velocidade": 5, "alcance": 1, "dificuldade": 4,
 		"historia": "Magro feito um palito e rápido feito um fantasma. Tem pouca vida, mas some na frente dos monstros e rasga tudo com as unhas."},
-	"tatame": {"papel": "Lutador · Controle", "dano": 3, "velocidade": 3, "alcance": 1, "dificuldade": 3,
+	"tatame": {"classe": "tanque", "papel": "Tanque · Lutador", "dano": 3, "velocidade": 3, "alcance": 1, "dificuldade": 3,
 		"historia": "Faixa preta que resolve tudo no chão: agarra, derruba e finaliza qualquer um, até chefe. Leva menos dano que os outros."},
-	"eclipse": {"papel": "Assassino · Sombras", "dano": 5, "velocidade": 4, "alcance": 1, "dificuldade": 4,
+	"eclipse": {"classe": "controlador", "papel": "Controlador · Sombras", "dano": 5, "velocidade": 4, "alcance": 1, "dificuldade": 4,
 		"historia": "Vive no escuro. Salta pelas sombras, aparece atrás dos monstros e apaga a luz pra deixar todo mundo cego."},
-	"raquetador": {"papel": "Atirador · De longe", "dano": 3, "velocidade": 3, "alcance": 5, "dificuldade": 2,
+	"raquetador": {"classe": "dano", "papel": "Dano · Atirador de longe", "dano": 3, "velocidade": 3, "alcance": 5, "dificuldade": 2,
 		"historia": "Joga de fora da confusão: bolinhas de tênis que quicam de monstro em monstro. Bom pra quem está começando."},
-	"joelho": {"papel": "Brigão · Investida", "dano": 4, "velocidade": 3, "alcance": 2, "dificuldade": 3,
+	"joelho": {"classe": "tanque", "papel": "Tanque · Investida", "dano": 4, "velocidade": 3, "alcance": 2, "dificuldade": 3,
 		"historia": "Um joelho de titânio com mola. Rola pra carregar, atropela no arranque e cai do céu numa joelhada orbital."},
-	"prompt": {"papel": "Invocador · Desenhos", "dano": 2, "velocidade": 3, "alcance": 3, "dificuldade": 4,
+	"prompt": {"classe": "controlador", "papel": "Controlador · Desenhos", "dano": 2, "velocidade": 3, "alcance": 3, "dificuldade": 4,
 		"historia": "Desenha cópias tortas dos monstros pra brigar do lado dele. Quanto mais desenho na tela, melhor."},
-	"elimar": {"papel": "Suporte · Cura", "dano": 2, "velocidade": 3, "alcance": 4, "dificuldade": 2,
+	"elimar": {"classe": "controlador", "papel": "Controlador · Suporte e cura", "dano": 2, "velocidade": 3, "alcance": 4, "dificuldade": 2,
 		"historia": "O garçom do grupo: a comida que ele pega cura os amigos, e cada shake tem um efeito diferente."},
-	"mister": {"papel": "Líder · Seguidores", "dano": 3, "velocidade": 3, "alcance": 2, "dificuldade": 3,
+	"mister": {"classe": "controlador", "papel": "Controlador · Seguidores", "dano": 3, "velocidade": 3, "alcance": 2, "dificuldade": 3,
 		"historia": "Monstro que ele derrota vira fã e passa a seguir ele. Com a galera toda junta, vira escudo."},
 }
 

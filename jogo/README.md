@@ -38,6 +38,7 @@ A tela inicial tem abas no topo; à direita ficam a versão, **Criar sala**, **E
 - **Heróis:** escolha o herói (fica salvo), veja o modelo girando, a ficha e a passiva.
 - **Mapa:** lista de capítulos e mapa do mundo; clique para ver e jogue os liberados.
 - **Equipamento:** vista, tire ou jogue fora itens da bolsa.
+- **Classes:** Tanque (Devorador, Joelho, Tatame), Dano (Raquetador, Palito) e Controlador (Eclipse, Prompt, Elimar, Mister).
 - **Habilidades:** troque o Q (Dano), R (Defesa) e E (Controle), com filtros (do personagem, universais, SB-Poderes, defesas novas, expansão).
 - **Engrenagem:** áudio, tela cheia, guia do Capítulo 1, controles e atualização.
 - **Faixa laranja:** aparece embaixo do topo só quando sai versão nova (botão Atualizar).

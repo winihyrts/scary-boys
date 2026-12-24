@@ -630,22 +630,27 @@ func _progress_dots() -> HBoxContainer:
 func _view_heroes(col: VBoxContainer) -> void:
 	var info: Dictionary = Fichas.HEROIS[hero]
 	var c: Dictionary = Data.character(hero)
-	_header(col, "Escolha seu herói", _hero_name(hero), [[info["papel"], TEAL], ["Nível %d" % Prog.nivel(hero), ACCENT]], "",
+	var cls := Fichas.classe(hero)
+	_header(col, "Escolha seu herói", _hero_name(hero), [[Fichas.CLASSE_NOME[cls], Fichas.CLASSE_COR[cls]], [info["papel"].get_slice(" · ", 1), TEAL], ["Nível %d" % Prog.nivel(hero), ACCENT]], "",
 		[_button("Ver habilidades", show_tab.bind("habilidades")), _button("Jogar com ele", _solo.bind(-1), true)])
 	var row := _row(col)
 	var a := _card("Elenco", "clique para escolher")
 	row.add_child(a[0])
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 8)
-	a[1].add_child(grid)
-	for id in Data.CHARACTER_ORDER:
+	# separados por classe: Tanque, Dano, Controlador
+	var grid: HBoxContainer
+	var cur_cls := ""
+	for id in Fichas.da_classe("tanque") + Fichas.da_classe("dano") + Fichas.da_classe("controlador"):
 		if not Data.is_playable(id):
 			continue
+		if Fichas.classe(id) != cur_cls:
+			cur_cls = Fichas.classe(id)
+			a[1].add_child(_label(Fichas.CLASSE_NOME[cur_cls].to_upper(), 13, Fichas.CLASSE_COR[cur_cls], true))
+			grid = HBoxContainer.new()
+			grid.add_theme_constant_override("separation", 8)
+			a[1].add_child(grid)
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
-		cell.add_child(_clickable(_portrait(id, 114, id == hero), _pick_hero.bind(id)))
+		cell.add_child(_clickable(_portrait(id, 84, id == hero), _pick_hero.bind(id)))
 		var short := _hero_name(id).get_slice(" ", 0) if id != "devorador" else "Devorador"
 		var n := _label("%s · %d" % [short, Prog.nivel(id)], 13, ACCENT if id == hero else MUTED, true)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

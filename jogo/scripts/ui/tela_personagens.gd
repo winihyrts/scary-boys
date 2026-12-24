@@ -60,7 +60,8 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	grid.position = Vector2(42, 124)
 	root.add_child(grid)
-	for id in Data.CHARACTER_ORDER:
+	# ordem por classe: Tanque, Dano, Controlador (o selo no canto diz a classe)
+	for id in Fichas.da_classe("tanque") + Fichas.da_classe("dano") + Fichas.da_classe("controlador"):
 		grid.add_child(_card(id))
 
 	# Jogadores na sala
@@ -252,6 +253,18 @@ func _card(id: String) -> Control:
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(tag)
 	_tags[id] = tag
+	var cls := Fichas.classe(id)
+	var cl := Label.new()
+	cl.text = Fichas.CLASSE_NOME[cls].to_upper()
+	cl.add_theme_font_size_override("font_size", 11)
+	cl.add_theme_color_override("font_color", Fichas.CLASSE_COR[cls])
+	cl.add_theme_color_override("font_outline_color", Color.BLACK)
+	cl.add_theme_constant_override("outline_size", 4)
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cl.position = Vector2(0, 4)
+	cl.size = Vector2(128, 16)
+	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(cl)
 	return b
 
 ## Mostra a ficha e o modelo do personagem. "picked" faz ele comemorar.
@@ -392,7 +405,8 @@ func _fill_abilities(info: Dictionary) -> void:
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.add_child(_icon(id, slot.to_upper(), slot == "e"))
 		var cd := Habilidades.cd_total(shown, id)
-		var tag := ("forte" if slot == "e" else "") + ("  ·  recarga %d s" % int(cd) if cd > 0 else "")
+		var cat_n := str(Habilidades.Categorias.NOMES.get(Habilidades.categoria_do_slot(slot), ""))
+		var tag := cat_n + ("  ·  recarga %d s" % int(cd) if cd > 0 else "")
 		inner.add_child(_ability_texts(Habilidades.nome(shown, id), tag.strip_edges(), Habilidades.desc(shown, id)))
 		var arrow: Label = main.label("▾", 20, Color("acc6dc"))
 		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
