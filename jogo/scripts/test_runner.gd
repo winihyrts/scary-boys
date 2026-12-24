@@ -1,0 +1,3002 @@
+extends Node
+## Testes automáticos sem janela. Uso:
+##   godot --headless --path jogo -- --teste solo
+##   godot --headless --path jogo -- --teste host     (em outro terminal: -- --teste cliente)
+
+var _failures := 0
+var _mode := "solo"
+const Fichas := preload("res://scripts/ui/fichas.gd")
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find("--teste")
+	if i >= 0 and i + 1 < args.size():
+		_mode = args[i + 1]
+	print("[teste] modo: ", _mode)
+	match _mode:
+		"solo": _run_solo()
+		"host": _run_host()
+		"cliente": _run_client()
+		"foto": _run_photos()
+		"arte": _run_art_report()
+		"nomes": _nomes()
+		"capitulos": _run_chapters()
+		"fotos_codex": _run_codex_photos()
+		"fotos_capitulos": _run_chapter_photos()
+		"personagens": _run_characters()
+		"personagens2": _run_new_characters()
+		"monstros": _run_monsters()
+		"ilha": _run_island()
+		"fotos_ilha": _run_island_photos()
+		"fotos_v9": _run_v9_photos()
+		"v9": _run_v9()
+		"fotos_menu": _run_menu_photos()
+		"menu": _run_menu_tests()
+		"fotos_v11": _run_v11_photos()
+		"fotos_fx": _run_fx_photos()
+		"expansao": _run_expansao()
+		"fotos_v13": _run_v13_photos()
+		"fotos_impacto": _run_impact_photos()
+		"atualizador": _run_updater()
+		"fotos_titulo": _run_title_photo()
+		"v11": _run_v11()
+		"fotos_v7": _run_v7_photos()
+		"fotos_v6": _run_v6_photos()
+		_: _finish()
+
+func check(cond: bool, what: String) -> void:
+	if cond:
+		print("  ok   ", what)
+	else:
+		_failures += 1
+		print("  FALHA ", what)
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func _world() -> Node3D:
+	return get_parent().world
+
+func _finish() -> void:
+	print("[teste] %s" % ("TUDO OK" if _failures == 0 else "%d falha(s)" % _failures))
+	get_tree().quit(0 if _failures == 0 else 1)
+
+# ---------- Solo ----------
+
+func _run_solo() -> void:
+	Net.start_solo()
+	Net.choose_character("devorador")
+	check(Net.players[1]["personagem"] == "devorador", "escolher Devorador na sala")
+	Net.choose_character("ninguem")
+	check(Net.players[1]["personagem"] == "devorador", "personagem que não existe não pode ser escolhido")
+	Net.start_game(0)
+	await frames(10)
+	var w := _world()
+	check(w != null and w.is_inside_tree(), "partida começou")
+	var p: Node3D = w.local_player
+	check(p != null, "jogador local apareceu")
+	var enemies := get_tree().get_nodes_in_group("enemies")
+	check(enemies.size() == 24, "24 monstros (11 + 4 rastejantes + 3 bandos de morcegos) no capítulo 1 (veio %d)" % enemies.size())
+	check(get_tree().get_nodes_in_group("players").size() == 1, "1 jogador")
+	check(w._story_panel.visible, "história do capítulo aparece")
+
+	# --- Devorador ---
+	var kit = p.kit
+
+	# --- Comidas e vida ---
+	var Pickup = load("res://scripts/pickup.gd")
+	var counts := {}
+	for n in 400:
+		var f: String = Pickup.random_food()
+		counts[f] = counts.get(f, 0) + 1
+	check(counts.size() == 3 and counts["maca"] > counts["hamburguer"] and counts["hamburguer"] > counts["pizza"], "sorteio: maçã comum, pizza rara %s" % counts)
+	p.hp = 10.0
+	p.eat_food(3)
+	check(kit.charges == 3 and is_equal_approx(p.hp, 16.0), "pizza vale 3: +3 cargas e +6 de vida")
+	p.eat_food(2)
+	check(kit.charges == 5 and is_equal_approx(p.hp, 20.0), "hambúrguer vale 2 e a vida não passa do máximo")
+	p.eat_food(1)
+	check(kit.charges == 6, "maçã vale 1")
+	kit.charges = 0
+	var pick_kinds := []
+	for node in w.get_node("Entities").get_children():
+		if node.get("kind") != null and node.has_method("_build_cross"):
+			pick_kinds.append(node.kind)
+	check(pick_kinds.has("vida") and pick_kinds.filter(func(k): return k in ["maca", "hamburguer", "pizza"]).size() == 3, "mapa tem vida e 3 comidas sorteadas %s" % [pick_kinds])
+	for n in 6:
+		p.eat_food()
+	await frames(1)
+	check(is_equal_approx(p.visual_scale, 1.3), "tamanho 1,30× com 6 cargas")
+	check(is_equal_approx(kit.damage_mult(), 1.3), "+30% de dano com 6 cargas")
+	for n in 8:
+		p.eat_food()
+	await frames(1)
+	check(kit.charges == 14, "cargas sem limite (veio %d)" % kit.charges)
+	check(is_equal_approx(p.visual_scale, 1.5) and is_equal_approx(kit.damage_mult(), 1.7), "com 14 cargas: tamanho para em 1,5×, dano continua subindo (+70%%)")
+	kit.charges = 6
+	var start: Vector3 = p.position
+	p.aim_dir = Vector3(1, 0, 0)
+	kit.use_technique()
+	check(kit.charges == 4 and kit.tech_cd > 0, "Barrigada gasta 2 cargas e entra em recarga")
+	await frames(20)
+	check(p.position.distance_to(start) > 1.5, "Barrigada avança (%.1f m)" % p.position.distance_to(start))
+	kit.charges = 1
+	kit.tech_cd = 0
+	kit.use_technique()
+	check(kit.charges == 1, "Barrigada com 1 carga falha sem gastar")
+	kit.use_special()
+	check(kit._giant_time == 0, "Rodízio sem 6 cargas falha")
+	kit.charges = 8
+	kit.use_special()
+	await frames(3)
+	check(kit._giant_time > 0 and kit.charges == 2 and p.visual_scale > 1.8, "Rodízio gasta 6 cargas e vira gigante (%.2f×)" % p.visual_scale)
+	p.eat_food()
+	check(kit.charges == 2, "durante o Rodízio comida não dá carga")
+	# Barrigada no chão: monstro perto leva dano, fica tonto e a câmera treme
+	var near_e: Node3D = null
+	for e in enemies:
+		if is_instance_valid(e) and e.kind == "zumbi":
+			near_e = e
+			break
+	near_e.position = p.position + Vector3(2, 0, 0)
+	near_e.hp = 200.0
+	var stomp_hp: float = near_e.hp
+	kit._stomp()
+	check(near_e.hp < stomp_hp - 10.0 and near_e._stun > 0, "barrigada no chão: dano forte e monstro tonto")
+	check(w._shake > 0, "câmera treme na barrigada")
+	await get_tree().create_timer(0.2).timeout
+	check(p._flop_time > 0 or p.visual.rotation.x < -0.2, "Devorador cai de barriga (animação)")
+	near_e.hp = near_e.max_hp
+	near_e._stun = 0.0
+
+	# --- Ataque em monstro ---
+	var zombie: Node3D = null
+	for e in enemies:
+		if e.kind == "zumbi":
+			zombie = e
+			break
+	# Mira travada: cursor perto do monstro → alvo é ele e o corpo vira pra ele
+	zombie.position = p.position + Vector3(3, 0, 0)
+	p._update_aim(zombie.position + Vector3(0.6, 0, 0.6))
+	check(p.target_enemy == zombie and p.aim_dir.dot(Vector3.RIGHT) > 0.99, "mira trava no monstro perto do cursor")
+	p.face_aim_now()
+	check(absf(angle_difference(p.rotation.y, atan2(-1.0, 0.0))) < 0.01, "ataque vira o corpo na hora pro alvo")
+	p._update_aim(p.position + Vector3(-3, 0, 0))
+	check(p.target_enemy != zombie, "mira solta quando o cursor vai pro outro lado")
+	var hp_before: float = zombie.hp
+	p.hit_enemy(zombie, 5.0, Vector3.RIGHT, 1.0)
+	check(zombie.hp == hp_before - 5.0, "golpe tira vida do monstro")
+	p.hit_enemy(zombie, 100.0, Vector3.RIGHT, 1.0)
+	await frames(2)
+	check(not is_instance_valid(zombie), "monstro morre e some")
+
+	# --- Dano, cair e derrota no solo ---
+	var full_hp: float = p.hp
+	p.take_damage(5.0, p.position + Vector3.FORWARD)
+	check(p.hp == full_hp - 5.0, "jogador recebe dano (vida %s)" % p.hp)
+	kit.on_down()
+	p._invuln = 0
+	p.take_damage(50.0, p.position)
+	check(p.downed, "jogador cai com vida zero")
+	await frames(60)
+	check(w._ended, "sozinho e caído: missão falha")
+
+	# --- Palito (nova partida) ---
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("palito")
+	Net.start_game(0)
+	await frames(10)
+	w = _world()
+	p = w.local_player
+	kit = p.kit
+	check(p.character_id == "palito", "jogando de Palito")
+	kit.use_special()
+	check(kit.special_cd == 0, "Manicure sem garras falha")
+	p.take_damage(2.0, p.position + Vector3.FORWARD)
+	await frames(1)
+	check(p.claws and kit.flat_bonus() == 3.0, "apanhar abre as garras (+3 de dano)")
+	check(kit.hit_flags().get("sangrar", false), "garras aplicam sangramento")
+	kit.use_technique()
+	check(p.invisible, "De Perfil deixa invisível")
+	var archer: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.kind == "arqueiro":
+			archer = e
+	archer.position = p.position + Vector3(3, 0, 0)
+	await frames(5)
+	check(archer._target == null, "monstro não mira o Palito invisível")
+	p.attack()
+	check(not p.invisible, "atacar revela")
+	# Esquiva dupla e mais rápida
+	check(is_equal_approx(kit.speed_mult(), 1.2), "Palito anda 20% mais rápido")
+	p.rolls_left = 2
+	p.roll_cd = 0
+	p._roll_time = 0
+	p.start_roll(Vector3.RIGHT)
+	check(p.rolling and p.rolls_left == 1, "1ª esquiva")
+	p._roll_time = 0
+	p.rolling = false
+	p.start_roll(Vector3.LEFT)
+	check(p.rolling and p.rolls_left == 0, "2ª esquiva seguida (esquiva dupla)")
+	p._roll_time = 0
+	p.rolling = false
+	p.start_roll(Vector3.LEFT)
+	check(p.rolls_left == 0 and not p.rolling, "3ª esquiva espera recarregar")
+	await get_tree().create_timer(2.8).timeout
+	check(p.rolls_left == 2, "esquivas recarregam (%d)" % p.rolls_left)
+	# Sangramento
+	var hp_a: float = archer.hp
+	p.hit_enemy(archer, 1.0, Vector3.RIGHT, 0.0, {"sangrar": true})
+	await frames(200)
+	check(archer.hp <= hp_a - 3.0 or not is_instance_valid(archer), "sangramento tira vida com o tempo")
+
+	# --- Níveis e melhorias ---
+	Prog._data.erase("palito")
+	p._apply_progress(true)
+	check(p.nivel == 1 and p.max_hp == 14.0, "Palito começa no nível 1 com 14 de vida (é o mais magro)")
+	p.hp = 5.0
+	p.gain_xp(100)
+	var d: Dictionary = Prog.of("palito")
+	check(p.nivel == 2 and d["xp"] == 60 and d["pontos"] == 1, "100 XP: nível 2, sobra 60, 1 ponto (%s)" % d)
+	check(p.hp == p.max_hp, "subir de nível cura tudo")
+	check(is_equal_approx(p.max_hp, 14.6), "nível 2: a vida máxima cresce sozinha (%.1f)" % p.max_hp)
+	check(Prog.upgrade("palito", "vida") and is_equal_approx(p.max_hp, 17.6) and is_equal_approx(p.hp, 17.6), "melhoria de Vida: +3 (%.1f)" % p.max_hp)
+	check(not Prog.upgrade("palito", "forca"), "sem pontos não melhora")
+	Prog.of("palito")["pontos"] = 2
+	Prog.upgrade("palito", "forca")
+	Prog.upgrade("palito", "protecao")
+	check(is_equal_approx(Prog.damage_mult("palito"), 1.08 * 1.015), "Força: +8% de dano (e +1,5% do nível 2)")
+	p._invuln = 0
+	var hp_prot: float = p.hp
+	p.take_damage(10.0, p.position + Vector3.FORWARD)
+	check(is_equal_approx(hp_prot - p.hp, 9.4), "Proteção: 10 de dano vira 9,4")
+	Prog.reset_points("palito")
+	check(Prog.of("palito")["pontos"] == 3 and is_equal_approx(p.max_hp, 14.6), "redistribuir devolve os pontos")
+	Prog.of("palito")["pontos"] = 0
+	var xp_before: int = Prog.of("palito")["xp"] + 1000 * Prog.nivel("palito")
+	var victim: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.kind == "zumbi":
+			victim = e
+			break
+	p.hit_enemy(victim, 60.0, Vector3.RIGHT, 0.0)
+	await frames(3)
+	check(Prog.of("palito")["xp"] + 1000 * Prog.nivel("palito") > xp_before, "matar monstro dá XP")
+	check(w.melhorias_panel != null and not w.melhorias_open(), "painel de melhorias existe e começa fechado")
+	p.hp = p.max_hp
+
+	# --- Ataques do chefe ---
+	var boss: Node3D = w.boss
+	check(boss != null, "chefe existe")
+	var shots_before: int = w.entities.get_children().filter(func(n): return String(n.name).begins_with("R")).size()
+	boss._volley(0.0)
+	await frames(2)
+	var shots_after: int = w.entities.get_children().filter(func(n): return String(n.name).begins_with("R")).size()
+	check(shots_after - shots_before == 10, "rajada de ossos: 10 projéteis (%d)" % (shots_after - shots_before))
+	# Investida: põe o Palito na frente do chefe e solta
+	p._invuln = 0
+	p.position = boss.position + Vector3(0, 0, 3.0)
+	boss._dash_dir = Vector3(0, 0, 1)
+	boss.attack_name = "investida"
+	boss._attack()
+	check(boss.charging, "investida começa")
+	var hp_charge: float = p.hp
+	await frames(70)
+	check(p.hp < hp_charge, "investida machuca quem está no caminho (%.1f → %.1f)" % [hp_charge, p.hp])
+	check(not boss.charging and boss._stun > 0, "depois da investida o chefe fica tonto")
+	p.position = boss.position + Vector3(0, 0, 12.0)
+	p.hit_enemy(boss, 60.0, Vector3.RIGHT, 0.0)
+	p.hit_enemy(boss, 60.0, Vector3.RIGHT, 0.0)
+	await frames(3)
+	check(boss.enraged, "chefe fica furioso com metade da vida")
+	check(get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "zumbi").size() >= 2, "chefe invoca zumbis ao perder vida")
+	check(get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "arqueiro").size() >= 1, "na 2ª invocação vem um arqueiro")
+	for k in 3:
+		if is_instance_valid(boss):
+			p.hit_enemy(boss, 60.0, Vector3.RIGHT, 0.0)
+	await get_tree().create_timer(2.0).timeout
+	check(w._ended and w._end_panel.visible, "derrotar o chefe vence a missão")
+	check("cap1" in Data.completed, "progresso salvo")
+	_finish()
+
+# ---------- Rede: anfitrião e cliente ----------
+
+func _run_host() -> void:
+	Data.player_name = "Anfitrião"
+	check(Net.host_game() == OK, "sala criada")
+	var waited := 0
+	while Net.players.size() < 2 and waited < 600:
+		await frames(1)
+		waited += 1
+	check(Net.players.size() == 2, "cliente entrou na sala")
+	await frames(10)
+	var client_id: int = Net.players.keys().filter(func(id): return id != 1)[0]
+	check(Net.players[client_id]["personagem"] == "palito", "cliente escolheu Palito")
+	Net.start_game(0)
+	waited = 0
+	while _world() == null or get_tree().get_nodes_in_group("players").size() < 2:
+		await frames(1)
+		waited += 1
+		if waited > 600:
+			break
+	check(get_tree().get_nodes_in_group("players").size() == 2, "dois jogadores na partida")
+	var count := get_tree().get_nodes_in_group("enemies").size()
+	check(count == 24, "24 monstros no capítulo 1 (veio %d)" % count)
+	# Espera o cliente atacar e verificar.
+	waited = 0
+	while Net.players.size() == 2 and waited < 900:
+		await frames(1)
+		waited += 1
+	# O cliente bate num monstro e depois mata ele: tem que ter 1 a menos.
+	check(get_tree().get_nodes_in_group("enemies").size() == count - 1, "golpes do cliente chegaram ao anfitrião (monstro morto)")
+	_finish()
+
+func _run_client() -> void:
+	Data.player_name = "Cliente"
+	check(Net.join_game("127.0.0.1") == OK, "conectando")
+	var waited := 0
+	while not Net.players.has(Net.my_id()) and waited < 600:
+		await frames(1)
+		waited += 1
+	check(Net.players.has(Net.my_id()), "registrado na sala")
+	Net.choose_character("palito")
+	waited = 0
+	while (_world() == null or get_tree().get_nodes_in_group("enemies").size() < 24) and waited < 900:
+		await frames(1)
+		waited += 1
+	var w := _world()
+	check(w != null, "partida começou no cliente")
+	await frames(20)
+	check(get_tree().get_nodes_in_group("players").size() == 2, "cliente vê os 2 jogadores")
+	check(get_tree().get_nodes_in_group("enemies").size() == 24, "cliente vê os 24 monstros")
+	var p: Node3D = w.local_player
+	check(p != null and p.is_multiplayer_authority() and p.character_id == "palito", "cliente controla o próprio Palito")
+	var enemy: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.kind == "zumbi":
+			enemy = e
+			break
+	var before: float = enemy.hp
+	p.hit_enemy(enemy, 3.0, Vector3.RIGHT, 0.0)
+	waited = 0
+	while enemy.hp >= before and waited < 120:
+		await frames(1)
+		waited += 1
+	check(enemy.hp < before, "vida do monstro atualizada no cliente depois do golpe")
+	var xp_before: int = Prog.of("palito")["xp"]
+	p.hit_enemy(enemy, 60.0, Vector3.RIGHT, 0.0)
+	waited = 0
+	while Prog.of("palito")["xp"] == xp_before and waited < 120:
+		await frames(1)
+		waited += 1
+	check(Prog.of("palito")["xp"] > xp_before, "cliente ganha XP quando o monstro morre no anfitrião")
+	var start: Vector3 = p.position
+	p.position += Vector3(1, 0, 0)
+	await frames(30)
+	_finish()
+
+# ---------- Capturas de tela (precisa de janela) ----------
+
+func _shot(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	print("[teste] foto: ", path)
+
+func _run_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	get_parent().show_title()
+	await frames(10)
+	await _shot(dir + "/1_titulo.png")
+	Net.start_solo()
+	get_parent().show_lobby()
+	await frames(5)
+	get_parent()._describe("devorador")
+	await frames(5)
+	await _shot(dir + "/2_sala.png")
+	Net.start_game(0)
+	await frames(30)
+	await _shot(dir + "/3_historia.png")
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	for n in 4:
+		p.eat_food()
+	p.position = Vector3(31, 0, 11)
+	await frames(90)
+	p.attack()
+	await frames(4)
+	await _shot(dir + "/4_jogo.png")
+	_finish()
+
+# ---------- Conferência da arte (para o Codex) ----------
+
+const ModelSlot := preload("res://scripts/model_slot.gd")
+
+func _run_art_report() -> void:
+	print("\n== Personagens (assets/personagens/<id>/<id>.glb) ==")
+	for id in ["devorador", "palito"]:
+		_report_model("personagens", id, ["parado", "andar", "atacar", "rolar", "dano", "caido", "tecnica", "especial"])
+	print("\n== Monstros (assets/monstros/<tipo>/<tipo>.glb) ==")
+	for id in ["zumbi", "arqueiro", "chefe"]:
+		_report_model("monstros", id, ["parado", "andar", "preparar", "atacar", "dano"])
+	print("\n== Itens (assets/itens/<tipo>/<tipo>.glb) ==")
+	for id in ["maca", "hamburguer", "pizza", "vida", "flecha"]:
+		_report_model("itens", id, [])
+	print("\n== Efeitos (assets/efeitos/<nome>.tscn) ==")
+	for fx in get_parent().WorldScript.FX_FALLBACK.keys():
+		var path := "res://assets/efeitos/%s.tscn" % fx
+		if not ResourceLoader.exists(path):
+			print("  -  %s (falta; usando provisório)" % fx)
+			continue
+		var node = (load(path) as PackedScene).instantiate()
+		var props := []
+		for prop in ["raio", "cor", "duracao"]:
+			if prop in node:
+				props.append(prop)
+		check(node is Node3D, "%s carrega (recebe: %s)" % [fx, ", ".join(props) if props else "nada"])
+		node.free()
+	print("\n== Mapa e interface ==")
+	for path in ["res://assets/mapa/pedra.gdshader","res://assets/mapa/ruinas.gd","res://assets/ui/elenco.png","res://assets/ui/portal.png","res://assets/ui/Bungee.ttf"]:
+		check(ResourceLoader.exists(path), path)
+	_finish()
+
+func _report_model(folder: String, id: String, wanted: Array) -> void:
+	var path := ModelSlot.find_path(folder, id)
+	if path.is_empty():
+		print("  -  %s (falta; usando forma provisória)" % id)
+		return
+	var slot := ModelSlot.new()
+	add_child(slot)
+	var ok: bool = slot.load_for(folder, id)
+	check(ok, "%s carrega (%s)" % [id, path])
+	if ok:
+		var aabb := _model_aabb(slot.model)
+		print("       tamanho: %.2f × %.2f × %.2f m (largura × altura × profundidade), base em y=%.2f" % [aabb.size.x, aabb.size.y, aabb.size.z, aabb.position.y])
+		var missing := wanted.filter(func(st): return not slot.has_state(st))
+		if slot.anim == null and not wanted.is_empty():
+			print("       sem AnimationPlayer")
+		elif not missing.is_empty():
+			print("       animações faltando: ", ", ".join(missing))
+		elif not wanted.is_empty():
+			print("       todas as animações encontradas")
+	slot.queue_free()
+
+func _model_aabb(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for node in root.find_children("*", "VisualInstance3D", true, false):
+		var vi := node as VisualInstance3D
+		var local := vi.global_transform * vi.get_aabb()
+		box = local if first else box.merge(local)
+		first = false
+	return box
+
+# ---------- Capturas para o guia do Codex ----------
+
+func _run_codex_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	var main := get_parent()
+	main.show_title()
+	await frames(10)
+	await _shot(dir + "/01_menu_titulo.png")
+	Net.start_solo()
+	main.show_lobby()
+	await frames(5)
+	main._describe("palito")
+	await frames(5)
+	await _shot(dir + "/02_sala_personagens.png")
+	Net.start_game(0)
+	await frames(30)
+	await _shot(dir + "/03_historia_capitulo.png")
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	await frames(20)
+	await _shot(dir + "/04_sala_inicial.png")
+	var shown := []
+	var ix := -3.0
+	for kind in ["maca", "hamburguer", "pizza", "vida"]:
+		var item := preload("res://scripts/pickup.gd").new()
+		item.setup(w, {"tipo": kind, "p": p.position + Vector3(ix, 0, 2.5)})
+		item.set_physics_process(false)
+		item._visual.position.y = 0.55
+		item._visual.rotation.y = 0.5 if kind != "vida" else 0.0
+		add_child(item)
+		shown.append(item)
+		ix += 2.0
+	await frames(10)
+	await _shot(dir + "/11_itens_comidas_e_vida.png")
+	for item in shown:
+		item.queue_free()
+
+	# Devorador com cargas perto dos zumbis
+	for n in 4:
+		p.eat_food()
+	p.position = Vector3(31, 0, 11)
+	await frames(80)
+	p.attack()
+	await frames(4)
+	await _shot(dir + "/05_devorador_combate.png")
+
+	# Rodízio Infinito (gigante + tremor)
+	p.kit.charges = 6
+	p.kit.use_special()
+	await frames(50)
+	await _shot(dir + "/06_devorador_rodizio_gigante.png")
+	p.kit.on_down()
+	p.hp = p.max_hp
+
+	# Palito: garras e invisibilidade (troca o kit do jogador local só para a foto)
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("palito")
+	Net.start_game(0)
+	await frames(30)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	p.position = Vector3(40, 0, 34)
+	await frames(60)
+	p.take_damage(2.0, p.position + Vector3.FORWARD)
+	await frames(10)
+	p.attack()
+	await frames(3)
+	await _shot(dir + "/07_palito_garras.png")
+	p.kit.use_technique()
+	await frames(15)
+	await _shot(dir + "/08_palito_de_perfil_invisivel.png")
+	p.kit._reveal()
+
+	# Chefe com o aviso do golpe em área
+	p.position = Vector3(70, 0, 30)
+	await frames(60)
+	var boss: Node3D = w.boss
+	w.fx_named("chefe_aviso", boss.position, 3.6, Color(1, 0.15, 0.1, 0.55), 1.0)
+	await frames(30)
+	await _shot(dir + "/09_chefe_guardiao_aviso.png")
+	# Investida avisada no chão + fúria
+	await frames(40)
+	boss.hp = boss.max_hp * 0.45
+	boss.enraged = true
+	var to_p: Vector3 = (p.position - boss.position)
+	to_p.y = 0
+	boss._fx_dash_line(to_p.normalized(), 13.0, 2.0, 1.2)
+	await frames(25)
+	await _shot(dir + "/12_chefe_furioso_investida.png")
+	# Painel de melhorias aberto
+	Prog.of("palito")["pontos"] = 2
+	Prog.of("palito")["nivel"] = 4
+	Prog.of("palito")["xp"] = 55
+	Prog.upgrade("palito", "forca")
+	w.melhorias_panel._window.visible = true
+	await frames(10)
+	await _shot(dir + "/13_painel_melhorias.png")
+	w.melhorias_panel._window.visible = false
+
+	# Escala: todos lado a lado no salão do chefe, câmera mais perto
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	p.position = Vector3(84, 0, 22)
+	p.visible = false
+	await frames(5)
+	var base := Vector3(68, 0, 36)
+	var line := [
+		["player", "devorador"], ["player", "palito"], ["enemy", "zumbi"], ["enemy", "arqueiro"], ["enemy", "chefe"],
+	]
+	var x := 0.0
+	for item in line:
+		var node: Node3D
+		if item[0] == "player":
+			node = preload("res://scripts/player.gd").new()
+			node.setup(w, {"id": 900 + int(x), "c": item[1], "n": Data.character(item[1])["nome"], "p": base + Vector3(x, 0, 0)})
+		else:
+			node = preload("res://scripts/enemy.gd").new()
+			node.setup(w, {"tipo": item[1], "p": base + Vector3(x, 0, 0)})
+			node.set_physics_process(false)
+		add_child(node)
+		node.rotation.y = PI # de frente para a câmera
+		x += 3.0 if item[1] != "arqueiro" else 4.0
+	# régua de 1 m em 1 m
+	for i in 5:
+		var tick := MeshInstance3D.new()
+		var m := BoxMesh.new()
+		m.size = Vector3(0.1, 1.0, 0.1)
+		tick.mesh = m
+		tick.position = base + Vector3(-2.0, 0.5 + i, 0)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1, 1, 1) if i % 2 == 0 else Color(0.9, 0.3, 0.2)
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.material = mat
+		add_child(tick)
+	w.local_player = null
+	w.camera.position = base + Vector3(6.5, 4.5, 11)
+	w.camera.look_at(base + Vector3(6.5, 1.6, 0))
+	w.hud.visible = false
+	await frames(10)
+	await _shot(dir + "/10_escala_personagens_monstros.png")
+	_finish()
+
+# Verifica o texto projetado durante deslocamento real, escala e queda.
+func _nomes() -> void:
+	Net.start_solo()
+	Net.choose_character("devorador")
+	Net.start_game(0)
+	await frames(10)
+	var w = _world()
+	w._story_panel.visible=false
+	w.input_blocked=false
+	var p = w.local_player
+	var tag: Label=p._name_label
+	var start: Vector3=p.position
+	var worst:=0.0
+	var moved:=false
+	Input.action_press("mover_direita")
+	var initial:=tag.position
+	for i in 38:
+		await get_tree().process_frame
+		var pixel:=tag.get_screen_transform().origin
+		worst=maxf(worst,pixel.distance_to(pixel.round()))
+		moved=moved or tag.position.distance_to(initial)>1
+	Input.action_release("mover_direita")
+	check(p.position.distance_to(start)>0.1 and moved, "nome acompanhou o movimento")
+	check(worst<0.005, "desvio máximo da grade de pixels %.5f" % worst)
+	check(tag.visible and tag.text.ends_with(p.display_name), "nome visível (%s)" % tag.text)
+	p.downed=true
+	await frames(3)
+	check(tag.text.contains("CAÍDO"),"indicador de recuperação")
+	_finish()
+
+# ---------- Capítulos 2 e 3 ----------
+
+func _count(kind: String) -> int:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == kind).size()
+
+func _shots(w: Node3D, kind := "") -> int:
+	return w.entities.get_children().filter(func(n): return String(n.name).begins_with("R") and (kind == "" or n.kind == kind)).size()
+
+func _run_chapters() -> void:
+	check(Data.chapters.size() >= 3, "3 capítulos no capitulos.json")
+	check(not Data.chapter_unlocked(1), "capítulo 2 começa trancado")
+	Net.start_solo()
+	Net.start_game(1)
+	await frames(5)
+	check(_world() == null, "não dá pra começar capítulo trancado")
+	Data.completed = ["cap1"]
+	check(Data.chapter_unlocked(1) and not Data.chapter_unlocked(2), "vencer o 1 libera o 2 (e só ele)")
+	Net.start_solo()
+	check(Net.chapter_index == 1, "sala já abre no capítulo mais avançado liberado")
+	Net.choose_character("devorador")
+	Net.start_game(1)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	check(w.boss != null and w.boss.kind == "matriarca", "chefe do capítulo 2 é A Matriarca")
+	check(_count("aranha") == 17 and _count("ninho") == 4 and _count("bruto") == 3, "monstros do capítulo 2 (aranhas %d, ninhos %d, brutos %d)" % [_count("aranha"), _count("ninho"), _count("bruto")])
+	var env: Environment = w.find_children("*", "WorldEnvironment", false, false)[0].environment
+	check(env.fog_light_color.is_equal_approx(Color("06231d")), "ambiente do capítulo 2 (neblina esverdeada)")
+	check(is_equal_approx(w.boss.max_hp, 260.0 * 1.25), "dificuldade 1,25 aumenta a vida (%.0f)" % w.boss.max_hp)
+
+	# Ninho cria aranhas quando alguém chega perto
+	var nest: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.kind == "ninho":
+			nest = e
+			break
+	var spiders := _count("aranha")
+	p.position = nest.position + Vector3(4, 0, 0)
+	await frames(10)
+	check(_count("aranha") > spiders, "ninho cria aranha com jogador perto")
+	check(nest.position.distance_to(nest.position) == 0 and nest._children.size() >= 1, "ninho acompanha as crias")
+	p.hit_enemy(nest, 60.0, Vector3.RIGHT, 0.0)
+	await frames(3)
+	check(not is_instance_valid(nest), "ninho pode ser destruído")
+
+	# Matriarca: salto
+	var boss: Node3D = w.boss
+	p.position = boss.position + Vector3(0, 0, 6)
+	p._invuln = 0
+	boss._target = p
+	boss._begin_leap_windup(1.0)
+	check(boss.attack_name == "salto", "Matriarca prepara o salto")
+	var hp0: float = p.hp
+	boss._attack()
+	await frames(60)
+	check(boss.position.distance_to(Vector3(p.position.x, 0, p.position.z)) < 1.5 or p.hp < hp0, "Matriarca pousa onde o jogador estava")
+	check(p.hp < hp0, "pouso machuca (%.1f → %.1f)" % [hp0, p.hp])
+	check(absf(boss.position.y) < 0.01 and not boss.charging, "volta pro chão depois do salto")
+	# Teia
+	p._invuln = 0
+	boss.position = w._cell_center(w._first_cell("B"))
+	p.position = boss.position + Vector3(-5, 0, 0)
+	var webs := _shots(w, "teia")
+	boss._target = p
+	boss._web()
+	await frames(2)
+	check(_shots(w, "teia") - webs == 5, "teia solta 5 bolas em leque")
+	await frames(40)
+	check(p._slow_time > 0, "teia deixa o jogador lento")
+
+	# ---------- Capítulo 3 ----------
+	Data.completed = ["cap1", "cap2"]
+	Net.return_to_lobby()
+	await frames(2)
+	Net.start_game(2)
+	await frames(10)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	boss = w.boss
+	check(boss != null and boss.kind == "coroado", "chefe do capítulo 3 é O Coroado das Cinzas")
+	check(get_tree().get_nodes_in_group("enemies").size() == 38, "38 monstros no capítulo 3 (veio %d)" % get_tree().get_nodes_in_group("enemies").size())
+	# Testes de ataque isolados: os outros monstros param e ninguém mira o jogador
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != boss:
+			e.set_physics_process(false)
+	p.invisible = true
+	# Chuva de fogo: cai onde o jogador está
+	p.position = boss.position + Vector3(-6, 0, 0)
+	p._invuln = 0
+	hp0 = p.hp
+	boss._fire_rain()
+	check(boss._fires.size() == 3, "chuva de fogo: 1 no jogador + 2 perto")
+	var spot: Vector3 = boss._fires[0][0]
+	await get_tree().create_timer(0.9).timeout
+	# outros monstros podem ter batido/empurrado: segura o jogador no alvo do fogo
+	p.position = spot
+	p._invuln = 0
+	hp0 = p.hp
+	await get_tree().create_timer(0.5).timeout
+	check(boss._fires.is_empty() and p.hp < hp0, "fogo explode e machuca quem ficou parado")
+	# Espiral
+	var before := _shots(w)
+	boss._spiral_waves = 3
+	await get_tree().create_timer(0.15).timeout
+	check(_shots(w) > before, "espiral começa a soltar ossos")
+	await get_tree().create_timer(1.0).timeout
+	check(boss._spiral_waves == 0, "espiral solta as 3 levas")
+	# Teleporte
+	var old_pos: Vector3 = boss.position
+	boss._target = p
+	boss._teleport()
+	var cell := Vector2i(floori(boss.position.x / w.CELL), floori(boss.position.z / w.CELL))
+	check(boss.position != old_pos and w._cell_at(cell.x, cell.y) != "#", "teleporte vai pra um lugar livre")
+	# Fúria e invocações
+	p.position = boss.position + Vector3(0, 0, 14)
+	var archers := _count("arqueiro")
+	boss._apply_damage(boss.max_hp * 0.6, Color.WHITE)
+	await frames(3)
+	check(boss.enraged, "Coroado fica furioso")
+	check(_count("arqueiro") > archers, "Coroado invoca reforços")
+	boss._apply_damage(boss.max_hp, Color.WHITE)
+	await get_tree().create_timer(2.0).timeout
+	check(w._ended and "cap3" in Data.completed, "vencer o Coroado conclui o capítulo 3")
+	check(Data.chapter_unlocked(3), "vencer o 3 libera o 4")
+
+	# ---------- Capítulo 4 ----------
+	Net.return_to_lobby()
+	await frames(2)
+	Net.start_game(3)
+	await frames(10)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	boss = w.boss
+	check(boss != null and boss.kind == "gigante", "chefe do capítulo 4 é O Gigante do Gelo")
+	check(_count("fantasma") == 17 and _count("golem") == 5, "fantasmas e golens no capítulo 4")
+	check(_chests(w) == 4, "4 baús no capítulo 4")
+	check(is_equal_approx(w.enemy_damage_scale(), 1.48), "capítulo 4 bate 48%% mais forte")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != boss:
+			e.set_physics_process(false)
+	boss.set_physics_process(false)
+	p.invisible = true
+	# Fantasma pisca pro lado do jogador
+	var ghost: Node3D = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "fantasma")[0]
+	p.position = ghost.position + Vector3(0, 0, 0)
+	var gcell: Vector2i = Vector2i(floori(ghost.position.x / w.CELL), floori(ghost.position.z / w.CELL))
+	p.position = w._cell_center(gcell)
+	ghost.position = p.position + Vector3(0.1, 0, 0.1)
+	ghost._target = p
+	var moved := false
+	for i in 20:
+		var gp: Vector3 = ghost.position
+		ghost._blink()
+		if ghost.position != gp:
+			moved = true
+			break
+	check(moved and ghost.position.distance_to(p.position) < 2.5, "fantasma pisca do lado do alvo")
+	# Gigante: estacas, nevasca e pedras de gelo
+	p.position = boss.position + Vector3(-6, 0, 0)
+	p._invuln = 0
+	boss._target = p
+	boss._begin_spikes()
+	check(boss.attack_name == "estacas" and boss._spike_dirs.size() == 1, "Gigante avisa as estacas (1 linha por jogador)")
+	hp0 = p.hp
+	boss._spikes()
+	await frames(2)
+	check(p.hp < hp0, "estacas machucam quem ficou na linha")
+	p._invuln = 0
+	p._slow_time = 0
+	hp0 = p.hp
+	boss._blizzard()
+	await frames(2)
+	check(p.hp < hp0 and p._slow_time > 0, "nevasca machuca e deixa lento")
+	var shots0 := _shots(w)
+	boss._throw_ice()
+	check(_shots(w) == shots0 + 3, "Gigante joga 3 pedras de gelo")
+	boss.enraged = true
+	boss._begin_spikes()
+	check(boss._spike_dirs.size() == 3, "na fúria, as estacas saem em leque")
+	boss._spike_dirs.clear()
+	boss.state = boss.State.IDLE
+	boss._apply_damage(boss.hp + 1.0, Color.WHITE)
+	await get_tree().create_timer(2.0).timeout
+	check("cap4" in Data.completed, "vencer o Gigante conclui o capítulo 4")
+
+	# ---------- Capítulo 5 ----------
+	Net.return_to_lobby()
+	await frames(2)
+	Net.start_game(4)
+	await frames(10)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	boss = w.boss
+	check(boss != null and boss.kind == "sombra", "chefe final é A Sombra Ancestral")
+	check(_count("cultista") == 11 and _count("eco") == 4, "cultistas e ecos no capítulo 5")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	# Cultista cura aliado ferido
+	var cult: Node3D = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "cultista")[0]
+	var friend: Node3D = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "zumbi")[0]
+	friend.position = cult.position + Vector3(1.5, 0, 0)
+	friend.hp = friend.max_hp * 0.3
+	var fh: float = friend.hp
+	check(cult._wounded_ally() == friend, "cultista acha aliado ferido")
+	cult._heal_target = friend
+	cult._heal_ally()
+	check(friend.hp > fh, "cultista cura o aliado")
+	# Raio giratório
+	p.invisible = true
+	boss._target = p
+	p.position = boss.position + Vector3(-5, 0, 0)
+	boss._start_beam()
+	check(boss._beam_time > 0 and boss.charging, "Sombra solta o raio giratório")
+	boss.set_physics_process(true)
+	p._invuln = 0
+	hp0 = p.hp
+	await get_tree().create_timer(RAIO_WAIT).timeout
+	check(p.hp < hp0, "raio dá a volta e acerta quem não rolou (%.1f → %.1f)" % [hp0, p.hp])
+	check(boss._beam_time == 0 and not boss.charging, "raio termina")
+	boss.set_physics_process(false)
+	# Puxão
+	p.position = boss.position + Vector3(-8, 0, 0)
+	var dist0: float = p.position.distance_to(boss.position)
+	boss._pull()
+	check(boss.attack_name == "pisao" and boss.state == boss.State.WINDUP, "puxão emenda um pisão")
+	await get_tree().create_timer(0.3).timeout
+	check(p.position.distance_to(boss.position) < dist0 - 1.0, "puxão arrasta o jogador")
+	# Meteoros (chuva roxa)
+	boss._fire_rain()
+	check(not boss._fires.is_empty(), "Sombra conjura meteoros")
+	boss._fires.clear()
+	# Invocações e vitória final
+	var ecos := _count("eco")
+	boss._apply_damage(boss.max_hp * 0.3, Color.WHITE)
+	await frames(3)
+	check(_count("eco") > ecos, "Sombra invoca ecos")
+	boss._apply_damage(boss.max_hp, Color.WHITE)
+	await get_tree().create_timer(2.0).timeout
+	check("cap5" in Data.completed, "vencer a Sombra conclui a masmorra")
+	_finish()
+
+const RAIO_WAIT := 4.3
+
+func _chests(w: Node3D) -> int:
+	return w.entities.get_children().filter(func(n): return n.get("kind") == "bau").size()
+
+# ---------- Fotos dos capítulos 2 e 3 ----------
+
+func _run_chapter_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	var main := get_parent()
+	Data.completed = ["cap1", "cap2"]
+	main.show_title()
+	await frames(10)
+	await _shot(dir + "/20_titulo_com_save.png")
+	Net.start_solo()
+	Net.choose_character("devorador")
+	Net.choose_chapter(1)
+	main.show_lobby()
+	await frames(5)
+	await _shot(dir + "/21_sala_seletor_capitulo.png")
+	for info in [[1, "cap2", "matriarca"], [2, "cap3", "coroado"]]:
+		Net.return_to_lobby()
+		await frames(2)
+		Net.start_game(info[0])
+		await frames(30)
+		var w := _world()
+		w._story_panel.visible = false
+		var p: Node3D = w.local_player
+		p.invisible = true
+		await frames(20)
+		await _shot(dir + "/2%d_%s_entrada.png" % [info[0] * 2, info[1]])
+		var boss: Node3D = w.boss
+		p.position = boss.position + Vector3(-5, 0, 3)
+		p._invuln = 99.0
+		boss._target = p
+		await frames(40)
+		if info[2] == "matriarca":
+			boss._web()
+		else:
+			boss.hp = boss.max_hp * 0.4
+			boss._fire_rain()
+		await frames(12)
+		await _shot(dir + "/2%d_%s_chefe_%s.png" % [info[0] * 2 + 1, info[1], info[2]])
+	_finish()
+
+# ---------- Personagens novos, equipamentos e drops ----------
+
+func _zombies() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "zumbi")
+
+func _run_characters() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Net.choose_character("tatame")
+	check(Net.players[1]["personagem"] == "tatame", "Mestre do Tatame é jogável")
+	Net.start_game(0)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	var kit = p.kit
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false) # monstros parados: só o que o teste manda
+	var z: Node3D = _zombies()[0]
+	z.hp = 300.0
+	p.position = Vector3(z.position.x - 1.5, 0, z.position.z)
+	p._update_aim(z.position)
+	# Faixa Preta: 3º golpe é raspagem
+	for i in 3:
+		p._attack_cd = 0
+		var before: float = z.hp
+		p.attack()
+		if i < 2:
+			check(is_equal_approx(before - z.hp, 5.0) and z._stun <= 0, "golpe %d normal (5 de dano)" % (i + 1))
+		else:
+			check(is_equal_approx(before - z.hp, 7.5) and z._stun > 0.5, "3º golpe: raspagem (+50%% e tonto) %.1f" % (before - z.hp))
+	p._invuln = 0
+	var hp0: float = p.hp
+	p.take_damage(10.0, z.position)
+	check(is_equal_approx(hp0 - p.hp, 8.5), "Tatame leva 15%% menos dano (%.1f)" % (hp0 - p.hp))
+	# Queda: arremessa pra trás
+	z._stun = 0
+	var before_q: float = z.hp
+	kit.use_technique()
+	check(z.position.x < p.position.x - 2.0, "Queda joga o monstro pra trás do Mestre")
+	check(before_q - z.hp >= 9.0 and z._stun > 1.0, "Queda machuca e deixa tonto")
+	# Finalização: segura, não leva dano
+	z.position = p.position + Vector3(1.5, 0, 0)
+	p._update_aim(z.position)
+	var before_f: float = z.hp
+	kit.use_special()
+	check(kit._final_ticks == 6, "Finalização começa")
+	p._invuln = 0
+	hp0 = p.hp
+	p.take_damage(10.0, z.position)
+	check(p.hp == hp0, "finalizando, não leva dano")
+	await get_tree().create_timer(3.4).timeout
+	check(kit._final_ticks == 0 and before_f - z.hp >= 34.0, "Finalização: 6 golpes (%.0f de dano)" % (before_f - z.hp))
+
+	# ----- Raquetador -----
+	Net.return_to_lobby()
+	await frames(3)
+	Net.choose_character("raquetador")
+	Net.start_game(0)
+	await frames(10)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	kit = p.kit
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	var zs := _zombies()
+	var a: Node3D = zs[0]
+	var b: Node3D = zs[1]
+	a.hp = 100.0
+	b.hp = 100.0
+	p.position = w._cell_center(w._first_cell("S"))
+	a.position = p.position + Vector3(6, 0, 0)
+	b.position = a.position + Vector3(0, 0, 3)
+	await frames(2)
+	p._update_aim(a.position)
+	p._attack_cd = 0
+	p.attack()
+	check(kit._balls.size() == 1, "ataque básico solta uma bolinha")
+	await get_tree().create_timer(0.6).timeout
+	check(a.hp < 100.0, "bolinha acerta de longe (%.1f)" % (100.0 - a.hp))
+	check(b.hp < 100.0, "Topspin: quica no segundo monstro (%.1f)" % (100.0 - b.hp))
+	check(kit._balls.is_empty() and w._balls.is_empty(), "bolinhas somem depois")
+	# Saque Ace atravessa a fila
+	b.position = a.position + Vector3(2, 0, 0)
+	var ha: float = a.hp
+	var hb: float = b.hp
+	p._update_aim(a.position)
+	kit.use_technique()
+	await get_tree().create_timer(0.6).timeout
+	check(a.hp <= ha - 14.0 and b.hp <= hb - 14.0, "Saque Ace atravessa e acerta os dois (%.1f, %.1f)" % [ha - a.hp, hb - b.hp])
+	# Rally
+	kit.use_special()
+	check(kit.attack_cooldown_mult() == 0.5, "Rally: bate 2× mais rápido")
+
+	# ----- Equipamentos -----
+	var luva := Itens.make("luva", "raro", 0)
+	p.receive_item(luva)
+	check(Itens.equipped("raquetador").has("luva"), "peça nova é vestida sozinha")
+	var dano: float = Itens.stat("raquetador", "dano")
+	check(dano >= 0.08, "Luva Rara dá dano (%.2f)" % dano)
+	var fraca := Itens.make("luva", "comum", 0)
+	p.receive_item(fraca)
+	check(Itens.bag().size() == 1 and Itens.equipped("raquetador")["luva"]["raridade"] == "raro", "peça pior vai pra bolsa")
+	Itens.equip_from_bag("raquetador", 0)
+	check(Itens.equipped("raquetador")["luva"]["raridade"] == "comum" and Itens.bag()[0]["raridade"] == "raro", "trocar pela bolsa")
+	Itens.equip_from_bag("raquetador", 0)
+	var arm := Itens.make("armadura", "epico", 1)
+	var max0: float = p.max_hp
+	p.receive_item(arm)
+	check(p.max_hp > max0, "Armadura aumenta a vida máxima (%.0f → %.0f)" % [max0, p.max_hp])
+	var bota := Itens.make("bota", "lendario", 0)
+	p.receive_item(bota)
+	check(Itens.stat("raquetador", "velocidade") > 0.15, "Bota Lendária: velocidade")
+	var colar := Itens.make("colar", "raro", 0)
+	p.receive_item(colar)
+	await frames(2)
+	check(p.sorte > 0.2 and w.team_luck() > 0.2, "Colar da Sorte aumenta a sorte do grupo")
+	var bad := Itens.sanitize({"tipo": "luva", "raridade": "raro", "stats": {"dano": 999}})
+	check(bad["stats"]["dano"] <= 1.5, "peça trapaceada pela rede é limitada")
+	var dmg_before: float = a.hp
+	p.hit_enemy(a, 10.0, Vector3.RIGHT, 0.0)
+	check(a.hp < dmg_before - 10.0, "dano das peças vale nos golpes")
+	# Peça no chão
+	var item_pos: Vector3 = p.position + Vector3(0, 0, 4)
+	w.spawn_item(Itens.make("escudo", "comum", 0), item_pos)
+	await frames(2)
+	p.position = item_pos
+	await frames(5)
+	check(Itens.equipped("raquetador").has("escudo"), "pegar peça no chão")
+	# Baú
+	var bag0: int = Itens.bag().size() + Itens.equipped("raquetador").size()
+	w.spawner.spawn({"k": "pickup", "name": w._new_name("I"), "tipo": "bau", "p": p.position + Vector3(3, 0, 0), "tier": 0})
+	await frames(2)
+	p.position += Vector3(3, 0, 0)
+	await frames(5)
+	check(Itens.bag().size() + Itens.equipped("raquetador").size() == bag0 + 1, "baú dá uma peça")
+	# Recompensa do chefe
+	var count0: int = Itens.bag().size() + Itens.equipped("raquetador").size()
+	w.boss._apply_damage(w.boss.hp + 1.0, Color.WHITE)
+	await frames(5)
+	check(Itens.bag().size() + Itens.equipped("raquetador").size() == count0 + 3, "chefe dá 2 peças + o item único pra cada um")
+	# Sorteio
+	var rar := {}
+	for i in 600:
+		var it := Itens.roll(0)
+		rar[it["raridade"]] = rar.get(it["raridade"], 0) + 1
+	check(rar.get("comum", 0) > rar.get("raro", 0) and rar.get("raro", 0) > rar.get("epico", 0), "sorteio: comum > raro > épico %s" % rar)
+	var boss_roll := Itens.roll(0, 0.0, true)
+	check(boss_roll["raridade"] != "comum", "chefe nunca dá peça comum")
+	# Painel
+	Input.action_press("equipamentos")
+	await frames(2)
+	Input.action_release("equipamentos")
+	await frames(2)
+	check(w.itens_panel.is_open(), "painel de equipamentos abre com I")
+	check(w.melhorias_open(), "ataque fica travado com o painel aberto")
+	Itens.reset_for_tests()
+	_finish()
+
+# ---------- Fotos da v6 ----------
+
+func _run_v6_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	var main := get_parent()
+	Itens.reset_for_tests()
+	Data.completed = ["cap1", "cap2", "cap3", "cap4"]
+	Net.start_solo()
+	Net.choose_character("tatame")
+	Net.choose_chapter(3)
+	main.show_lobby()
+	main._describe("tatame")
+	await frames(5)
+	await _shot(dir + "/30_sala_tatame.png")
+	main._describe("raquetador")
+	await frames(3)
+	await _shot(dir + "/31_sala_raquetador.png")
+	# Capítulo 4 com o Mestre do Tatame
+	Net.start_game(3)
+	await frames(30)
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	p.invisible = false
+	await frames(20)
+	await _shot(dir + "/32_cap4_entrada_tatame.png")
+	var boss: Node3D = w.boss
+	p.position = boss.position + Vector3(-6, 0, 2)
+	p._invuln = 99.0
+	boss._target = p
+	boss.aggro = true
+	await frames(30)
+	boss._begin_spikes()
+	await frames(15)
+	await _shot(dir + "/33_cap4_gigante_estacas.png")
+	boss.set_physics_process(false)
+	# Equipamentos no chão + painel
+	for i in 4:
+		var it := Itens.make(Itens.ORDEM[i + 1], Itens.RARIDADE_ORDEM[i], 3)
+		w.spawn_item(it, p.position + Vector3(-3 + i * 2.0, 0, 3))
+	w.spawner.spawn({"k": "pickup", "name": w._new_name("I"), "tipo": "bau", "p": p.position + Vector3(5, 0, 3), "tier": 3})
+	await frames(10)
+	await _shot(dir + "/34_equipamentos_no_chao.png")
+	for t in ["luva", "armadura", "bota", "colar"]:
+		Itens.receive("tatame", Itens.make(t, "epico", 3))
+	Itens.receive("tatame", Itens.make("luva", "lendario", 4))
+	Itens.receive("tatame", Itens.make("escudo", "raro", 2))
+	Itens.receive("tatame", Itens.make("pulseira", "comum", 1))
+	Itens.receive("tatame", Itens.make("escudo", "comum", 0))
+	w.itens_panel._window.visible = true
+	w.itens_panel._dirty = true
+	await frames(5)
+	await _shot(dir + "/35_painel_equipamentos.png")
+	w.itens_panel._window.visible = false
+	# Capítulo 5 com o Raquetador
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("raquetador")
+	Net.start_game(4)
+	await frames(30)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	await frames(20)
+	await _shot(dir + "/36_cap5_entrada_raquetador.png")
+	boss = w.boss
+	p.position = boss.position + Vector3(-7, 0, 1)
+	p._invuln = 99.0
+	boss._target = p
+	boss.aggro = true
+	await frames(20)
+	boss._start_beam()
+	p._update_aim(boss.position)
+	p._attack_cd = 0
+	p.attack()
+	await frames(18)
+	await _shot(dir + "/37_cap5_sombra_raio.png")
+	# Devorador: barrigada no chão
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("devorador")
+	Net.start_game(0)
+	await frames(30)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	p.position = Vector3(31, 0, 11)
+	p.kit.charges = 12
+	await frames(40)
+	p.kit.use_special()
+	await get_tree().create_timer(0.27).timeout
+	await _shot(dir + "/38_devorador_barrigada_no_chao.png")
+	Itens.reset_for_tests()
+	_finish()
+
+# ---------- Os 5 personagens novos (v7) ----------
+
+## Começa uma partida com o personagem e congela os monstros.
+func _start_with(id: String, chapter := 0) -> Node3D:
+	if get_parent().world:
+		Net.return_to_lobby()
+		await frames(3)
+	Net.choose_character(id)
+	check(Net.players[1]["personagem"] == id, "%s é jogável" % Data.character(id)["nome"])
+	Net.start_game(chapter)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	return w
+
+func _place(p: Node3D, e: Node3D, offset: Vector3) -> void:
+	p.position = w_start()
+	e.position = p.position + offset
+	e.hp = 300.0
+	e.max_hp = 300.0
+	p._update_aim(e.position)
+
+func w_start() -> Vector3:
+	var w := _world()
+	return w._cell_center(w._first_cell("S"))
+
+func _run_new_characters() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	# ----- Eclipse -----
+	var w: Node3D = await _start_with("eclipse")
+	var p: Node3D = w.local_player
+	var kit = p.kit
+	var z: Node3D = _zombies()[0]
+	_place(p, z, Vector3(1.5, 0, 0))
+	z.rotation.y = atan2(1.0, 0.0) # olhando pro jogador (frente pra -X)
+	var face := -z.global_transform.basis.z
+	check(face.dot((p.position - z.position).normalized()) > 0.5, "zumbi está de frente pro Eclipse")
+	p._attack_cd = 0
+	var hp0: float = z.hp
+	p.attack()
+	var front: float = hp0 - z.hp
+	check(is_equal_approx(front, 4.5), "golpe de frente: 4.5 (%.1f)" % front)
+	z.rotation.y += PI # de costas
+	p._attack_cd = 0
+	hp0 = z.hp
+	p.attack()
+	var back: float = hp0 - z.hp
+	check(is_equal_approx(back, 7.2), "golpe pelas costas: +60%% (%.1f)" % back)
+	# Passo Sombrio
+	var start: Vector3 = p.position
+	p.aim_point = start + Vector3(0, 0, 6)
+	p.aim_dir = Vector3(0, 0, 1)
+	kit.use_technique()
+	check(p.position.distance_to(start) > 3.0, "Passo Sombrio salta (%.1f m)" % p.position.distance_to(start))
+	check(kit._moon_time > 0, "depois do salto, o próximo golpe é pelas costas")
+	z.position = start + Vector3(0.5, 0, 0)
+	hp0 = z.hp
+	await get_tree().create_timer(0.7).timeout
+	check(z.hp < hp0, "a sombra deixada pra trás explode (%.1f)" % (hp0 - z.hp))
+	# Apagão
+	p.position = start
+	kit.use_special()
+	await frames(2)
+	check(w.in_zone("apagao", p.position), "Apagão cria a zona escura")
+	z.set_physics_process(true)
+	z.position = p.position + Vector3(5, 0, 0)
+	z._target = null
+	z.aggro = false
+	await frames(3)
+	check(z._target != p, "no escuro o monstro não acha o Eclipse de longe")
+	z.set_physics_process(false)
+	z.position = p.position + Vector3(1.4, 0, 0)
+	z.rotation.y = atan2(1.0, 0.0)
+	p._update_aim(z.position)
+	p._attack_cd = 0
+	hp0 = z.hp
+	p.attack()
+	check(is_equal_approx(hp0 - z.hp, 4.5 * 1.6 * 1.2), "no Apagão tudo é pelas costas e +20%% (%.2f)" % (hp0 - z.hp))
+	kit.tech_cd = 0
+	p.aim_point = p.position + Vector3(0, 0, 4)
+	p.aim_dir = Vector3(0, 0, 1)
+	kit.use_technique()
+	check(kit.tech_cd <= 1.6, "no Apagão o Passo Sombrio quase não tem recarga (%.1f)" % kit.tech_cd)
+
+	# ----- Joelho de Titânio -----
+	w = await _start_with("joelho")
+	p = w.local_player
+	kit = p.kit
+	z = _zombies()[0]
+	_place(p, z, Vector3(1.5, 0, 0))
+	p._attack_cd = 0
+	hp0 = z.hp
+	p.attack()
+	check(is_equal_approx(hp0 - z.hp, 5.0), "golpe normal 5")
+	p.start_roll(Vector3.ZERO)
+	await frames(1)
+	check(kit._spring > 0, "rolar carrega a mola")
+	await get_tree().create_timer(0.35).timeout
+	p.position = z.position - Vector3(1.5, 0, 0)
+	p._update_aim(z.position)
+	p._attack_cd = 0
+	hp0 = z.hp
+	z._stun = 0
+	p.attack()
+	check(is_equal_approx(hp0 - z.hp, 10.0) and z._stun > 0.3, "joelhada voadora: dano dobrado e tonto (%.1f)" % (hp0 - z.hp))
+	check(kit._spring == 0, "a mola é gasta")
+	p._invuln = 0
+	var php: float = p.hp
+	p.take_damage(10.0, z.position)
+	check(is_equal_approx(php - p.hp, 9.0), "titânio: leva 10%% menos (%.1f)" % (php - p.hp))
+	# Arranque atropela
+	await get_tree().create_timer(0.3).timeout
+	p.position = z.position - Vector3(4, 0, 0)
+	p._update_aim(z.position)
+	hp0 = z.hp
+	kit.use_technique()
+	await get_tree().create_timer(0.4).timeout
+	check(hp0 - z.hp >= 8.0, "Arranque atropela (%.1f)" % (hp0 - z.hp))
+	check(p.position.x > z.position.x - 3.0, "Arranque avança")
+	# Joelhada Orbital
+	var z2: Node3D = _zombies()[1]
+	z2.hp = 300.0
+	p.position = w_start()
+	z.position = p.position + Vector3(6, 0, 0)
+	z2.position = z.position + Vector3(0, 0, 3)
+	p.aim_point = z.position
+	p._update_aim(z.position)
+	hp0 = z.hp
+	var hp2: float = z2.hp
+	kit.use_special()
+	await get_tree().create_timer(0.3).timeout
+	check(p.air_height > 2.0, "Joelhada Orbital sobe (%.1f m)" % p.air_height)
+	p._invuln = 0
+	php = p.hp
+	p.take_damage(10.0, z.position)
+	check(p.hp == php, "no ar nada acerta")
+	await get_tree().create_timer(0.8).timeout
+	check(p.air_height == 0.0 and p.position.distance_to(z.position) < 1.0, "cai onde mirou")
+	check(hp0 - z.hp >= 25.0, "centro da cratera: 25 (%.1f)" % (hp0 - z.hp))
+	check(hp2 - z2.hp >= 10.0 and hp2 - z2.hp < 25.0, "borda da cratera: 10 (%.1f)" % (hp2 - z2.hp))
+
+	# ----- Prompt Supremo -----
+	w = await _start_with("prompt")
+	p = w.local_player
+	kit = p.kit
+	z = _zombies()[0]
+	_place(p, z, Vector3(1.5, 0, 0))
+	p._attack_cd = 0
+	p.attack()
+	check(kit.reference == "zumbi", "Banco de Referências: o zumbi vira modelo")
+	p.aim_point = p.position + Vector3(0, 0, 4)
+	kit.use_technique()
+	await frames(3)
+	var allies := get_tree().get_nodes_in_group("allies")
+	check(allies.size() == 1 and allies[0].tipo == "rascunho" and allies[0].look == "zumbi", "Faz Eu de Novo desenha um rascunho de zumbi")
+	# a isca rouba a atenção
+	var bait: Node3D = allies[0]
+	z.position = bait.position + Vector3(3, 0, 0)
+	p.position = z.position + Vector3(2, 0, 0)
+	z.set_physics_process(true)
+	z._target = p
+	await frames(3)
+	check(z._target == bait, "monstro vai atrás do rascunho (isca)")
+	# rascunho apanha e some
+	z.set_physics_process(false)
+	bait.take_damage_host(50.0)
+	await frames(3)
+	check(get_tree().get_nodes_in_group("allies").is_empty(), "rascunho some quando apanha demais")
+	# Erro de Anatomia caça
+	z.position = p.position + Vector3(3, 0, 0)
+	hp0 = z.hp
+	kit.use_special()
+	await frames(3)
+	var hands := get_tree().get_nodes_in_group("allies").filter(func(a): return a.tipo == "anatomia")
+	check(hands.size() == 3, "Erro de Anatomia: 3 desenhos")
+	await get_tree().create_timer(2.0).timeout
+	check(z.hp < hp0 - 5.0, "desenhos batem no monstro (%.1f)" % (hp0 - z.hp))
+	check(not hands[0].targetable(), "ninguém acerta os desenhos do especial")
+	# rascunho grátis a cada 5 golpes
+	for a in get_tree().get_nodes_in_group("allies"):
+		a.expire()
+	await frames(2)
+	z.position = p.position + Vector3(1.5, 0, 0)
+	p._update_aim(z.position)
+	kit._hits = 0
+	for i in 5:
+		p._attack_cd = 0
+		p.attack()
+	await frames(3)
+	check(get_tree().get_nodes_in_group("allies").size() == 1, "5º golpe: rascunho grátis")
+
+	# ----- Elimar Gonzalez -----
+	w = await _start_with("elimar")
+	p = w.local_player
+	kit = p.kit
+	z = _zombies()[0]
+	_place(p, z, Vector3(4, 0, 0))
+	check(kit.next_recipe() == "maca", "cardápio começa com maçã")
+	p.hp = 5.0
+	p.aim_point = p.position
+	kit.use_technique()
+	await get_tree().create_timer(0.7).timeout
+	check(p.hp >= 11.0, "Shake de Maçã cura (%.0f)" % p.hp)
+	kit.tech_cd = 0
+	p.aim_point = p.position
+	kit.use_technique()
+	await get_tree().create_timer(0.7).timeout
+	check(p.buff("velocidade") > 0.2 and p.buff("dano") > 0.1, "Shake de Melancia: velocidade e dano %s %s" % [p._buffs, kit._next])
+	var hit0: float = z.hp
+	p.hit_enemy(z, 10.0, Vector3.RIGHT, 0.0)
+	check(z.hp < hit0 - 11.0, "buff de dano vale (%.1f)" % (hit0 - z.hp))
+	kit.tech_cd = 0
+	p.aim_point = z.position
+	hp0 = z.hp
+	kit.use_technique()
+	await get_tree().create_timer(0.7).timeout
+	check(hp0 - z.hp >= 7.0 and z._slow > 0 and z._poison_hits > 0, "Batida Amarga: dano, lentidão e veneno")
+	# Open Bar
+	p.hp = 5.0
+	kit.use_special()
+	await frames(2)
+	check(w.in_zone("open_bar", p.position), "Open Bar abre a zona")
+	await get_tree().create_timer(3.2).timeout
+	check(p.hp >= 9.0, "Open Bar cura na hora (%.0f)" % p.hp)
+	# Garçom: comida
+	p.hp = 5.0
+	p.eat_food(1)
+	await frames(2)
+	check(p.hp >= 7.0, "comida cura")
+
+	# ----- Mister do Sexo -----
+	w = await _start_with("mister")
+	p = w.local_player
+	kit = p.kit
+	z = _zombies()[0]
+	_place(p, z, Vector3(1.5, 0, 0))
+	z.hp = 3.0
+	p._attack_cd = 0
+	p.attack()
+	await frames(4)
+	check(kit.seguidores == 1, "monstro abatido vira seguidor")
+	check(is_equal_approx(kit.damage_mult(), 1.03), "cada seguidor dá +3%")
+	# Aula Grátis atrai
+	var z3: Node3D = _zombies()[0]
+	z3.hp = 300.0
+	p.position = w_start()
+	p.aim_point = p.position + Vector3(4, 0, 0)
+	kit.use_technique()
+	await frames(3)
+	var placa: Node3D = get_tree().get_nodes_in_group("allies").filter(func(a): return a.tipo == "placa")[0]
+	z3.position = placa.position + Vector3(0, 0, 4)
+	z3.set_physics_process(true)
+	z3._target = p
+	await frames(3)
+	check(z3._target == placa, "Aula Grátis atrai o monstro")
+	z3.set_physics_process(false)
+	z3.position = placa.position + Vector3(1, 0, 0)
+	hp0 = z3.hp
+	placa.expire()
+	await frames(2)
+	check(hp0 - z3.hp >= 6.0, "placa explode em promoção (%.1f)" % (hp0 - z3.hp))
+	# Arrasta Pra Cima
+	kit.seguidores = 4
+	z3.position = p.position + Vector3(2, 0, 0)
+	z3._stun = 0
+	hp0 = z3.hp
+	kit.use_special()
+	await frames(2)
+	check(z3.lifted and z3._stun > 1.0, "Arrasta Pra Cima ergue o monstro")
+	check(hp0 - z3.hp >= 12.0, "dano + 1 por seguidor (%.1f)" % (hp0 - z3.hp))
+	check(p.escudo >= 8.0 and kit.seguidores == 0, "seguidores viram escudo (%.0f)" % p.escudo)
+	p._invuln = 0
+	php = p.hp
+	p.take_damage(5.0, z3.position)
+	check(p.hp == php and p.escudo < 8.0, "escudo absorve o dano")
+	_finish()
+
+# ---------- Monstros novos, emboscada e Capítulo 6 (v7) ----------
+
+func _kind(k: String) -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == k)
+
+func _run_monsters() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1", "cap2", "cap3", "cap4", "cap5"]
+	Net.choose_character("tatame")
+	Net.start_game(5)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	check(w.chapter.get("id", "") == "cap6", "Capítulo 6 carrega")
+	check(w.boss != null and w.boss.kind == "coveiro", "chefe do capítulo 6 é O Coveiro")
+	check(_kind("morcego").size() == 12, "4 bandos de 3 morcegos (%d)" % _kind("morcego").size())
+	check(_kind("rastejante").size() == 14 and _kind("cova").size() == 3, "rastejantes e covas no mapa")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	var p: Node3D = w.local_player
+	p.position = w_start()
+	p.max_hp = 500.0
+	p.hp = 500.0 # aguenta o teste inteiro
+	var far := p.position + Vector3(0, 0, -200)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.position = far # tira todo mundo do caminho
+	# ----- Rastejante -----
+	var t: Node3D = _kind("rastejante")[0]
+	check(t.buried and not t.is_alive(), "Rastejante começa enterrado (não dá pra acertar)")
+	t.position = p.position + Vector3(6, 0, 0)
+	t.set_physics_process(true)
+	await frames(3)
+	check(t.buried, "longe: continua enterrado")
+	t.position = p.position + Vector3(3, 0, 0)
+	await frames(3)
+	check(not t.buried and t._rise > 0, "perto: sai da terra")
+	await get_tree().create_timer(0.6).timeout
+	check(t.is_alive(), "depois de sair, dá pra acertar")
+	t.set_physics_process(false)
+	t.position = far
+	# ----- Armadura Assombrada -----
+	var h: Node3D = _kind("armadura")[0]
+	h.position = p.position + Vector3(1.6, 0, 0)
+	h.rotation.y = atan2(1.0, 0.0) # olhando pro jogador
+	h.hp = 200.0
+	var hp0: float = h.hp
+	h.take_hit(10.0, Vector3(1, 0, 0), 0.0, 1, {})
+	check(is_equal_approx(hp0 - h.hp, 3.0), "Armadura bloqueia de frente (%.1f)" % (hp0 - h.hp))
+	hp0 = h.hp
+	h.take_hit(10.0, Vector3(-1, 0, 0), 0.0, 1, {})
+	check(is_equal_approx(hp0 - h.hp, 10.0), "pelas costas entra tudo (%.1f)" % (hp0 - h.hp))
+	h.position = far
+	# ----- Inchado -----
+	var i: Node3D = _kind("inchado")[0]
+	i.position = p.position + Vector3(1.5, 0, 0)
+	p._invuln = 0
+	var php: float = p.hp
+	i.set_physics_process(true)
+	await get_tree().create_timer(1.3).timeout
+	check(not is_instance_valid(i) or i._dead, "Inchado explode")
+	check(p.hp < php, "explosão machuca (%.1f)" % (php - p.hp))
+	check(w.in_zone("pus", p.position + Vector3(1.5, 0, 0)), "deixa poça de pus")
+	await get_tree().create_timer(1.0).timeout
+	p.position += Vector3(0, 0, 6) # sai da poça
+	# ----- Lamentadora -----
+	var l: Node3D = _kind("lamentadora")[0]
+	l.position = p.position + Vector3(3, 0, 0)
+	p._invuln = 0
+	p._slow_time = 0
+	php = p.hp
+	l._scream()
+	check(p.hp < php and p._slow_time > 2.0, "grito da Lamentadora machuca e deixa lento")
+	l.position = far
+	# ----- Olho Vigia -----
+	var v: Node3D = _kind("olho")[0]
+	v.position = p.position + Vector3(8, 0, 0)
+	v._dash_dir = Vector3(-1, 0, 0)
+	p._invuln = 0
+	php = p.hp
+	v._eye_beam()
+	check(p.hp < php - 4.0, "raio do Olho Vigia acerta na linha (%.1f)" % (php - p.hp))
+	p._invuln = 0
+	p.position += Vector3(0, 0, 3)
+	php = p.hp
+	v._eye_beam()
+	check(p.hp == php, "fora da linha não pega")
+	v.position = far
+	# ----- Carniçal -----
+	var k: Node3D = _kind("carnical")[0]
+	check(not k._frenzy(), "Carniçal calmo com vida cheia")
+	k.hp = k.max_hp * 0.4
+	check(k._frenzy(), "Carniçal entra em frenesi com pouca vida")
+	# ----- Cova Aberta -----
+	var x: Node3D = _kind("cova")[0]
+	x.position = p.position + Vector3(4, 0, 0)
+	x._attack_cd = 0
+	var before := _kind("rastejante").size()
+	x.set_physics_process(true)
+	await frames(3)
+	x.set_physics_process(false)
+	var kids: Array = x._children.filter(func(c): return is_instance_valid(c))
+	check(kids.size() == 1 and not kids[0].buried and kids[0]._rise > 0, "Cova cria um monstro saindo da terra")
+	for c in kids:
+		c.queue_free()
+	x.position = far
+	# ----- Emboscada -----
+	check(w._ambushes.size() == 6, "6 emboscadas no mapa")
+	var spot: Vector3 = w._ambushes[0]
+	await frames(2)
+	var n0 := get_tree().get_nodes_in_group("enemies").size()
+	p.position = spot
+	await get_tree().create_timer(0.7).timeout
+	var n1 := get_tree().get_nodes_in_group("enemies").size()
+	check(n1 - n0 == 4 and w._ambushes.size() == 5, "pisar no ! solta a emboscada (%d monstros)" % (n1 - n0))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.position.distance_to(spot) < 12.0:
+			e.queue_free()
+	await frames(2)
+	# ----- O Coveiro -----
+	var boss: Node3D = w.boss
+	boss.position = p.position + Vector3(6, 0, 0)
+	boss._target = p
+	p._invuln = 0
+	php = p.hp
+	boss._open_graves()
+	check(boss._graves.size() >= 3, "Coveiro abre covas (%d)" % boss._graves.size())
+	boss.set_physics_process(true)
+	await get_tree().create_timer(1.5).timeout
+	boss.set_physics_process(false)
+	check(p.hp < php, "mãos saem da cova debaixo do jogador (%.1f)" % (php - p.hp))
+	w.darkness(1.0)
+	await get_tree().create_timer(0.8).timeout
+	check(w.is_dark() and w._env_res.ambient_light_energy < 0.2, "escuridão do Coveiro apaga as luzes")
+	await get_tree().create_timer(2.2).timeout
+	check(not w.is_dark() and w._env_res.ambient_light_energy > 0.2, "as luzes voltam")
+	boss._apply_damage(boss.hp * 0.6, Color.WHITE)
+	await frames(3)
+	check(boss.enraged, "Coveiro entra em fúria")
+	var risers := get_tree().get_nodes_in_group("enemies").filter(func(e): return e._rise > 0)
+	check(risers.size() >= 4, "chamado do Coveiro: monstros saem da terra (%d)" % risers.size())
+	_finish()
+
+# ---------- Fotos da v7 ----------
+
+func _photo_game(id: String, chapter: int) -> Node3D:
+	if get_parent().world:
+		Net.return_to_lobby()
+		await frames(3)
+	Net.choose_character(id)
+	Net.start_game(chapter)
+	await frames(30)
+	var w := _world()
+	w._story_panel.visible = false
+	return w
+
+func _freeze_all() -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+
+func _bring(kind: String, pos: Vector3, n := 1) -> Array:
+	var list := _kind(kind)
+	var out := []
+	for i in min(n, list.size()):
+		list[i].position = pos + Vector3(i * 1.4, 0, 0)
+		list[i].set_physics_process(false)
+		out.append(list[i])
+	return out
+
+func _run_v7_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	var main := get_parent()
+	Itens.reset_for_tests()
+	Data.completed = ["cap1", "cap2", "cap3", "cap4", "cap5"]
+	Net.start_solo()
+	Net.choose_character("eclipse")
+	Net.choose_chapter(5)
+	main.show_lobby()
+	main._describe("eclipse")
+	await frames(5)
+	await _shot(dir + "/40_sala_9_personagens.png")
+	# Eclipse: Apagão no meio dos monstros
+	var w: Node3D = await _photo_game("eclipse", 0)
+	_freeze_all()
+	var p: Node3D = w.local_player
+	var c: Vector3 = w._cell_center(Vector2i(20, 6))
+	p.position = c
+	var zs := _zombies()
+	for i in 4:
+		zs[i].position = c + Vector3.FORWARD.rotated(Vector3.UP, i * 1.6) * 3.5
+	p.kit.use_special()
+	await frames(25)
+	await _shot(dir + "/41_eclipse_apagao.png")
+	# Joelho: Joelhada Orbital no ar
+	w = await _photo_game("joelho", 0)
+	_freeze_all()
+	p = w.local_player
+	c = w._cell_center(Vector2i(20, 6))
+	p.position = c
+	zs = _zombies()
+	for i in 3:
+		zs[i].position = c + Vector3(5 + (i % 2), 0, -1 + i)
+	p.aim_point = c + Vector3(5.5, 0, 0)
+	p.kit.use_special()
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir + "/42_joelho_orbital_no_ar.png")
+	await get_tree().create_timer(0.45).timeout
+	await _shot(dir + "/43_joelho_cratera.png")
+	# Prompt: rascunho + erro de anatomia
+	w = await _photo_game("prompt", 0)
+	_freeze_all()
+	p = w.local_player
+	c = w._cell_center(Vector2i(20, 6))
+	p.position = c
+	zs = _zombies()
+	zs[0].position = c + Vector3(1.5, 0, 0)
+	p._update_aim(zs[0].position)
+	p._attack_cd = 0
+	p.attack()
+	for i in range(1, 3):
+		zs[i].position = c + Vector3(5, 0, -2 + i * 2)
+	p.aim_point = c + Vector3(3, 0, 2)
+	p.kit.use_technique()
+	p.kit.use_special()
+	await frames(40)
+	await _shot(dir + "/44_prompt_desenhos.png")
+	# Elimar: Open Bar + shake
+	w = await _photo_game("elimar", 0)
+	_freeze_all()
+	p = w.local_player
+	c = w._cell_center(Vector2i(20, 6))
+	p.position = c
+	zs = _zombies()
+	for i in 3:
+		zs[i].position = c + Vector3(-3 + i * 3, 0, 3.5)
+	p.kit.use_special()
+	await frames(50)
+	p.aim_point = zs[1].position
+	p.kit._next = 2
+	p.kit.use_technique()
+	await frames(18)
+	await _shot(dir + "/45_elimar_open_bar.png")
+	# Mister: placa + arrasta pra cima
+	w = await _photo_game("mister", 0)
+	_freeze_all()
+	p = w.local_player
+	c = w._cell_center(Vector2i(20, 6))
+	p.position = c
+	zs = _zombies()
+	for i in 4:
+		zs[i].position = c + Vector3.FORWARD.rotated(Vector3.UP, i * 1.5 + 0.3) * 3.0
+	p.aim_point = c + Vector3(-4, 0, 3)
+	p.kit.use_technique()
+	p.kit.seguidores = 6
+	await frames(5)
+	p.kit.use_special()
+	await frames(30)
+	await _shot(dir + "/46_mister_arrasta_pra_cima.png")
+	# Capítulo 6: entrada, monstros novos, emboscada, Coveiro
+	w = await _photo_game("tatame", 5)
+	p = w.local_player
+	await frames(20)
+	await _shot(dir + "/47_cap6_entrada.png")
+	_freeze_all()
+	c = w._cell_center(Vector2i(22, 22))
+	p.position = c + Vector3(0, 0, 5)
+	p._invuln = 999.0
+	var row := ["rastejante", "carnical", "morcego", "inchado", "lamentadora", "olho", "armadura", "cova"]
+	for i in row.size():
+		var m: Array = _bring(row[i], c + Vector3(-9 + i * 2.6, 0, 0))
+		for e in m:
+			e.buried = false
+			e.rotation.y = 0.0
+			e.rotation.y = PI # de frente pra câmera
+	await frames(20)
+	await _shot(dir + "/48_monstros_novos.png")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_boss():
+			e.position = Vector3(0, 0, -300)
+	await frames(3)
+	var spot: Vector3 = w._ambushes[1]
+	p.position = spot
+	await get_tree().create_timer(0.75).timeout
+	_freeze_all()
+	await frames(2)
+	await _shot(dir + "/49_emboscada.png")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_boss():
+			e.queue_free()
+	var boss: Node3D = w.boss
+	p.position = boss.position + Vector3(-6, 0, 1)
+	boss._target = p
+	boss.aggro = true
+	boss.enraged = true
+	boss._open_graves()
+	boss.set_physics_process(true)
+	await get_tree().create_timer(0.6).timeout
+	await _shot(dir + "/50_coveiro_covas.png")
+	boss.set_physics_process(false)
+	w.darkness(5.0)
+	p.hp = p.max_hp * 0.15
+	await get_tree().create_timer(1.0).timeout
+	await _shot(dir + "/51_coveiro_escuridao_pouca_vida.png")
+	_finish()
+
+# ---------- Ilha da Fome (capítulos 7 e 8, monstros do ChatGPT) ----------
+
+func _hit_player(p: Node3D) -> void:
+	p._invuln = 0.0
+	p.rolling = false
+
+func _run_island() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1", "cap2", "cap3", "cap4", "cap5", "cap6"]
+	Net.choose_character("devorador")
+	Net.start_game(6)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	check(w.chapter.get("id", "") == "cap7", "Capítulo 7 (Ilha da Fome) carrega")
+	check(w.boss != null and w.boss.kind == "dono_despensa", "chefe do capítulo 7 é O Dono da Despensa")
+	check(w.boss._slot.has_model() and w.boss._slot.model.scale.x > 1.5, "chefe usa o modelo do Guardião, maior")
+	for k in ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico"]:
+		var list := _kind(k)
+		check(list.size() > 0 and list[0]._slot.has_model(), "%s no mapa com o modelo do ChatGPT (%d)" % [k, list.size()])
+	check(_kind("faminto").size() == 14, "Faminto anda em dupla (%d)" % _kind("faminto").size())
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	var p: Node3D = w.local_player
+	p.position = w_start()
+	p.max_hp = 500.0
+	p.hp = 500.0
+	var far := p.position + Vector3(0, 0, -300)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.position = far
+	for f in get_tree().get_nodes_in_group("food"):
+		f.position = far + Vector3(0, 0, -20)
+	var base: Vector3 = p.position + Vector3(4, 0, 0)
+	# ----- Mímico: vira baú com uma maçã de isca na frente -----
+	var mim: Node3D = _kind("mimico")[0]
+	check(mim.disguised, "Mímico começa disfarçado de baú")
+	mim.position = base + Vector3(3, 0, 6)
+	mim.set_physics_process(true)
+	await frames(3)
+	check(mim._bait_done, "Mímico põe uma comida de isca")
+	check(mim.disguised, "longe: continua disfarçado")
+	mim.position = p.position + Vector3(2.5, 0, 0)
+	await frames(3)
+	check(not mim.disguised and mim.state == mim.State.WINDUP and mim.attack_name == "mordida", "perto: revela e prepara a mordida")
+	_hit_player(p)
+	var php: float = p.hp
+	await get_tree().create_timer(0.6).timeout
+	check(p.hp < php, "mordida do Mímico machuca (%.1f)" % (php - p.hp))
+	mim.set_physics_process(false)
+	mim.position = far
+	for f in get_tree().get_nodes_in_group("food"):
+		f.position = far + Vector3(0, 0, -20) # tira a isca do caminho
+	p.position = w_start()
+	# ----- Catador: pega a comida e foge; devolve quando morre -----
+	var cat: Node3D = _kind("catador")[0]
+	w.spawn_pickup("pizza", base + Vector3(0, 0, 2))
+	await frames(3)
+	cat.position = base + Vector3(0, 0, 4)
+	cat.set_physics_process(true)
+	var waited := 0
+	while cat._sack == "" and waited < 180:
+		await frames(1)
+		waited += 1
+	check(cat._sack == "pizza", "Catador pegou a pizza do chão")
+	var d0: float = cat.position.distance_to(p.position)
+	await get_tree().create_timer(0.5).timeout
+	check(cat.position.distance_to(p.position) > d0, "e foge do jogador com o saco")
+	var foods_before := get_tree().get_nodes_in_group("food").size()
+	cat.take_hit(500.0, Vector3.RIGHT, 0.0, 1, {})
+	await frames(4)
+	check(get_tree().get_nodes_in_group("food").size() >= foods_before + 1, "morto, devolve a comida (%d → %d)" % [foods_before, get_tree().get_nodes_in_group("food").size()])
+	# ----- Faminto: come e fica mais forte; matilha -----
+	var fam: Node3D = _kind("faminto")[0]
+	w.spawn_pickup("maca", base + Vector3(0, 0, -2))
+	await frames(3)
+	fam.position = base + Vector3(0, 0, -5)
+	fam.set_physics_process(true)
+	waited = 0
+	while fam._fed <= 0 and waited < 180:
+		await frames(1)
+		waited += 1
+	await frames(3)
+	check(fam._fed > 0 and fam.aura == 2, "Faminto comeu: Fúria da Fome (brilho laranja)")
+	check(fam._power_vs(p) >= 1.5, "com fome forte bate 50%% mais (%.2f)" % fam._power_vs(p))
+	var fam2: Node3D = _kind("faminto")[1]
+	fam2.position = fam.position + Vector3(1, 0, 0)
+	check(fam._power_vs(p) > 1.7, "em grupo bate mais ainda (%.2f)" % fam._power_vs(p))
+	fam.set_physics_process(false)
+	fam.position = far
+	fam2.position = far
+	# ----- Ladrão: rouba cargas do Devorador e devolve quando morre -----
+	var lad: Node3D = _kind("ladrao")[0]
+	p.kit.charges = 5
+	lad.position = p.position + Vector3(3.5, 0, 0)
+	lad._dash_dir = Vector3(-1, 0, 0)
+	lad.attack_name = "roubar"
+	_hit_player(p)
+	lad._attack()
+	lad.set_physics_process(true)
+	await get_tree().create_timer(0.5).timeout
+	check(lad._sack == "pizza" and p.kit.charges == 3, "Ladrão roubou 2 cargas (%d) e fugiu com a comida" % p.kit.charges)
+	foods_before = get_tree().get_nodes_in_group("food").size()
+	lad.take_hit(500.0, Vector3.RIGHT, 0.0, 1, {})
+	await frames(4)
+	check(get_tree().get_nodes_in_group("food").size() >= foods_before + 1, "morto, devolve a comida roubada")
+	# ----- Cozinheiro: Chuva de Pratos -----
+	var coz: Node3D = _kind("cozinheiro")[0]
+	coz.position = p.position + Vector3(6, 0, 0)
+	coz._target = p
+	coz.attack_name = "chuva"
+	coz._attack()
+	check(coz._marks.size() >= 3, "Chuva de Pratos marca o chão (%d pratos)" % coz._marks.size())
+	_hit_player(p)
+	php = p.hp
+	coz.set_physics_process(true)
+	await get_tree().create_timer(0.8).timeout
+	check(p.hp < php, "prato cai em quem fica parado (%.1f)" % (php - p.hp))
+	coz.set_physics_process(false)
+	coz.position = far
+	# ----- Guardião da Despensa: guarda que quebra -----
+	var gd: Node3D = _kind("guardiao_despensa")[0]
+	gd.position = p.position + Vector3(1.8, 0, 0)
+	gd.rotation.y = atan2(1.0, 0.0)
+	gd.hp = 300.0
+	gd.max_hp = 300.0
+	var hp0: float = gd.hp
+	gd.take_hit(10.0, Vector3(1, 0, 0), 0.0, 1, {})
+	check(is_equal_approx(hp0 - gd.hp, 2.5), "Guardião bloqueia de frente (%.1f)" % (hp0 - gd.hp))
+	for k in 3:
+		gd.take_hit(10.0, Vector3(1, 0, 0), 0.0, 1, {})
+	check(gd._guard_broken > 0 and gd._stun > 0, "depois de apanhar muito, a guarda quebra (tonto)")
+	hp0 = gd.hp
+	gd.take_hit(10.0, Vector3(1, 0, 0), 0.0, 1, {})
+	check(is_equal_approx(hp0 - gd.hp, 10.0), "guarda quebrada: entra tudo")
+	gd.position = far
+	# ----- Arremessador de Pães -----
+	var pad: Node3D = _kind("padeiro")[0]
+	pad.position = p.position + Vector3(7, 0, 0)
+	pad._target = p
+	pad.attack_name = "arremesso"
+	pad._attack()
+	check(pad._marks.size() == 1, "pão marca o chão antes de explodir")
+	pad.position = far
+	# ----- Comida falsa -----
+	_hit_player(p)
+	php = p.hp
+	w.spawn_pickup("falsa", p.position + Vector3(0.3, 0, 0))
+	await get_tree().create_timer(0.3).timeout
+	check(p.hp < php, "comida falsa do Cozinheiro machuca")
+	# ----- Chefe: guarda grande e chuva -----
+	var boss: Node3D = w.boss
+	boss.position = p.position + Vector3(6, 0, 0)
+	boss._target = p
+	boss.attack_name = "chuva"
+	boss._attack()
+	check(boss._marks.size() >= 4, "Dono da Despensa joga pratos em todo mundo (%d)" % boss._marks.size())
+	check(boss._guard >= 100.0, "Dono da Despensa tem guarda grande")
+	await frames(2)
+
+	# ================= Capítulo 8 =================
+	Net.return_to_lobby()
+	await frames(3)
+	Data.completed.append("cap7")
+	Net.choose_character("tatame")
+	Net.start_game(7)
+	await frames(10)
+	w = _world()
+	w._story_panel.visible = false
+	check(w.chapter.get("id", "") == "cap8", "Capítulo 8 (Floresta da Competição) carrega")
+	check(w.boss != null and w.boss.kind == "campeao", "chefe do capítulo 8 é O Campeão da Arena")
+	for k in ["corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador"]:
+		var list := _kind(k)
+		check(list.size() > 0 and list[0]._slot.has_model(), "%s no mapa com o modelo do ChatGPT (%d)" % [k, list.size()])
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	p = w.local_player
+	p.position = w_start()
+	p.max_hp = 500.0
+	p.hp = 500.0
+	far = p.position + Vector3(0, 0, -300)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.position = far
+	# ----- Armadilhador -----
+	var arm: Node3D = _kind("armadilhador")[0]
+	arm.position = p.position + Vector3(6, 0, 0)
+	arm._leap_to = p.position + Vector3(2, 0, 0)
+	arm.attack_name = "armadilha"
+	arm._attack()
+	await frames(2)
+	check(w.in_zone("espinhos", p.position + Vector3(2, 0, 0)), "Armadilhador deixa espinhos no chão")
+	_hit_player(p)
+	php = p.hp
+	p.position += Vector3(2, 0, 0)
+	await get_tree().create_timer(0.3).timeout
+	check(p.hp < php and p._slow_time > 0, "pisou: dano + lento")
+	check(not w.in_zone("espinhos", p.position), "a armadilha some depois de disparar")
+	arm.position = far
+	# ----- Desafiador -----
+	var des: Node3D = _kind("desafiador")[0]
+	des.position = p.position + Vector3(3, 0, 0)
+	des._target = p
+	des.attack_name = "desafio"
+	des._attack()
+	check(des._duel_time > 0 and des._duel_target == p, "Desafiador chama pro duelo")
+	check(des._power_vs(p) >= 1.5 and des._island_speed() > 1.2, "no duelo fica mais forte e rápido")
+	des.set_physics_process(true)
+	await frames(3)
+	check(des.aura == 3, "brilho dourado no duelo")
+	des.take_hit(des.max_hp * 0.45, Vector3.RIGHT, 0.0, 1, {})
+	await frames(3)
+	check(des._duel_time <= 0, "apanhou muito: desiste do duelo")
+	des.set_physics_process(false)
+	des.position = far
+	# ----- Apoiador -----
+	var apo: Node3D = _kind("apoiador")[0]
+	var cor: Node3D = _kind("corredor")[0]
+	apo.position = p.position + Vector3(6, 0, 4)
+	cor.position = apo.position + Vector3(2, 0, 0)
+	apo.attack_name = "incentivo"
+	apo._attack()
+	check(cor._buffed > 0 and apo._buffed > 0, "Grito de Incentivo fortalece quem está perto")
+	check(cor._power_vs(p) >= 1.4, "incentivado bate 40% mais")
+	apo.position = far
+	# ----- Corredor -----
+	cor._buffed = 0.0
+	cor.position = p.position + Vector3(5, 0, 0)
+	cor._dash_dir = Vector3(-1, 0, 0)
+	cor.attack_name = "investida"
+	_hit_player(p)
+	php = p.hp
+	cor._attack()
+	cor.set_physics_process(true)
+	await get_tree().create_timer(0.5).timeout
+	check(p.hp < php and cor._combo >= 1, "Investida Frenética acerta e emenda golpes")
+	cor.set_physics_process(false)
+	cor.position = far
+	# ----- Atirador -----
+	var ati: Node3D = _kind("atirador")[0]
+	ati.position = p.position + Vector3(8, 0, 0)
+	ati._dash_dir = Vector3(-1, 0, 0)
+	ati.attack_name = "flecha"
+	_hit_player(p)
+	ati._attack()
+	await get_tree().create_timer(0.8).timeout
+	check(p._poison_left > 0, "Flecha Venenosa envenena")
+	ati.position = far
+	# ----- Gladiador -----
+	var gla: Node3D = _kind("gladiador")[0]
+	gla.position = p.position + Vector3(2, 0, 0)
+	gla.rotation.y = atan2(1.0, 0.0)
+	gla._target = p
+	gla.attack_name = "golpe"
+	_hit_player(p)
+	php = p.hp
+	gla._attack()
+	await frames(3)
+	check(p.hp < php, "Golpe Devastador em arco acerta na frente")
+	gla.hp = gla.max_hp * 0.3
+	w.spawn_pickup("hamburguer", gla.position + Vector3(0, 0, 3))
+	await frames(3)
+	gla.set_physics_process(true)
+	var hpg: float = gla.hp
+	await get_tree().create_timer(1.5).timeout
+	check(gla.hp > hpg, "Gladiador ferido vai comer e se cura")
+	gla.set_physics_process(false)
+	gla.position = far
+	# ----- Campeão: Combate Supremo e cansaço -----
+	var camp: Node3D = w.boss
+	camp.position = p.position + Vector3(2.5, 0, 0)
+	camp._target = p
+	camp._supremos = 1
+	camp.attack_name = "supremo"
+	_hit_player(p)
+	php = p.hp
+	camp._attack()
+	await frames(3)
+	check(p.hp < php, "Combate Supremo acerta em volta")
+	check(camp._stun > 1.0, "depois do Supremo o Campeão fica CANSADO")
+	check(camp._slot.model.scale.x > 1.3, "Campeão usa o modelo maior")
+	_finish()
+
+func _line_up(kinds: Array, center: Vector3, gap: float) -> void:
+	for i in kinds.size():
+		var list := _kind(kinds[i])
+		if list.is_empty():
+			continue
+		var e: Node3D = list[0]
+		e.disguised = false
+		e.position = center + Vector3(-gap * (kinds.size() - 1) / 2.0 + i * gap, 0, 0)
+		e.rotation.y = 0.0
+		e.set_physics_process(false)
+
+func _run_island_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Data.completed = ["cap1", "cap2", "cap3", "cap4", "cap5", "cap6", "cap7"]
+	Net.start_solo()
+	Net.choose_character("elimar")
+	var w: Node3D = await _photo_game("elimar", 6)
+	var p: Node3D = w.local_player
+	await frames(20)
+	await _shot(dir + "/60_cap7_praia.png")
+	_freeze_all()
+	p._invuln = 999.0
+	var c: Vector3 = w._cell_center(Vector2i(40, 22))
+	p.position = c + Vector3(0, 0, 5)
+	_line_up(["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico"], c, 2.4)
+	await frames(30)
+	await _shot(dir + "/61_ato1_monstros.png")
+	var coz: Node3D = _kind("cozinheiro")[0]
+	coz._target = p
+	coz.attack_name = "chuva"
+	coz._attack()
+	var gd: Node3D = _kind("guardiao_despensa")[0]
+	gd.aura = 0
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir + "/62_chuva_de_pratos.png")
+	# Mímico disfarçado com a isca
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_boss():
+			e.position = Vector3(0, 0, -300)
+	var mim: Node3D = _kind("mimico")[1]
+	mim.position = c + Vector3(2, 0, 0)
+	mim.disguised = true
+	mim._bait_done = false
+	mim.set_physics_process(true)
+	await frames(3)
+	mim.set_physics_process(false)
+	p.position = c + Vector3(-3, 0, 3)
+	await frames(30)
+	await _shot(dir + "/63_mimico_disfarcado.png")
+	# Chefe do Ato 1
+	var boss: Node3D = w.boss
+	p.position = boss.position + Vector3(-7, 0, 1)
+	boss._target = p
+	boss.aggro = true
+	boss.attack_name = "chuva"
+	boss._attack()
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir + "/64_dono_da_despensa.png")
+	# ----- Capítulo 8 -----
+	w = await _photo_game("raquetador", 7)
+	p = w.local_player
+	await frames(20)
+	await _shot(dir + "/65_cap8_floresta.png")
+	_freeze_all()
+	p._invuln = 999.0
+	c = w._cell_center(Vector2i(45, 24))
+	p.position = c + Vector3(0, 0, 5)
+	_line_up(["corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador"], c, 2.6)
+	var apo: Node3D = _kind("apoiador")[0]
+	apo.attack_name = "incentivo"
+	apo._attack()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e._island_tick(0.01)
+	await frames(30)
+	await _shot(dir + "/66_ato2_monstros.png")
+	var arm: Node3D = _kind("armadilhador")[0]
+	for k in 3:
+		arm._leap_to = p.position + Vector3(-3 + k * 3, 0, 2.5)
+		arm.attack_name = "armadilha"
+		arm._attack()
+	var ati: Node3D = _kind("atirador")[0]
+	ati._dash_dir = (p.position - ati.position).normalized()
+	ati.attack_name = "flecha"
+	Net.call_all(ati, "_fx_line", [ati._dash_dir, 14.0, 0.25, 1.0, Color(0.6, 1, 0.2, 0.35), false])
+	await frames(20)
+	await _shot(dir + "/67_armadilhas_e_mira.png")
+	boss = w.boss
+	p.position = boss.position + Vector3(-5, 0, 1)
+	boss._target = p
+	boss.aggro = true
+	boss.enraged = true
+	boss._supremos = 1
+	boss._start_windup("supremo", 0.93)
+	Net.call_all(w, "fx_named", ["campeao_supremo_aviso", boss.position, 3.8, Color(1, 0.2, 0.1, 0.5), 0.93])
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir + "/68_campeao_da_arena.png")
+	_finish()
+
+## Fotos da v9: monstros dos capítulos 1 a 3 remodelados e os personagens novos do ChatGPT.
+func _run_v9_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Data.completed = ["cap1", "cap2"]
+	Net.start_solo()
+	Net.choose_character("eclipse")
+	var w: Node3D = await _photo_game("eclipse", 2)
+	var p: Node3D = w.local_player
+	await frames(10)
+	_freeze_all()
+	p._invuln = 999.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_boss():
+			e.position = Vector3(0, 0, -300)
+	var c: Vector3 = p.position + Vector3(2, 0, 2.5)
+	var row := ["aranha", "zumbi", "arqueiro", "ninho", "bruto"]
+	for i in row.size():
+		var e: Node3D = w.spawn_enemy(row[i], c + Vector3(-6 + i * 3, 0, 0), 1.0)
+		await frames(2)
+		e.set_physics_process(false)
+		e.rotation.y = PI
+	await frames(30)
+	await _shot(dir + "/70_monstros_cap1_cap3.png")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_boss():
+			e.position = Vector3(0, 0, -300)
+	for i in 3:
+		var b: Node3D = w.spawn_enemy(["chefe", "coroado", "matriarca"][i], c + Vector3(-7 + i * 6.5, 0, 0), 1.0)
+		await frames(2)
+		b.set_physics_process(false)
+		b.rotation.y = PI
+	w.boss.position = Vector3(0, 0, -300)
+	p.position += Vector3(0, 0, -1)
+	w.local_player.position = c + Vector3(-1, 0, -3)
+	await frames(30)
+	await _shot(dir + "/71_chefes_cap1_cap3.png")
+	# personagens com modelo do ChatGPT
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.position = Vector3(0, 0, -300)
+	var d := Prog.of("eclipse")
+	d["nivel"] = 16
+	d["pontos"] = 4
+	d["forca"] = 5
+	d["vida"] = 3
+	d["velocidade"] = 2
+	d["recarga"] = 1
+	Prog.changed.emit("eclipse")
+	w.local_player._apply_progress(true)
+	w.melhorias_panel._window.visible = true
+	await frames(10)
+	await _shot(dir + "/72_arvore_de_habilidades.png")
+	w.melhorias_panel._window.visible = false
+	w.dev_panel._window.visible = true
+	w.dev_panel._update_texts()
+	await frames(10)
+	await _shot(dir + "/73_menu_desenvolvedor.png")
+	Prog._data.erase("eclipse")
+	_finish()
+
+# ---------- v9: vida por personagem, árvore de habilidades, menu de desenvolvedor, modelos e sons ----------
+func _run_v9() -> void:
+	Itens.reset_for_tests()
+	Dev.reset()
+	for id in Prog.VIDA_BASE:
+		Prog._data.erase(id)
+	# --- vida de cada personagem ---
+	check(Prog.max_hp("devorador") > Prog.max_hp("tatame") and Prog.max_hp("tatame") > Prog.max_hp("eclipse") and Prog.max_hp("eclipse") > Prog.max_hp("palito"),
+		"vida diferente por personagem: Devorador %.0f > Tatame %.0f > Eclipse %.0f > Palito %.0f" % [Prog.max_hp("devorador"), Prog.max_hp("tatame"), Prog.max_hp("eclipse"), Prog.max_hp("palito")])
+	for id in Data.CHARACTERS:
+		if Data.CHARACTERS[id].get("jogavel", false):
+			check(Prog.VIDA_BASE.has(id), "%s tem vida própria" % id)
+			check(ResourceLoader.exists("res://assets/sons/golpe_%s_a.ogg" % id) or id == "raquetador", "%s tem som de golpe próprio" % id)
+	var d := Prog.of("devorador")
+	d["nivel"] = 11
+	check(is_equal_approx(Prog.max_hp("devorador"), 30.0 + 1.2 * 10), "nível 11: Devorador com %.0f de vida" % Prog.max_hp("devorador"))
+	check(is_equal_approx(Prog.damage_mult("devorador"), 1.15), "nível 11: +15%% de dano sozinho (%.3f)" % Prog.damage_mult("devorador"))
+	# --- árvore ---
+	d["pontos"] = 20
+	check(Prog.upgrade("devorador", "velocidade") and Prog.upgrade("devorador", "recarga"), "nível 11: Velocidade e Recarga liberadas")
+	check(not Prog.upgrade("devorador", "critico") and not Prog.unlocked("devorador", "critico"), "Golpe Crítico trancado até o nível 15")
+	check(is_equal_approx(Prog.speed_mult("devorador"), 1.04) and is_equal_approx(Prog.cooldown_speed("devorador"), 1.07), "Velocidade +4%% e Recarga +7%%")
+	d["nivel"] = 20
+	for i in 6:
+		Prog.upgrade("devorador", "critico")
+	check(is_equal_approx(Prog.crit_chance("devorador"), 0.3), "6 pontos em Crítico: 30%% de chance")
+	check(Prog.upgrade("devorador", "folego") and is_equal_approx(Prog.revive_bonus("devorador"), 0.15), "Segundo Fôlego no nível 20")
+	Prog.reset_points("devorador")
+	check(int(Prog.of("devorador")["pontos"]) == 20, "redistribuir devolve os pontos dos ramos novos também")
+	Prog._data.erase("devorador")
+
+	# --- no jogo ---
+	Net.start_solo()
+	Net.choose_character("devorador")
+	Net.start_game(0)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	check(is_equal_approx(p.max_hp, 30.0) and is_equal_approx(p.hp, 30.0), "Devorador entra com 30 de vida (%.0f)" % p.max_hp)
+	# modelos novos dos capítulos 1 a 3
+	for k in ["zumbi", "arqueiro", "aranha", "bruto", "ninho", "chefe", "matriarca", "coroado"]:
+		check(ResourceLoader.exists("res://assets/monstros/%s/%s.glb" % [k, k]), "modelo novo: %s" % k)
+	var z: Node3D = _kind("zumbi")[0]
+	check(z._slot.has_model() and not z._placeholder.visible, "zumbi usa o modelo novo no jogo")
+	check(w.boss._slot.has_model(), "Guardião usa o modelo novo no jogo")
+	for c in ["eclipse", "elimar", "joelho", "mister", "prompt"]:
+		check(ResourceLoader.exists("res://assets/personagens/%s/%s.glb" % [c, c]), "modelo do ChatGPT: %s" % c)
+	for m in ["carnical", "coveiro", "inchado", "morcego", "rastejante"]:
+		check(ResourceLoader.exists("res://assets/monstros/%s/%s.glb" % [m, m]), "modelo do ChatGPT: %s" % m)
+	# crítico
+	Prog.of("devorador")["nivel"] = 15
+	Prog.of("devorador")["critico"] = 6
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	z.hp = 999.0
+	z.max_hp = 999.0
+	var crits := 0
+	for i in 40:
+		var before: float = z.hp
+		p.hit_enemy(z, 1.0, Vector3.RIGHT, 0.0)
+		if before - z.hp > 1.9:
+			crits += 1
+	check(crits >= 4 and crits <= 24, "Golpe Crítico acontece às vezes (%d de 40)" % crits)
+	Prog.of("devorador")["critico"] = 0
+	Prog.of("devorador")["nivel"] = 1
+
+	# --- menu de desenvolvedor ---
+	var dev: Control = w.dev_panel
+	check(dev != null and not dev.is_open(), "menu de desenvolvedor existe (fechado)")
+	# a ordem dos nós no quadro varia: aperta de novo até o painel ver o aperto
+	for i in 4:
+		Input.action_press("dev")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		Input.action_release("dev")
+		await get_tree().process_frame
+		if dev.is_open():
+			break
+	check(dev.is_open() and w.melhorias_open(), "F1 abre o menu (e trava o ataque)")
+	dev._toggle_god()
+	var hp0: float = p.hp
+	p._invuln = 0
+	p.take_damage(10.0, p.position + Vector3.FORWARD)
+	p._lose_hp(5.0, Color.RED)
+	check(p.hp == hp0, "invencível: não perde vida")
+	dev._toggle_god()
+	dev._cycle_damage()
+	dev._cycle_damage()
+	check(Dev.damage() == 5.0, "dano x5")
+	z.hp = 999.0
+	p.hit_enemy(z, 2.0, Vector3.RIGHT, 0.0)
+	check(is_equal_approx(999.0 - z.hp, 10.0), "dano x5 vale no golpe (%.1f)" % (999.0 - z.hp))
+	Dev.damage_level = 0
+	var max0: float = p.max_hp
+	dev._labels["vida"].pressed.emit()
+	check(is_equal_approx(p.max_hp, max0 + 20.0), "+20 de vida máxima")
+	dev._toggle_cd()
+	p.kit.tech_cd = 10.0
+	p.kit.tick(0.1)
+	check(p.kit.tech_cd < 9.0, "sem recarga: a técnica volta rapidinho")
+	dev._toggle_cd()
+	dev._levels(5)
+	check(Prog.nivel("devorador") == 6 and p.nivel == 6, "+5 níveis (nível %d)" % Prog.nivel("devorador"))
+	dev._points()
+	check(int(Prog.of("devorador")["pontos"]) >= 10, "+5 pontos")
+	Itens.reset_for_tests()
+	dev._item()
+	var got := Itens.equipped("devorador").values().filter(func(it): return it is Dictionary and it.get("raridade", "") == "lendario").size() + Itens.bag().filter(func(it): return it.get("raridade", "") == "lendario").size()
+	check(got == 1, "ganhou um equipamento lendário")
+	dev._go_boss()
+	check(p.position.distance_to(w.boss.position) < w.boss.radius + 6.0, "teleporta pro chefe")
+	p.position = w_start()
+	dev._kill_all()
+	await frames(5)
+	var alive := get_tree().get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e._dead and not e.is_boss()).size()
+	check(alive == 0, "matar todos os monstros (%d sobraram)" % alive)
+	dev._win()
+	await get_tree().create_timer(2.0).timeout
+	check(w._ended and "cap1" in Data.completed, "pular fase: vence o capítulo")
+	Dev.reset()
+	Prog._data.erase("devorador")
+	_finish()
+
+# ---------- v10: telas novas do menu (heróis e mapa do mundo) ----------
+func _run_menu_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	var main := get_parent()
+	var saved: Array = Data.completed.duplicate()
+	Data.completed = ["cap1", "cap2", "cap3"]
+	Net.start_solo()
+	Net.choose_character("devorador")
+	main.show_lobby()
+	await frames(20)
+	await _shot(dir + "/80_herois_devorador.png")
+	Net.choose_character("raquetador")
+	main._describe("raquetador")
+	await frames(20)
+	await _shot(dir + "/81_herois_raquetador.png")
+	main.show_map()
+	await frames(60)
+	await _shot(dir + "/82_mapa.png")
+	main._map.pick(0)
+	await frames(30)
+	await _shot(dir + "/83_mapa_tutorial.png")
+	main._map.pick(6)
+	await frames(30)
+	await _shot(dir + "/84_mapa_trancado.png")
+	main._map.pick(0)
+	Data.tutorial = true
+	Net.choose_character("devorador")
+	Net.start_game(0)
+	await frames(20)
+	var w := _world()
+	w._story_panel.visible = false
+	await frames(10)
+	w.tutorial._begin(1)
+	await frames(10)
+	await _shot(dir + "/85_tutorial_atacar.png")
+	w.tutorial._begin(3)
+	w.spawn_pickup("pizza", w.local_player.position + Vector3(3, 0, 1))
+	await frames(20)
+	await _shot(dir + "/86_tutorial_comida.png")
+	Data.completed = saved
+	_finish()
+
+func _tut_wait(t: Control, want: int, label: String) -> void:
+	for i in 120:
+		if t.step >= want:
+			break
+		await frames(2)
+	check(t.step >= want, "tutorial: %s (passo %d)" % [label, t.step])
+
+func _run_menu_tests() -> void:
+	var main := get_parent()
+	var saved: Array = Data.completed.duplicate()
+	var saved_tut := Data.tutorial
+	Data.completed = []
+	Net.start_solo()
+	# --- tela de heróis ---
+	main.show_lobby()
+	await frames(5)
+	var heroes: Control = main._heroes
+	check(heroes != null and heroes._cards.size() == 9, "tela de heróis com 9 retratos")
+	check(heroes.preview.slot != null and heroes.preview.slot.has_model(), "vitrine 3D mostra o modelo do personagem")
+	heroes._cards["palito"].pressed.emit()
+	await frames(3)
+	check(Net.players[Net.my_id()]["personagem"] == "palito" and heroes.shown == "palito", "clicar no retrato escolhe o Palito")
+	check(heroes._name.text == "PALITO FANTASMA" and heroes._abilities.get_child_count() == 5, "ficha mostra nome, passiva e os 3 espaços Q/R/E")
+	check(heroes._tags["palito"].text == "VOCÊ", "marca quem escolheu")
+	main._describe("devorador")
+	check(heroes.shown == "devorador", "passar o mouse mostra outro herói")
+	# --- mapa do mundo ---
+	main.show_map()
+	await frames(5)
+	var map: Control = main._map
+	check(map != null and map.canvas != null, "mapa do mundo abre")
+	check(Fichas.monstros(Data.chapter(0)).any(func(e): return e[0] == "zumbi"), "mapa lista os monstros do capítulo")
+	map.pick(1)
+	await frames(2)
+	check(Net.chapter_index == 0 and map._start.disabled, "capítulo trancado: não escolhe e não começa")
+	check(map._boss_name.text == "Chefe: ???", "chefe de capítulo trancado fica escondido")
+	map.pick(0)
+	await frames(2)
+	check(map._tutorial.visible and not map._start.disabled, "Capítulo 1: opção de tutorial e botão de começar")
+	Data.completed = ["cap1"]
+	map.pick(1)
+	await frames(2)
+	check(Net.chapter_index == 1 and map._boss_name.text.contains("Matriarca"), "capítulo liberado: anfitrião escolhe (Matriarca)")
+	map._tutorial.button_pressed = false
+	check(not Data.tutorial, "desligar o tutorial")
+	map._tutorial.button_pressed = true
+	map.pick(0)
+	await frames(2)
+	# --- tutorial ---
+	Net.choose_character("devorador")
+	map._start.pressed.emit()
+	await frames(10)
+	var w := _world()
+	check(w != null and w.chapter_index == 0, "COMEÇAR MISSÃO abre o Capítulo 1")
+	var t: Control = w.tutorial
+	check(t != null, "tutorial ligado no Capítulo 1")
+	w._story_panel.visible = false
+	await frames(3)
+	var p: Node3D = w.local_player
+	check(t._card.visible and t.step == 0 and t._title.text.contains("Ande"), "passo 1: andar")
+	p.position += Vector3(5, 0, 0)
+	await _tut_wait(t, 1, "andar 5 m")
+	var zs := _kind("zumbi")
+	for i in 2:
+		zs[i]._apply_damage(zs[i].hp + 1, Color.WHITE)
+	await _tut_wait(t, 2, "derrubar 2 monstros")
+	p.rolls_left = 1
+	p.start_roll(Vector3.RIGHT)
+	await _tut_wait(t, 3, "rolar")
+	p.eat_food(3)
+	await _tut_wait(t, 4, "comer")
+	check(t._title.text.contains("Barrigada"), "passo da técnica mostra a técnica do personagem (%s)" % t._title.text)
+	p.kit.use_technique()
+	await _tut_wait(t, 5, "técnica")
+	t.skip()
+	check(t.step == 6, "Enter pula a dica do especial")
+	w.melhorias_panel._window.visible = true
+	await _tut_wait(t, 7, "abrir a árvore")
+	w.melhorias_panel._window.visible = false
+	t.skip()
+	await frames(2)
+	check(t._marker.visible, "seta verde aponta o chefe")
+	w._end_mission_later(true)
+	await get_tree().create_timer(2.0).timeout
+	check(t.done, "derrotar o chefe termina o tutorial")
+	Net.return_to_lobby()
+	await frames(3)
+	Data.tutorial = false
+	Net.start_game(0)
+	await frames(10)
+	check(_world().tutorial == null, "tutorial desligado não aparece")
+	Data.tutorial = saved_tut
+	Data.completed = saved
+	_finish()
+
+# ---------- v11: armas na mão, habilidades e itens de chefe ----------
+func _run_v11_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	var main := get_parent()
+	Itens.reset_for_tests()
+	Net.start_solo()
+	var looks := {"devorador": "chefe", "palito": "sombra", "eclipse": "coveiro", "joelho": "chefe", "raquetador": "sombra", "elimar": "coveiro"}
+	var i := 0
+	for id in looks:
+		Itens.receive(id, Itens.make_unique(looks[id], 3))
+		Net.choose_character(id)
+		Net.start_game(0)
+		await frames(15)
+		var w := _world()
+		w._story_panel.visible = false
+		w.tutorial = null
+		var p: Node3D = w.local_player
+		await frames(10)
+		w.set_process(false)
+		p.set_physics_process(false)
+		p.rotation.y = PI * 0.75
+		w.camera.position = p.position + Vector3(2.6, 2.4, 3.2)
+		w.camera.look_at(p.position + Vector3(0, 1.0, 0))
+		await frames(5)
+		await _shot(dir + "/9%d_arma_%s.png" % [i, id])
+		if i == 0:
+			for k in Itens.UNICOS:
+				Itens.receive(id, Itens.make_unique(k, 2))
+			w.itens_panel._window.visible = true
+			w.itens_panel._refresh(id)
+			await frames(5)
+			await _shot(dir + "/96_itens.png")
+			w.itens_panel._window.visible = false
+			w.dev_panel._window.visible = true
+			w.dev_panel.run("ajuda")
+			w.dev_panel.run("nivel 12")
+			w.dev_panel.run("item gigante")
+			w.dev_panel._update_texts()
+			await frames(5)
+			await _shot(dir + "/97_comandos.png")
+			w.dev_panel._window.visible = false
+		i += 1
+		Net.return_to_lobby()
+		await frames(5)
+	main.show_lobby()
+	main._describe("palito")
+	await frames(10)
+	main._heroes._open_picker("r")
+	await frames(10)
+	await _shot(dir + "/98_escolher_habilidade.png")
+	Itens.reset_for_tests()
+	for id in looks:
+		Prog._data.erase(id)
+	Prog._save()
+	_finish()
+
+const Hab := preload("res://scripts/kits/habilidades.gd")
+
+func _run_v11() -> void:
+	Itens.reset_for_tests()
+	Dev.reset()
+	var saved_done: Array = Data.completed.duplicate()
+	Data.completed = ["cap1"]
+	for id in ["devorador", "palito"]:
+		Prog._data.erase(id)
+	# --- escolha de habilidades ---
+	var lo := Hab.loadout("devorador")
+	check(lo == {"q": "tecnica", "r": "extra", "e": "especial"}, "padrão: técnica [Q], nova [R], especial [E]")
+	check(Hab.choose("devorador", "q", "extra") and Hab.loadout("devorador")["r"] == "tecnica", "escolher a do outro espaço troca as duas de lugar")
+	check(not Hab.choose("devorador", "e", "granada") and not Hab.choose("devorador", "q", "meteoro"), "forte só no [E], normal só no [Q]/[R]")
+	check(Hab.nome("palito", "extra") == "Garras Gigantes" and Hab.nome("devorador", "extra") == "Arroto Trovão", "cada personagem tem a sua habilidade nova")
+	for c in Data.CHARACTER_ORDER:
+		check(Hab.EXTRAS.has(c), "%s tem habilidade nova" % c)
+	Hab.choose("devorador", "q", "tecnica")
+	Hab.choose("devorador", "r", "granada")
+	Hab.choose("devorador", "e", "furia")
+	check(preload("res://scripts/kits/devorador.gd").RODIZIO_COOLDOWN <= 35.0 and preload("res://scripts/kits/palito.gd").MANICURE_COOLDOWN <= 30.0, "especiais recarregam mais rápido")
+	# --- no jogo ---
+	Net.start_solo()
+	Net.choose_character("devorador")
+	Net.start_game(1)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	await frames(3)
+	check(w._abilities.text.contains("[R] Bomba Caseira") and w._abilities.text.contains("[E] Fúria Total"), "HUD mostra as 3 habilidades (%s)" % w._abilities.text)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	var target: Node3D = get_tree().get_nodes_in_group("enemies")[0]
+	target.hp = 500.0
+	target.max_hp = 500.0
+	p.position = target.position + Vector3(4, 0, 0)
+	p.aim_point = target.position
+	p.kit.use_slot("r")
+	check(p.kit.slot_cd.get("granada", 0.0) > 5.0, "Bomba Caseira entra em recarga")
+	await get_tree().create_timer(1.0).timeout
+	check(target.hp < 500.0, "a bomba explode onde mirou (%.0f)" % target.hp)
+	p.kit.use_slot("e")
+	await frames(3)
+	check(p.buff("dano") >= 0.49 and p.buff("vel_ataque") >= 0.49, "Fúria Total: +50% dano e velocidade de ataque")
+	# arroto
+	Hab.choose("devorador", "r", "extra")
+	var hp0: float = target.hp
+	p.aim_dir = (target.position - p.position).normalized()
+	p.kit.use_slot("r")
+	await frames(3)
+	check(target.hp < hp0, "Arroto Trovão acerta quem está na frente")
+	# --- armas e itens de chefe ---
+	var martelo := Itens.make_unique("chefe", 1)
+	check(martelo["tipo"] == "arma" and martelo["visual"] == "martelo" and martelo["efeito"] == "onda", "Guardião solta o Martelo do Guardião")
+	check(Itens.UNICOS.size() == 8, "8 itens únicos (um por chefe)")
+	Itens.receive("devorador", martelo)
+	p._apply_progress(false)
+	await frames(3)
+	check(p.weapon_look == "martelo:unico" and is_instance_valid(p._weapon_node), "a arma aparece na mão")
+	var arma := Itens.make("arma", "raro", 2)
+	check(arma.has("visual") and Itens.ARMAS.has(arma["visual"]), "armas sorteadas têm aparência (%s)" % arma["nome"])
+	Itens.receive("devorador", Itens.make_unique("matriarca", 1))
+	check(Itens.has_effect("devorador", "sangue") and Itens.has_effect("devorador", "onda"), "efeitos dos itens vestidos")
+	p.hit_enemy(target, 1.0, Vector3.RIGHT, 0.0)
+	await frames(3)
+	check(target._bleed_hits > 0, "Presas da Matriarca: golpe faz sangrar")
+	var before := Itens.score(martelo)
+	check(before > Itens.score(Itens.make("arma", "lendario", 1)), "item de chefe vale mais que lendário comum")
+	# chefe solta o item
+	Itens.reset_for_tests()
+	w.boss._apply_damage(w.boss.hp + 1, Color.WHITE)
+	await get_tree().create_timer(1.0).timeout
+	var all: Array = Itens.equipped("devorador").values() + Itens.bag()
+	check(all.any(func(it): return it.get("nome", "") == "Presas da Matriarca"), "derrotar a Matriarca dá as Presas da Matriarca")
+	Net.return_to_lobby()
+	await frames(3)
+	# --- Palito: Garras Gigantes ---
+	Net.choose_character("palito")
+	Net.start_game(0)
+	await frames(10)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	p.kit.use_slot("r")
+	await frames(2)
+	check(p.claws and p.claws_big and p.kit.attack_cooldown_mult() < 1.0 and p.kit.flat_bonus() >= 7.0, "Garras Gigantes: garras grandes, mais dano e bate mais rápido")
+	# --- comandos ---
+	var dev: Control = w.dev_panel
+	dev.run("nivel 12")
+	check(Prog.nivel("palito") == 12, "comando nivel 12")
+	dev.run("itens")
+	var count := (Itens.equipped("palito").values() + Itens.bag()).filter(func(it): return it.has("efeito")).size()
+	check(count == 8, "comando itens dá os 8 itens de chefe (%d)" % count)
+	var n0 := get_tree().get_nodes_in_group("enemies").size()
+	dev.run("monstro zumbi 3")
+	await frames(3)
+	check(get_tree().get_nodes_in_group("enemies").size() == n0 + 3, "comando monstro zumbi 3")
+	check(dev.run("deus") == "Invencível ligado" and Dev.god, "comando deus")
+	check(dev.run("xyz").contains("ajuda"), "comando desconhecido manda digitar ajuda")
+	dev._window.visible = true
+	dev._cmd.grab_focus()
+	await frames(1)
+	check(w.typing(), "digitando no comando o personagem não anda")
+	dev._cmd.release_focus()
+	dev._window.visible = false
+	dev.run("capitulo 3")
+	await get_tree().create_timer(1.0).timeout
+	check(_world() != null and _world().chapter_index == 2, "comando capitulo 3")
+	# efeitos por código e ícones (v12)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	await frames(3)
+	var EF := preload("res://scripts/efeito_codigo.gd")
+	check(EF.mode_for("meteoro_aviso", "poof") == "aviso" and EF.mode_for("bomba_explosao", "poof") == "explosao" \
+		and EF.mode_for("copo_gelo", "poof") == "gelo" and EF.mode_for("chefe_onda", "ring") == "onda" \
+		and EF.mode_for("cura", "nada") == "nada" and EF.mode_for("lanche_cura", "poof") == "aura", "cada efeito sem arte tem um tipo pelo nome")
+	var before_fx := w.get_children().filter(func(n): return n.get_script() == EF).size()
+	w.fx_named("bomba_explosao", p.position, 3.0, Color.ORANGE, 0.4)
+	w.fx_named("meteoro_aviso", p.position, 2.0, Color.ORANGE, 0.6)
+	check(w.get_children().filter(func(n): return n.get_script() == EF).size() == before_fx + 2, "efeitos feitos por código aparecem no jogo")
+	await get_tree().create_timer(1.2).timeout
+	check(w.get_children().filter(func(n): return n.get_script() == EF).size() == before_fx, "e somem sozinhos")
+	check(w._ability_icons.size() == 4 and w._ability_icons["r"].kind == "garra", "HUD mostra os ícones (Garras Gigantes no [R])")
+	var icons_ok := true
+	for c in Data.CHARACTER_ORDER:
+		for id in ["tecnica", "extra", "especial"]:
+			icons_ok = icons_ok and Hab.ICONES_TECNICA.has(c) and Hab.ICONES_ESPECIAL.has(c) and Hab.ICONES_EXTRA.has(c) and Hab.icone(c, id).size() == 3
+	check(icons_ok, "todo personagem tem ícone nas 3 habilidades")
+	w.lob_fx(p.position, p.position + Vector3(3, 0, 0), 0.4, "bomba", Color.WHITE)
+	await frames(2)
+	# a habilidade nova de cada personagem funciona
+	for c in Data.CHARACTER_ORDER:
+		Net.return_to_lobby()
+		await frames(2)
+		Net.choose_character(c)
+		Net.start_game(0)
+		await frames(8)
+		var ww := _world()
+		ww._story_panel.visible = false
+		var pp: Node3D = ww.local_player
+		pp.kit.use_slot("r")
+		await get_tree().create_timer(1.1).timeout
+		check(pp.kit.slot_cd.get("extra", 0.0) > 0.0, "%s usou %s" % [c, Hab.nome(c, "extra")])
+	Dev.reset()
+	Itens.reset_for_tests()
+	Data.completed = saved_done
+	for id in ["devorador", "palito"]:
+		Prog._data.erase(id)
+	_finish()
+
+
+# ---------- v12: efeitos feitos por código ----------
+func _run_fx_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Net.start_solo()
+	Net.choose_character("devorador")
+	Net.start_game(0)
+	await frames(15)
+	var w := _world()
+	w._story_panel.visible = false
+	w.tutorial.visible = false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.visible = false
+		e.set_physics_process(false)
+	var p: Node3D = w.local_player
+	p.visible = false
+	w.set_process(false)
+	var lists := [
+		[["bomba_explosao", 3.0, Color(1, 0.55, 0.2), 0.45], ["grito_guerra_onda", 4.0, Color(1, 0.6, 0.2), 0.6],
+		 ["meteoro_aviso", 1.8, Color(1, 0.4, 0.1), 0.6], ["furia_total", 2.0, Color(1, 0.2, 0.15), 1.2],
+		 ["copo_gelo", 3.0, Color(0.6, 0.9, 1.0), 0.45], ["prompt_desenho", 1.6, Color(1, 1, 1), 0.4]],
+		[["garras_gigantes", 2.0, Color(0.75, 0.4, 1.0), 0.9], ["pele_pedra", 1.2, Color(0.7, 0.7, 0.75), 0.7],
+		 ["coroado_teleporte", 1.0, Color(1, 0.5, 0.2), 0.4], ["eclipse_sombra_explode", 3.0, Color(0.6, 0.4, 1.0), 0.4],
+		 ["chefe_onda", 3.0, Color(0.9, 0.8, 0.5), 0.5], ["lanche_cura", 2.0, Color(0.5, 1.0, 0.45), 0.9]],
+	]
+	var n := 0
+	for list in lists:
+		for delay in [0.12, 0.3]:
+			var i := 0
+			for fx in list:
+				var at: Vector3 = p.position + Vector3((i % 3 - 1) * 4.6, 0, (i / 3) * 4.6 - 2.3)
+				w.fx_named(fx[0], at, fx[1], fx[2], fx[3])
+				i += 1
+			w.camera.position = p.position + Vector3(0, 9.5, 8.5)
+			w.camera.look_at(p.position + Vector3(0, 0, 0.6))
+			await get_tree().create_timer(delay).timeout
+			await _shot(dir + "/fx_%d.png" % n)
+			n += 1
+			await get_tree().create_timer(1.6).timeout
+	# HUD com ícones e objetos voando
+	p.visible = true
+	w.set_process(true)
+	p.kit.use_slot("r")
+	p.kit.tech_cd = 3.0
+	for i in 4:
+		var look: String = ["bomba", "bola", "copo", "shake_melancia"][i]
+		w.lob_fx(p.position + Vector3(-4 + i * 2.6, 1, -1), p.position + Vector3(-4 + i * 2.6, 0, 3), 1.2, look, Color(1, 0.4, 0.5))
+	w.camera.position = p.position + Vector3(0, 7, 7.5)
+	w.camera.look_at(p.position + Vector3(0, 0.6, 0.5))
+	await get_tree().create_timer(0.55).timeout
+	await _shot(dir + "/fx_hud.png")
+	Net.return_to_lobby()
+	await frames(5)
+	var main := get_parent()
+	main.show_lobby()
+	main._describe("elimar")
+	await frames(10)
+	await _shot(dir + "/fx_ficha.png")
+	main._heroes._open_picker("e")
+	await frames(10)
+	await _shot(dir + "/fx_escolher.png")
+	_finish()
+
+
+# ---------- v13: as 90 habilidades da expansão ----------
+func _run_expansao() -> void:
+	var EX := preload("res://scripts/kits/expansao.gd")
+	Itens.reset_for_tests()
+	Dev.reset()
+	var total := 0
+	for c in Data.CHARACTER_ORDER:
+		check(EX.LISTA.has(c) and EX.LISTA[c].size() == 10, "%s tem 10 habilidades da expansão" % c)
+		check(EX.ids(c, "t").size() == 7 and EX.ids(c, "e").size() == 3, "%s: 7 técnicas e 3 especiais" % c)
+		check(Hab.options("q", c).size() == Hab.NORMAIS.size() + 7 and Hab.options("e", c).size() == Hab.FORTES.size() + 3, "%s: aparecem no menu" % c)
+		total += EX.LISTA[c].size()
+	check(total == 90, "90 habilidades no total")
+	check(not Hab.choose("palito", "q", "x_devorador_01"), "não dá pra pegar habilidade de outro personagem")
+	check(not Hab.choose("palito", "q", "x_palito_08") and Hab.choose("palito", "e", "x_palito_08"), "especial da expansão só no [E]")
+	check(Hab.cd_total("palito", "x_palito_08") == 27.0, "especiais da expansão recarregam 25% mais rápido (36 → 27 s)")
+	Net.start_solo()
+	var used := 0
+	var failed := []
+	for c in Data.CHARACTER_ORDER:
+		Net.return_to_lobby()
+		await frames(2)
+		Prog._data.erase(c)
+		Net.choose_character(c)
+		Net.start_game(0)
+		await frames(8)
+		var w := _world()
+		w._story_panel.visible = false
+		var p: Node3D = w.local_player
+		if "charges" in p.kit:
+			p.kit.charges = 10
+		var all_ids: Array = EX.ids(c, "t") + EX.ids(c, "e")
+		for id in all_ids:
+			# monstros novos na frente pra cada habilidade
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.position.distance_to(p.position) < 14.0:
+					e.queue_free()
+			await frames(1)
+			p.aim_dir = Vector3(0, 0, -1)
+			var spot: Vector3 = w.ray_end(p.position, p.aim_dir, 3.0)
+			p.aim_point = Vector3(spot.x, 0, spot.z)
+			for k in 3:
+				w.spawn_enemy("zumbi", Vector3(spot.x + k - 1, 0, spot.z), 3.0)
+			await frames(3)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				e.set_physics_process(false)
+			p.downed = false
+			p.hp = p.max_hp
+			var slot := "e" if EX.is_special(id) else "r"
+			Hab.choose(c, slot, id)
+			p.kit.slot_cd.erase(id)
+			if "charges" in p.kit:
+				p.kit.charges = 10
+			p.kit.use_slot(slot)
+			await get_tree().create_timer(0.1).timeout
+			if p.kit.slot_cd.get(id, 0.0) > 0.0:
+				used += 1
+			else:
+				failed.append(id)
+		await get_tree().create_timer(4.5).timeout # espera efeitos atrasados (Devolução, Revisão...)
+	check(used == 90, "as 90 habilidades funcionam (%d; falharam: %s)" % [used, ", ".join(failed)])
+	# mecânicas novas
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("palito")
+	Net.start_game(0)
+	await frames(8)
+	var w2 := _world()
+	w2._story_panel.visible = false
+	var p2: Node3D = w2.local_player
+	var z: Node = w2.spawn_enemy("zumbi", p2.position + Vector3(0, 0, -2), 5.0)
+	await frames(2)
+	z.set_physics_process(false)
+	p2.hab_guard(1, 3.0, "esquiva")
+	var hp0: float = p2.hp
+	p2._invuln = 0.0
+	p2.take_damage(5.0, z.position)
+	check(p2.hp == hp0 and p2._guard_n == 0, "guarda desvia o golpe")
+	z.take_hit(0.0, Vector3.ZERO, 0.0, 0, {"vulneravel": 5.0})
+	var before: float = z.hp
+	z.take_hit(10.0, Vector3.ZERO, 0.0, 0, {})
+	check(abs((before - z.hp) - 13.0) < 0.01, "vulnerável leva +30%% (%.1f)" % (before - z.hp))
+	z.take_hit(0.0, Vector3.ZERO, 0.0, 0, {"fraco": 5.0})
+	check(abs(z._out(10.0) - 6.5) < 0.01, "fraco bate 35% menos")
+	p2.hab_next({"dmg": 6.0}, 3.0)
+	check(p2.has_next_bonus(), "próximo golpe turbinado fica guardado")
+	p2.attack()
+	check(not p2.has_next_bonus(), "e é gasto no golpe")
+	var dev: Node = w2.get_node_or_null("PainelDev")
+	if dev == null:
+		for ch in w2.find_children("*", "Control", true, false):
+			if ch.has_method("run") and "_cmd" in ch:
+				dev = ch
+				break
+	check(dev != null and "Marca de Hemorragia" in dev.run("habs"), "F1: habs lista as habilidades novas")
+	check(dev != null and "Instinto" in dev.run("hab e 8") and Hab.loadout("palito")["e"] == "x_palito_08", "F1: hab e 8 equipa a especial")
+	check(dev != null and "Não dá" in dev.run("hab q 8"), "F1: especial não entra no Q")
+	Dev.reset()
+	for c in Data.CHARACTER_ORDER:
+		Prog._data.erase(c)
+	Prog._save()
+	_finish()
+
+
+func _run_v13_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	var main := get_parent()
+	main.show_lobby()
+	main._describe("palito")
+	await frames(10)
+	main._heroes._open_picker("q")
+	await frames(10)
+	await _shot(dir + "/01_lista_Q_palito.png")
+	main._heroes._picker.queue_free()
+	main._heroes._open_picker("e")
+	await frames(10)
+	await _shot(dir + "/02_lista_E_palito.png")
+	main._heroes._picker.queue_free()
+	await frames(3)
+	Net.start_solo()
+	var shots := [["eclipse", "x_eclipse_08", "e"], ["joelho", "x_joelho_09", "e"], ["prompt", "x_prompt_08", "e"], ["elimar", "x_elimar_09", "e"], ["raquetador", "x_raquetador_09", "e"], ["devorador", "x_devorador_03", "r"]]
+	var i := 3
+	for sh in shots:
+		Net.choose_character(sh[0])
+		Net.start_game(0)
+		await frames(15)
+		var w := _world()
+		w._story_panel.visible = false
+		if w.tutorial:
+			w.tutorial.visible = false
+		w.tutorial = null
+		var p: Node3D = w.local_player
+		if "charges" in p.kit:
+			p.kit.charges = 10
+		await frames(5)
+		p.set_physics_process(false)
+		for card in w.find_children("*", "PanelContainer", true, false):
+			if "TUTORIAL" in str(card.get_meta("titulo", "")) or card.name.to_lower().contains("tutorial"):
+				card.visible = false
+		p.aim_dir = Vector3(0, 0, -1)
+		var spot: Vector3 = w.ray_end(p.position, p.aim_dir, 4.0)
+		p.aim_point = Vector3(spot.x, 0, spot.z)
+		for k in 3:
+			var e: Node = w.spawn_enemy("zumbi", Vector3(spot.x + k - 1, 0, spot.z - 0.5), 3.0)
+		await frames(3)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.set_physics_process(false)
+		Hab.choose(sh[0], sh[2], sh[1])
+		p.kit.slot_cd.erase(sh[1])
+		p.kit.use_slot(sh[2])
+		await get_tree().create_timer(0.9).timeout
+		w.camera.position = p.position + Vector3(3.5, 7.5, 5.5)
+		w.camera.look_at(p.position + Vector3(0, 0, -2.0))
+		await frames(3)
+		await _shot(dir + "/%02d_%s.png" % [i, sh[1]])
+		i += 1
+		Net.return_to_lobby()
+		await frames(5)
+	for c in Data.CHARACTER_ORDER:
+		Prog._data.erase(c)
+	Prog._save()
+	_finish()
+
+
+func _run_impact_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Net.start_solo()
+	var i := 0
+	for c in ["palito", "tatame"]:
+		Net.choose_character(c)
+		Net.start_game(0)
+		await frames(15)
+		var w := _world()
+		w._story_panel.visible = false
+		if w.tutorial:
+			w.tutorial.visible = false
+		var p: Node3D = w.local_player
+		await frames(5)
+		w.set_process(false)
+		p.aim_dir = Vector3(0, 0, -1)
+		p.visual.rotation.y = 0.0
+		var z: Node = w.spawn_enemy("zumbi", p.position + Vector3(0, 0, -1.6), 3.0)
+		await frames(3)
+		z.set_physics_process(false)
+		z.hp = 200.0
+		z.max_hp = 200.0
+		w.camera.position = p.position + Vector3(3.0, 5.5, 4.5)
+		w.camera.look_at(p.position + Vector3(0, 0.8, -0.8))
+		p.attack()
+		for k in 3:
+			await get_tree().create_timer(0.045).timeout
+			await _shot(dir + "/impacto_%d_%d.png" % [i, k])
+		i += 1
+		Net.return_to_lobby()
+		await frames(5)
+	for c in Data.CHARACTER_ORDER:
+		Prog._data.erase(c)
+	Prog._save()
+	_finish()
+
+
+func _run_updater() -> void:
+	var U := preload("res://scripts/atualizador.gd")
+	check(U.is_newer("v15", "14") and U.is_newer("v14.1", "14") and not U.is_newer("v14", "14") and not U.is_newer("v13.9", "14"), "compara versões")
+	var body := JSON.stringify({"tag_name": "v15", "body": "Novidades", "assets": [{"name": "codigo.txt", "browser_download_url": "x", "size": 1}, {"name": "ScaryBoys_v15.zip", "browser_download_url": "https://exemplo/ScaryBoys_v15.zip", "size": 45000000}]})
+	var r: Dictionary = U.parse_release(body)
+	check(r.get("tag") == "v15" and str(r.get("url")).ends_with("ScaryBoys_v15.zip") and r.get("size") == 45000000, "acha o zip na versão publicada")
+	check(U.parse_release("{}").is_empty() and U.parse_release("lixo").is_empty(), "resposta estranha não quebra")
+	# zip falso com um .exe dentro de uma pasta
+	var dir := OS.get_user_data_dir().path_join("teste_atualizador")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var zp := dir.path_join("pacote.zip")
+	var zw := ZIPPacker.new()
+	zw.open(zp)
+	zw.start_file("ScaryBoys_v15/LEIA-ME.md")
+	zw.write_file("oi".to_utf8_buffer())
+	zw.close_file()
+	zw.start_file("ScaryBoys_v15/ScaryBoys.exe")
+	var fake := PackedByteArray()
+	fake.resize(4096)
+	fake.fill(7)
+	zw.write_file(fake)
+	zw.close_file()
+	zw.close()
+	var dest := dir.path_join("novo.exe")
+	check(U.extract_exe(zp, dest) and FileAccess.get_file_as_bytes(dest).size() == 4096, "tira o .exe de dentro do zip")
+	var bat: String = U.bat_script("Meu Jogo.exe")
+	check("move /y \"ScaryBoys_novo.exe\" \"Meu Jogo.exe\"" in bat and "start \"\" \"Meu Jogo.exe\"" in bat, "script de troca usa o nome do .exe")
+	check(not U.can_auto_update(), "nos testes não tenta se atualizar")
+	for f in ["pacote.zip", "novo.exe"]:
+		DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)
+	get_parent().show_title()
+	await frames(5)
+	var up: Control = get_parent().updater
+	check(is_instance_valid(up) and "v" + U.VERSAO in up._info.text, "menu mostra a versão (%s)" % (up._info.text if up else ""))
+	_finish()
+
+
+func _run_title_photo() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	var U := preload("res://scripts/atualizador.gd")
+	U._checked = true
+	U._latest = {"tag": "v15", "url": "x", "size": 1, "notas": "Novidades"}
+	get_parent().show_title()
+	await frames(10)
+	await _shot(dir + "/titulo_atualizar.png")
+	U._latest = {}
+	_finish()

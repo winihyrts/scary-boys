@@ -1,0 +1,1347 @@
+extends Node3D
+## Uma partida: monta a masmorra a partir do mapa do capítulo, cuida da câmera, do HUD,
+## do surgimento de jogadores, monstros e itens (pelo anfitrião) e do fim da missão.
+
+const PlayerScript := preload("res://scripts/player.gd")
+const EnemyScript := preload("res://scripts/enemy.gd")
+const ProjectileScript := preload("res://scripts/projectile.gd")
+const PickupScript := preload("res://scripts/pickup.gd")
+const AllyScript := preload("res://scripts/ally.gd")
+
+const CELL := 2.0
+const WALL_HEIGHT := 2.6
+const MASK_WORLD := 1
+
+var main: Node
+var chapter_index := 0
+var chapter: Dictionary
+var local_player: Node3D
+
+var entities: Node3D
+var spawner: MultiplayerSpawner
+var camera: Camera3D
+var _rows: PackedStringArray = []
+
+# Anfitrião
+var _ready_peers: Dictionary = {}
+var _started := false
+var _ended := false
+var _next_id := 0
+var _check_timer := 0.0
+var boss: Node3D
+var melhorias_panel: Control
+var itens_panel: Control
+var dev_panel: Control
+var tutorial: Control ## guia do Capítulo 1 (só se estiver ligado)
+
+# HUD
+var hud: CanvasLayer
+var _hp_bar: ProgressBar
+var _hp_text: Label
+var _status: Label
+var _abilities: Label
+var _ability_icons := {} # "q"/"r"/"e"/"rolar" → ícone
+var _icons_for := ""
+var _team: Label
+var _objective: Label
+var _toast: Label
+var _toast_time := 0.0
+var _boss_bar: ProgressBar
+var _boss_name: Label
+var _story_panel: PanelContainer
+var _story_time := 0.0
+var _pause_panel: PanelContainer
+var _end_panel: PanelContainer
+## Letra do mapa → monstro. "B" é o chefe do capítulo (campo "chefe" no capitulos.json).
+## Drops: chance de comida/vida por monstro, e de equipamento por tipo de monstro.
+const FOOD_DROP := 0.42
+const LIFE_DROP := 0.12
+const ITEM_DROP := {"zumbi": 0.04, "arqueiro": 0.05, "aranha": 0.025, "bruto": 0.15, "ninho": 0.18,
+	"fantasma": 0.06, "golem": 0.2, "cultista": 0.08, "eco": 0.15,
+	"rastejante": 0.04, "carnical": 0.08, "morcego": 0.01, "inchado": 0.06, "lamentadora": 0.1, "olho": 0.1,
+	"armadura": 0.22, "cova": 0.2,
+	"catador": 0.04, "faminto": 0.04, "ladrao": 0.08, "cozinheiro": 0.15, "guardiao_despensa": 0.22, "padeiro": 0.06, "mimico": 0.5,
+	"corredor": 0.05, "armadilhador": 0.08, "desafiador": 0.15, "gladiador": 0.25, "apoiador": 0.1, "atirador": 0.08}
+const BOSS_ITEMS := 2
+const MONSTER_SYMBOLS := {"z": "zumbi", "a": "arqueiro", "r": "aranha", "o": "bruto", "n": "ninho",
+	"f": "fantasma", "g": "golem", "u": "cultista", "e": "eco",
+	"t": "rastejante", "k": "carnical", "m": "morcego", "i": "inchado", "l": "lamentadora", "v": "olho",
+	"h": "armadura", "x": "cova",
+	# Ilha da Fome (maiúsculas)
+	"C": "catador", "F": "faminto", "L": "ladrao", "K": "cozinheiro", "G": "guardiao_despensa", "P": "padeiro", "M": "mimico",
+	"R": "corredor", "A": "armadilhador", "D": "desafiador", "T": "gladiador", "Y": "apoiador", "W": "atirador"}
+## "m" é um bando: 3 morcegos por letra.
+const BANDO := {"morcego": 3, "faminto": 2} # Faminto anda em dupla (e fica mais forte em grupo)
+## "!" no mapa = emboscada: quando alguém pisa perto, monstros saem da terra em volta.
+## Quais monstros: campo "emboscada" do capítulo (senão, zumbis e rastejantes).
+const AMBUSH_RADIUS := 3.2
+const AMBUSH_DEFAULT := ["zumbi", "rastejante", "rastejante"]
+var _ambushes: Array = []
+var _hp_scale := 1.0
+var input_blocked := false
+
+func _ready() -> void:
+	add_to_group("world_root")
+	chapter = Data.chapter(chapter_index)
+	_rows = PackedStringArray(chapter.get("mapa", []))
+	_build_environment()
+	_build_level()
+
+	entities = Node3D.new()
+	entities.name = "Entities"
+	add_child(entities)
+	spawner = MultiplayerSpawner.new()
+	spawner.name = "Spawner"
+	spawner.spawn_function = _spawn_entity
+	entities.add_child(spawner)
+	spawner.spawn_path = spawner.get_path_to(entities)
+
+	camera = Camera3D.new()
+	camera.fov = 45
+	camera.far = 200
+	add_child(camera)
+	camera.position = _cell_center(_first_cell("S")) + Vector3(0, 17, 11)
+	camera.look_at(camera.position - Vector3(0, 17, 11))
+
+	_build_hud()
+	_show_story(chapter.get("titulo", ""), chapter.get("introducao", []), 9.0)
+	Net.players_changed.connect(_on_players_changed)
+	Net.call_host(self, "_peer_ready")
+
+# ---------- Montagem do mapa ----------
+
+func _cell_center(cell: Vector2i) -> Vector3:
+	return Vector3(cell.x * CELL + CELL / 2.0, 0, cell.y * CELL + CELL / 2.0)
+
+func _cell_at(x: int, y: int) -> String:
+	if y < 0 or y >= _rows.size() or x < 0 or x >= _rows[y].length():
+		return "#"
+	return _rows[y][x]
+
+func _cells_of(symbol: String) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for y in _rows.size():
+		for x in _rows[y].length():
+			if _rows[y][x] == symbol:
+				found.append(Vector2i(x, y))
+	return found
+
+func _first_cell(symbol: String) -> Vector2i:
+	var cells := _cells_of(symbol)
+	return cells[0] if not cells.is_empty() else Vector2i(1, 1)
+
+## Ambiente do capítulo (campo "ambiente" no capitulos.json; o que faltar usa o padrão do capítulo 1).
+## Tremor da câmera (pisões grandes). Mais fraco longe do jogador local.
+var _shake := 0.0
+@rpc("any_peer", "reliable")
+func shake(amount: float, pos: Vector3) -> void:
+	if not is_instance_valid(local_player):
+		return
+	var falloff: float = clamp(1.0 - local_player.position.distance_to(pos) / 18.0, 0.0, 1.0)
+	_shake = max(_shake, amount * falloff)
+
+## Capítulos mais difíceis: monstros batem mais forte ("dificuldade" no capitulos.json).
+func enemy_damage_scale() -> float:
+	return 1.0 + (float(chapter.get("dificuldade", 1.0)) - 1.0) * 0.6
+
+func _env(key: String, default):
+	var amb: Dictionary = chapter.get("ambiente", {})
+	if not amb.has(key):
+		return default
+	return Color(amb[key]) if default is Color else float(amb[key])
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = _env("fundo", Color("050c19"))
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = _env("luz", Color("96bad1"))
+	env.ambient_light_energy = _env("luz_forca", 0.55) * CLIMA_LUZ
+	env.fog_enabled = true
+	env.fog_light_color = _env("neblina", Color(0.05, 0.04, 0.07))
+	env.fog_density = _env("neblina_densidade", 0.008) * CLIMA_NEBLINA
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_env_res = env
+	add_child(we)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-60, 30, 0)
+	sun.light_energy = _env("sol_forca", 0.79) * CLIMA_LUZ
+	sun.light_color = _env("sol", Color(0.75, 0.75, 0.95))
+	sun.shadow_enabled = true
+	add_child(sun)
+	_sun = sun
+
+func _build_level() -> void:
+	var floor_mesh := BoxMesh.new()
+	floor_mesh.size = Vector3(CELL, 0.2, CELL)
+	floor_mesh.material = _map_material("chao", 0.95)
+
+	var wall_mesh := BoxMesh.new()
+	wall_mesh.size = Vector3(CELL, WALL_HEIGHT, CELL)
+	wall_mesh.material = _map_material("parede", 0.9)
+
+	var floors: Array[Transform3D] = []
+	var floor_colors: Array[Color] = []
+	var walls: Array[Transform3D] = []
+	var wall_colors: Array[Color] = []
+	var body := StaticBody3D.new()
+	body.name = "Walls"
+	body.collision_layer = MASK_WORLD
+	body.collision_mask = 0
+	add_child(body)
+	var wall_shape := BoxShape3D.new()
+	wall_shape.size = Vector3(CELL, WALL_HEIGHT * 2, CELL)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+
+	for y in _rows.size():
+		for x in _rows[y].length():
+			var c := _rows[y][x]
+			var center := _cell_center(Vector2i(x, y))
+			if c == "#":
+				if not _touches_floor(x, y):
+					continue
+				walls.append(Transform3D(Basis(), center + Vector3(0, WALL_HEIGHT / 2.0, 0)))
+				var shade := rng.randf_range(0.85, 1.1)
+				wall_colors.append(Color(0.33, 0.3, 0.36) * shade)
+				var shape := CollisionShape3D.new()
+				shape.shape = wall_shape
+				shape.position = center + Vector3(0, WALL_HEIGHT / 2.0, 0)
+				body.add_child(shape)
+			else:
+				floors.append(Transform3D(Basis(), center + Vector3(0, -0.1, 0)))
+				var checker := 1.0 if (x + y) % 2 == 0 else 0.9
+				floor_colors.append(Color(0.24, 0.21, 0.2) * checker * rng.randf_range(0.92, 1.05))
+
+	_add_sectors(floor_mesh, floors, floor_colors)
+	_add_sectors(wall_mesh, walls, wall_colors)
+
+	# Chão sólido embaixo de tudo.
+	var ground := StaticBody3D.new()
+	ground.collision_layer = MASK_WORLD
+	var ground_shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	var width := 0
+	for r in _rows:
+		width = max(width, r.length())
+	box.size = Vector3(width * CELL, 1, _rows.size() * CELL)
+	ground_shape.shape = box
+	ground_shape.position = Vector3(width * CELL / 2.0, -0.5, _rows.size() * CELL / 2.0)
+	ground.add_child(ground_shape)
+	add_child(ground)
+
+	var ruins := preload("res://assets/mapa/ruinas.gd").new()
+	add_child(ruins)
+	ruins.build(self)
+	# Cor das tochas por capítulo
+	var torch: Color = _env("tochas", Color("ff9a43"))
+	for light in ruins.find_children("*", "OmniLight3D", true, false):
+		light.light_color = torch
+		light.set_meta("base", light.light_energy)
+		_lamps.append(light)
+
+# Grupos de 8 m para limitar o número de luzes que disputam a mesma malha.
+func _add_sectors(mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color]) -> void:
+	var sectors := {}
+	for i in transforms.size():
+		var cell := (transforms[i].origin / 8.0).floor()
+		if not sectors.has(cell): sectors[cell]=[]
+		sectors[cell].append(i)
+	for ids in sectors.values():
+		var mm := MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.use_colors=true
+		mm.mesh=mesh
+		mm.instance_count=ids.size()
+		for j in ids.size():
+			mm.set_instance_transform(j, transforms[ids[j]])
+			mm.set_instance_color(j,colors[ids[j]])
+		var layer := MultiMeshInstance3D.new()
+		layer.multimesh=mm
+		add_child(layer)
+
+func _map_material(map_name: String, roughness: float) -> Material:
+	var custom := "res://assets/mapa/%s.tres" % map_name
+	if ResourceLoader.exists(custom):
+		return load(custom)
+	if not ResourceLoader.exists("res://assets/mapa/%s.png" % map_name):
+		var stone := ShaderMaterial.new()
+		stone.shader = preload("res://assets/mapa/pedra.gdshader")
+		stone.set_shader_parameter("wall",map_name=="parede")
+		stone.set_shader_parameter("estilo", {"ilha": 1, "floresta": 2}.get(str(chapter.get("tema", "")), 0))
+		stone.set_shader_parameter("tint", _env("tinta_parede" if map_name == "parede" else "tinta_chao", Color.WHITE))
+		return stone
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = roughness
+	var tex := "res://assets/mapa/%s.png" % map_name
+	if ResourceLoader.exists(tex):
+		mat.albedo_texture = load(tex)
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3.ONE * 0.5
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	return mat
+
+func _touches_floor(x: int, y: int) -> bool:
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if _cell_at(x + dx, y + dy) != "#":
+				return true
+	return false
+
+func _touches_wall(x: int, y: int) -> bool:
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if _cell_at(x + d.x, y + d.y) == "#":
+			return true
+	return false
+
+# ---------- Surgimento (anfitrião decide; o Spawner replica) ----------
+
+func _spawn_entity(data: Dictionary) -> Node:
+	var node: Node3D
+	match data["k"]:
+		"player":
+			node = PlayerScript.new()
+			node.setup(self, data)
+			if data["id"] == Net.my_id():
+				local_player = node
+		"enemy":
+			node = EnemyScript.new()
+			node.setup(self, data)
+			if node.is_boss():
+				boss = node
+		"proj":
+			node = ProjectileScript.new()
+			node.setup(self, data)
+		"pickup":
+			node = PickupScript.new()
+			node.setup(self, data)
+		"ally":
+			node = AllyScript.new()
+			node.setup(self, data)
+	node.name = data["name"]
+	return node
+
+func _new_name(prefix: String) -> String:
+	_next_id += 1
+	return "%s%d" % [prefix, _next_id]
+
+@rpc("any_peer", "reliable")
+func _peer_ready() -> void:
+	if not Net.is_host():
+		return
+	_ready_peers[Net.sender_id()] = true
+	_try_start()
+
+func _try_start() -> void:
+	if _started:
+		return
+	for id in Net.players:
+		if not _ready_peers.has(id):
+			return
+	_started = true
+	var starts := _cells_of("S")
+	var ids := Net.players.keys()
+	ids.sort()
+	for i in ids.size():
+		var id: int = ids[i]
+		var info: Dictionary = Net.players[id]
+		spawner.spawn({"k": "player", "name": "P%d" % id, "id": id, "c": info["personagem"], "n": info["nome"],
+			"p": _cell_center(starts[i % starts.size()])})
+	# Mais vida com mais jogadores, e cada capítulo é mais difícil ("dificuldade" no capitulos.json)
+	var hp_scale: float = (1.0 + 0.35 * (ids.size() - 1)) * float(chapter.get("dificuldade", 1.0))
+	_hp_scale = hp_scale
+	for symbol in MONSTER_SYMBOLS:
+		var kind: String = MONSTER_SYMBOLS[symbol]
+		for cell in _cells_of(symbol):
+			for k in BANDO.get(kind, 1):
+				var jitter := Vector3.ZERO if k == 0 else Vector3(randf_range(-0.7, 0.7), 0, randf_range(-0.7, 0.7))
+				spawn_enemy(kind, _cell_center(cell) + jitter, hp_scale)
+	for cell in _cells_of("!"):
+		_ambushes.append(_cell_center(cell))
+	for cell in _cells_of("B"):
+		spawn_enemy(chapter.get("chefe", "chefe"), _cell_center(cell), hp_scale)
+	for cell in _cells_of("c"):
+		spawn_pickup(PickupScript.random_food(), _cell_center(cell))
+	for cell in _cells_of("p"):
+		spawn_pickup("vida", _cell_center(cell))
+	for cell in _cells_of("$"):
+		spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "bau", "p": _cell_center(cell), "tier": chapter_index})
+
+func spawn_enemy(kind: String, pos: Vector3, hp_scale: float, extra := {}) -> Node:
+	var data := {"k": "enemy", "name": _new_name("E"), "tipo": kind, "p": pos, "hp_scale": hp_scale}
+	data.merge(extra)
+	return spawner.spawn(data)
+
+## Emboscadas: confere se alguém chegou perto de um "!".
+func _check_ambushes() -> void:
+	for spot in _ambushes.duplicate():
+		for p in get_tree().get_nodes_in_group("players"):
+			if not p.downed and Vector3(p.position.x, 0, p.position.z).distance_to(spot) <= AMBUSH_RADIUS:
+				_ambushes.erase(spot)
+				_spring_ambush(spot)
+				break
+
+func _spring_ambush(spot: Vector3) -> void:
+	var kinds: Array = chapter.get("emboscada", AMBUSH_DEFAULT).duplicate()
+	var extra_players := get_tree().get_nodes_in_group("players").size() - 1
+	for i in extra_players:
+		kinds.append(kinds[i % kinds.size()])
+	var cells: Array = []
+	var center := Vector2i(floori(spot.x / CELL), floori(spot.z / CELL))
+	for dy in range(-5, 6):
+		for dx in range(-5, 6):
+			var c := center + Vector2i(dx, dy)
+			var d := Vector2(dx, dy).length()
+			if d >= 2.0 and d <= 4.6 and _cell_at(c.x, c.y) != "#" and has_line_of_sight(spot, _cell_center(c)):
+				cells.append(c)
+	cells.shuffle()
+	if cells.is_empty():
+		cells = [center]
+	for i in kinds.size():
+		var e = spawn_enemy(str(kinds[i]), _cell_center(cells[i % cells.size()]), _hp_scale, {"surge": true})
+		if e:
+			e.aggro = true
+	Net.call_all(self, "show_toast", ["EMBOSCADA!", 2.0])
+	Net.call_all(self, "fx_named", ["emboscada", spot, 5.0, Color(0.8, 0.1, 0.05, 0.6), 0.8])
+	Net.call_all(self, "shake", [0.3, spot])
+
+# ---------- Escuridão (fúria do Coveiro) ----------
+var _env_res: Environment
+var _sun: DirectionalLight3D
+var _lamps: Array = []
+var _dark_tween: Tween
+var _dark_light: OmniLight3D
+
+@rpc("authority", "reliable")
+func darkness(duration: float) -> void:
+	if _env_res == null:
+		return
+	duration = clampf(duration, 0.5, 20.0)
+	show_toast("As luzes se apagaram... fiquem juntos!", 2.5)
+	Som.play("escuridao")
+	if _dark_tween and _dark_tween.is_valid():
+		_dark_tween.kill()
+	var base_amb: float = _env("luz_forca", 0.55) * CLIMA_LUZ
+	var base_sun: float = _env("sol_forca", 0.79) * CLIMA_LUZ
+	if is_instance_valid(local_player) and not is_instance_valid(_dark_light):
+		_dark_light = OmniLight3D.new()
+		_dark_light.light_color = Color(1.0, 0.85, 0.65)
+		_dark_light.omni_range = 5.5
+		_dark_light.light_energy = 0.0
+		_dark_light.position.y = 2.2
+		local_player.add_child(_dark_light)
+	_dark_tween = create_tween()
+	_dark_tween.set_parallel(true)
+	_dark_tween.tween_property(_env_res, "ambient_light_energy", base_amb * 0.08, 0.6)
+	_dark_tween.tween_property(_sun, "light_energy", base_sun * 0.05, 0.6)
+	for l in _lamps:
+		if is_instance_valid(l):
+			_dark_tween.tween_property(l, "light_energy", 0.15, 0.6)
+	if is_instance_valid(_dark_light):
+		_dark_tween.tween_property(_dark_light, "light_energy", 1.3, 0.6)
+	_dark_tween.chain().tween_interval(duration)
+	_dark_tween.chain().set_parallel(true)
+	_dark_tween.tween_property(_env_res, "ambient_light_energy", base_amb, 1.2)
+	_dark_tween.tween_property(_sun, "light_energy", base_sun, 1.2)
+	for l in _lamps:
+		if is_instance_valid(l):
+			_dark_tween.tween_property(l, "light_energy", l.get_meta("base", 2.65), 1.2)
+	if is_instance_valid(_dark_light):
+		_dark_tween.tween_property(_dark_light, "light_energy", 0.0, 1.2)
+
+func is_dark() -> bool:
+	return _dark_tween != null and _dark_tween.is_running()
+
+func spawn_pickup(kind: String, pos: Vector3) -> void:
+	spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": kind, "p": pos})
+
+func spawn_item(item: Dictionary, pos: Vector3) -> void:
+	spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "equip", "p": pos, "item": item})
+
+## Sorte do grupo (média do Colar da Sorte de todo mundo).
+func team_luck() -> float:
+	var total := 0.0
+	var players := get_tree().get_nodes_in_group("players")
+	for p in players:
+		total += float(p.sorte)
+	return total / max(1, players.size())
+
+func spawn_projectile(pos: Vector3, dir: Vector3, damage: float, kind := "flecha") -> void:
+	spawner.spawn({"k": "proj", "name": _new_name("R"), "p": pos, "d": dir, "dmg": damage, "t": kind})
+
+func _on_players_changed() -> void:
+	if not Net.is_host():
+		return
+	# Alguém saiu no meio da partida: remove o personagem.
+	for p in get_tree().get_nodes_in_group("players"):
+		if not Net.players.has(p.peer_id):
+			p.queue_free()
+	_try_start()
+
+## Chamado pelo monstro no anfitrião quando morre.
+func on_enemy_died(enemy: Node3D) -> void:
+	# XP pro grupo todo (cada um guarda o seu no próprio computador)
+	var xp: int = Prog.XP_POR_MONSTRO.get(enemy.kind, 5)
+	for p in get_tree().get_nodes_in_group("players"):
+		Net.call_peer(p, p.peer_id, "gain_xp", [xp])
+	var luck := team_luck()
+	if enemy.is_boss():
+		# Recompensa do chefe: 2 peças (pelo menos Raras) pra cada jogador
+		for p in get_tree().get_nodes_in_group("players"):
+			for i in BOSS_ITEMS:
+				Net.call_peer(p, p.peer_id, "receive_item", [Itens.roll(chapter_index, luck, true)])
+			# o item único do chefe (sempre cai, pra todo mundo)
+			var unique := Itens.make_unique(enemy.kind, chapter_index)
+			if not unique.is_empty():
+				Net.call_peer(p, p.peer_id, "receive_item", [unique])
+		_end_mission_later(true)
+		return
+	var roll := randf()
+	var food_chance := FOOD_DROP * (1.0 + luck * 0.5)
+	if roll < food_chance:
+		spawn_pickup(PickupScript.random_food(), enemy.position)
+	elif roll < food_chance + LIFE_DROP * (1.0 + luck * 0.5):
+		spawn_pickup("vida", enemy.position)
+	var item_chance: float = ITEM_DROP.get(enemy.kind, 0.05) * (1.0 + luck)
+	if randf() < item_chance:
+		spawn_item(Itens.roll(chapter_index, luck), enemy.position + Vector3(0.6, 0, 0.6))
+
+# ---------- Invocações e apoio (pedidos dos jogadores; o anfitrião confere) ----------
+
+## Quantas de cada invocação um jogador pode ter ao mesmo tempo.
+const ALLY_LIMITS := {"rascunho": 2, "anatomia": 3, "placa": 1}
+
+## Um jogador pede uma invocação (Prompt, Mister). O anfitrião limita e cria.
+@rpc("any_peer", "reliable")
+func request_ally(tipo: String, pos: Vector3, tempo: float, dano: float, look: String) -> void:
+	if not Net.is_host() or not ALLY_LIMITS.has(tipo):
+		return
+	var owner_id := Net.sender_id()
+	var mine := get_tree().get_nodes_in_group("allies").filter(func(a): return a.owner_id == owner_id and a.tipo == tipo and not a.is_queued_for_deletion())
+	mine.sort_custom(func(a, b): return a.life < b.life)
+	while mine.size() >= ALLY_LIMITS[tipo]:
+		mine.pop_front().expire()
+	var cell := Vector2i(floori(pos.x / CELL), floori(pos.z / CELL))
+	if _cell_at(cell.x, cell.y) == "#":
+		return
+	spawner.spawn({"k": "ally", "name": _new_name("A"), "tipo": tipo, "p": Vector3(pos.x, 0, pos.z),
+		"dono": owner_id, "tempo": clampf(tempo, 0.5, 12.0), "dano": clampf(dano, 0.0, 30.0), "look": look})
+
+## Apoio em área para os aliados (cura, velocidade, dano, escudo).
+@rpc("any_peer", "reliable")
+func request_support(kind: String, pos: Vector3, radius: float, value: float, duration: float) -> void:
+	if not Net.is_host():
+		return
+	radius = clampf(radius, 0.0, 8.0)
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.downed or Vector3(p.position.x, 0, p.position.z).distance_to(Vector3(pos.x, 0, pos.z)) > radius + 0.4:
+			continue
+		if not has_line_of_sight(pos, p.position):
+			continue
+		if kind == "cura":
+			Net.call_peer(p, p.peer_id, "heal", [clampf(value, 0.0, 15.0)])
+		else:
+			Net.call_peer(p, p.peer_id, "apply_buff", [kind, value, duration])
+
+# ---------- Zonas no chão (Apagão do Eclipse, Open Bar do Elimar...) ----------
+## Todo mundo guarda a lista (pra ver e pra saber se está dentro); o anfitrião aplica o que é dos monstros.
+## Arte do Codex: res://assets/efeitos/zona_<tipo>.tscn (disco de raio 1 m; o jogo estica).
+
+const ZONE_LOOK := {
+	"apagao": {"cor": Color(0.08, 0.02, 0.18, 0.72), "borda": Color(0.6, 0.4, 1.0, 0.8), "cupula": true},
+	"open_bar": {"cor": Color(1.0, 0.5, 0.42, 0.22), "borda": Color(0.4, 1.0, 0.5, 0.8), "cupula": false},
+	"cova": {"cor": Color(0.12, 0.07, 0.04, 0.85), "borda": Color(0.9, 0.2, 0.15, 0.9), "cupula": false},
+	"pus": {"cor": Color(0.45, 0.6, 0.15, 0.6), "borda": Color(0.7, 0.9, 0.2, 0.8), "cupula": false},
+	"espinhos": {"cor": Color(0.35, 0.2, 0.1, 0.55), "borda": Color(0.9, 0.5, 0.2, 0.7), "cupula": false, "espinhos": true},
+	# Expansão de habilidades: só o desenho (o efeito roda em scripts/kits/expansao.gd)
+	"barreira": {"cor": Color(0.6, 0.8, 1.0, 0.18), "borda": Color(0.7, 0.9, 1.0, 0.9), "cupula": true},
+	"hab_roxo": {"cor": Color(0.35, 0.15, 0.6, 0.35), "borda": Color(0.7, 0.45, 1.0, 0.9), "cupula": false},
+	"hab_verde": {"cor": Color(0.3, 0.7, 0.35, 0.3), "borda": Color(0.5, 1.0, 0.5, 0.9), "cupula": false},
+	"hab_amarelo": {"cor": Color(0.8, 0.65, 0.15, 0.3), "borda": Color(1.0, 0.85, 0.3, 0.9), "cupula": false},
+	"hab_azul": {"cor": Color(0.2, 0.45, 0.8, 0.3), "borda": Color(0.5, 0.8, 1.0, 0.9), "cupula": false},
+	"hab_vermelho": {"cor": Color(0.7, 0.15, 0.15, 0.3), "borda": Color(1.0, 0.4, 0.35, 0.9), "cupula": false},
+	"hab_branco": {"cor": Color(0.85, 0.85, 0.9, 0.25), "borda": Color(1, 1, 1, 0.9), "cupula": false},
+	"hab_rosa": {"cor": Color(0.8, 0.3, 0.6, 0.3), "borda": Color(1.0, 0.55, 0.85, 0.9), "cupula": false},
+}
+var zones: Array = [] # {id, tipo, pos, raio, tempo, mult, tick, node}
+var _zone_next := 0
+
+@rpc("any_peer", "reliable")
+func add_zone(tipo: String, pos: Vector3, raio: float, tempo: float, mult: float) -> void:
+	if not ZONE_LOOK.has(tipo):
+		return
+	_zone_next += 1
+	var z := {"id": _zone_next, "tipo": tipo, "pos": Vector3(pos.x, 0, pos.z), "raio": clampf(raio, 0.5, 12.0),
+		"tempo": clampf(tempo, 0.1, 30.0), "mult": clampf(mult, 0.5, 4.0), "tick": 0.0}
+	z["node"] = _zone_visual(z)
+	zones.append(z)
+
+## Acaba uma zona antes da hora (armadilha disparada).
+@rpc("any_peer", "reliable")
+func end_zone_at(tipo: String, pos: Vector3) -> void:
+	for z in zones:
+		if z["tipo"] == tipo and z["pos"].distance_to(Vector3(pos.x, 0, pos.z)) < 0.05:
+			z["tempo"] = 0.0
+
+func in_zone(tipo: String, pos: Vector3) -> bool:
+	for z in zones:
+		if z["tipo"] == tipo and Vector3(pos.x, 0, pos.z).distance_to(z["pos"]) <= z["raio"]:
+			return true
+	return false
+
+func _zone_visual(z: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.position = z["pos"] + Vector3.UP * 0.04
+	add_child(root)
+	var path := "res://assets/efeitos/zona_%s.tscn" % z["tipo"]
+	if ResourceLoader.exists(path):
+		var scene := (load(path) as PackedScene).instantiate()
+		if scene is Node3D:
+			scene.scale = Vector3(z["raio"], 1, z["raio"])
+			root.add_child(scene)
+			return root
+	var look: Dictionary = ZONE_LOOK[z["tipo"]]
+	var disk := CylinderMesh.new()
+	disk.top_radius = z["raio"]
+	disk.bottom_radius = z["raio"]
+	disk.height = 0.02
+	disk.radial_segments = 40
+	disk.material = _flat_mat(look["cor"])
+	var floor_mi := MeshInstance3D.new()
+	floor_mi.mesh = disk
+	floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(floor_mi)
+	var ring := TorusMesh.new()
+	ring.inner_radius = z["raio"] - 0.12
+	ring.outer_radius = z["raio"]
+	ring.material = _flat_mat(look["borda"])
+	var ring_mi := MeshInstance3D.new()
+	ring_mi.mesh = ring
+	ring_mi.scale.y = 0.15
+	ring_mi.position.y = 0.02
+	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ring_mi)
+	if look["cupula"]:
+		var sphere := SphereMesh.new()
+		sphere.radius = z["raio"]
+		sphere.height = z["raio"] * 1.2
+		sphere.is_hemisphere = true
+		var dm := _flat_mat(Color(0.05, 0.0, 0.12, 0.35))
+		dm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sphere.material = dm
+		var dome := MeshInstance3D.new()
+		dome.mesh = sphere
+		dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(dome)
+	if look.get("espinhos", false):
+		# pontas de madeira pra fora do chão
+		var spike := CylinderMesh.new()
+		spike.top_radius = 0.0
+		spike.bottom_radius = 0.07
+		spike.height = 0.35
+		spike.radial_segments = 4
+		spike.material = _flat_mat(Color(0.75, 0.6, 0.4))
+		for i in 7:
+			var s := MeshInstance3D.new()
+			s.mesh = spike
+			var a := TAU * i / 7.0
+			var r: float = z["raio"] * (0.25 if i == 0 else 0.6)
+			s.position = Vector3(cos(a) * r, 0.17, sin(a) * r)
+			s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(s)
+	root.scale = Vector3(0.1, 1, 0.1)
+	root.create_tween().tween_property(root, "scale", Vector3.ONE, 0.25)
+	return root
+
+func _flat_mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+func _zones_tick(delta: float) -> void:
+	for z in zones.duplicate():
+		z["tempo"] -= delta
+		if Net.is_host():
+			_zone_effects(z, delta)
+		if z["tempo"] <= 0:
+			zones.erase(z)
+			var node: Node3D = z["node"]
+			if is_instance_valid(node):
+				var tw := node.create_tween()
+				tw.tween_property(node, "scale", Vector3(0.05, 1, 0.05), 0.25)
+				tw.tween_callback(node.queue_free)
+
+## Rodadas do Open Bar (1 por segundo): a bebida sorteada cai e todo mundo vê qual foi.
+## Poça de pus (Inchado): machuca quem pisa.
+const OPEN_BAR_DRINKS := ["cura", "velocidade", "amarga"]
+func _zone_effects(z: Dictionary, delta: float) -> void:
+	z["tick"] -= delta
+	if z["tick"] > 0:
+		return
+	match z["tipo"]:
+		"open_bar":
+			z["tick"] = 1.0
+			var drink: String = OPEN_BAR_DRINKS[randi() % OPEN_BAR_DRINKS.size()]
+			var colors := {"cura": Color(1, 0.35, 0.3, 0.8), "velocidade": Color(0.4, 1, 0.45, 0.8), "amarga": Color(0.7, 0.3, 0.9, 0.8)}
+			Net.call_all(self, "fx_named", ["openbar_" + drink, z["pos"], z["raio"], colors[drink], 0.6])
+			match drink:
+				"cura": request_support("cura", z["pos"], z["raio"], 3.0, 0.0)
+				"velocidade": request_support("velocidade", z["pos"], z["raio"], 0.25, 3.0)
+				"amarga":
+					for e in get_tree().get_nodes_in_group("enemies"):
+						if e.is_alive() and e.position.distance_to(z["pos"]) <= z["raio"] + e.radius:
+							e.take_hit(5.0 * z["mult"], Vector3.ZERO, 0.0, 0, {"lento": 2.0})
+		"espinhos":
+			# Armadilha do Armadilhador: dispara em quem pisar e some
+			z["tick"] = 0.1
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and not p.rolling and Vector3(p.position.x, 0, p.position.z).distance_to(z["pos"]) <= z["raio"]:
+					Net.call_peer(p, p.peer_id, "take_damage", [5.0 * z["mult"], z["pos"]])
+					Net.call_peer(p, p.peer_id, "apply_slow", [1.5])
+					Net.call_all(self, "fx_named", ["armadilha_dispara", z["pos"], z["raio"] + 0.3, Color(0.9, 0.5, 0.2, 0.9), 0.4])
+					Net.call_all(self, "end_zone_at", ["espinhos", z["pos"]])
+					break
+		"pus":
+			z["tick"] = 0.7
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and Vector3(p.position.x, 0, p.position.z).distance_to(z["pos"]) <= z["raio"]:
+					Net.call_peer(p, p.peer_id, "take_damage", [1.5 * z["mult"], z["pos"]])
+
+## Garrafa/arremesso em arco (só visual). Arte: res://assets/itens/<look>/<look>.glb
+@rpc("any_peer", "unreliable")
+func lob_fx(from: Vector3, to: Vector3, time: float, look: String, color: Color) -> void:
+	var node := Node3D.new()
+	var slot := preload("res://scripts/model_slot.gd").new()
+	node.add_child(slot)
+	if not slot.load_for("itens", look):
+		node.add_child(EfeitoCodigo.prop(look, color))
+	add_child(node)
+	node.position = from
+	var tw := node.create_tween()
+	tw.tween_method(func(t: float):
+		node.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * 2.2
+		node.rotation.x = t * TAU * 1.5, 0.0, 1.0, max(0.05, time))
+	tw.tween_callback(node.queue_free)
+
+func _end_mission_later(won: bool) -> void:
+	if _ended:
+		return
+	_ended = true
+	var atraso := Timer.new()
+	atraso.one_shot = true
+	add_child(atraso)
+	atraso.timeout.connect(func():
+		atraso.queue_free()
+		if is_inside_tree():
+			Net.call_all(self, "_mission_end", [won]), CONNECT_ONE_SHOT)
+	atraso.start(1.5)
+
+@rpc("authority", "reliable")
+func _mission_end(won: bool) -> void:
+	_ended = true
+	input_blocked = true
+	if won and chapter.has("id"):
+		Data.mark_completed(chapter["id"])
+	_show_end(won)
+
+# ---------- Laço ----------
+
+func _process(delta: float) -> void:
+	_update_camera(delta)
+	_update_hud(delta)
+	_zones_tick(delta)
+	_update_mood(delta)
+	if not _ended:
+		Som.music("chefe" if is_instance_valid(boss) and boss.aggro else str(chapter.get("musica", "masmorra")))
+		Som.ambience("ambiente")
+	if Net.is_host() and _started and not _ended:
+		_check_timer -= delta
+		if _check_timer <= 0:
+			_check_timer = 0.5
+			var players := get_tree().get_nodes_in_group("players")
+			if not players.is_empty() and players.all(func(p): return p.downed):
+				_end_mission_later(false)
+			_check_ambushes()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pausar") and not _ended:
+		_pause_panel.visible = not _pause_panel.visible
+		input_blocked = _pause_panel.visible
+		get_viewport().set_input_as_handled()
+
+func _update_camera(delta: float) -> void:
+	if not is_instance_valid(local_player):
+		return
+	var target := local_player.position + Vector3(0, 17, 11)
+	camera.position = camera.position.lerp(target, clamp(delta * 6.0, 0, 1))
+	camera.look_at(camera.position - Vector3(0, 17, 11))
+	if _shake > 0.0:
+		_shake = max(0.0, _shake - delta * 1.6)
+		camera.position += Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * _shake * 0.5
+
+## Ponto do chão sob o mouse (para mirar).
+func mouse_ground() -> Vector3:
+	var mouse := get_viewport().get_mouse_position()
+	var from := camera.project_ray_origin(mouse)
+	var dir := camera.project_ray_normal(mouse)
+	var hit = Plane(Vector3.UP, 0.0).intersects_ray(from, dir)
+	return hit if hit != null else Vector3.ZERO
+
+func has_line_of_sight(from: Vector3, to: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from + Vector3.UP, to + Vector3.UP, MASK_WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+## Até onde uma linha reta vai antes de bater na parede (passos de 0,25 m no mapa).
+func ray_end(from: Vector3, dir: Vector3, max_dist: float) -> Vector3:
+	var d := 0.0
+	while d < max_dist:
+		var next: float = min(max_dist, d + 0.25)
+		var spot := from + dir * next
+		if _cell_at(floori(spot.x / CELL), floori(spot.z / CELL)) == "#":
+			return from + dir * d
+		d = next
+	return from + dir * max_dist
+
+# ---------- Efeitos visuais (rodam em todos) ----------
+
+## Bolinha do Raquetador (só visual; quem acerta é o computador do dono).
+## Arte do Codex: res://assets/itens/<bola|ace>/<...>.tscn ou .glb
+var _balls := {}
+@rpc("any_peer", "unreliable")
+func ball_fx(id: String, from: Vector3, to: Vector3, speed: float, look: String) -> void:
+	if look == "bola":
+		Som.play("bola", from)
+	var node := Node3D.new()
+	var slot := preload("res://scripts/model_slot.gd").new()
+	node.add_child(slot)
+	if not slot.load_for("itens", look):
+		var mi := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		var big := look == "ace"
+		mesh.radius = 0.2 if big else 0.14
+		mesh.height = mesh.radius * 2.0
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.85, 1.0, 0.25)
+		mat.emission_enabled = true
+		mat.emission = Color(0.7, 1.0, 0.2)
+		mat.emission_energy_multiplier = 2.0 if big else 0.8
+		mesh.material = mat
+		mi.mesh = mesh
+		node.add_child(mi)
+	node.position = from
+	add_child(node)
+	if from.distance_to(to) > 0.01:
+		node.look_at_from_position(from, to, Vector3.UP)
+	_balls[id] = node
+	var tween := node.create_tween()
+	tween.tween_property(node, "position", to, max(0.05, from.distance_to(to) / speed))
+	tween.tween_callback(func(): ball_end(id))
+
+## Raio giratório da Sombra Ancestral (só visual; o anfitrião decide quem levou).
+## Arte do Codex: res://assets/efeitos/sombra_raio.tscn (feixe de 1 m apontando pra -Z; o jogo estica no comprimento).
+@rpc("any_peer", "reliable")
+func beam_fx(pos: Vector3, angle: float, speed: float, duration: float, length: float, count: int) -> void:
+	Som.play("raio", pos)
+	var root := Node3D.new()
+	root.position = pos + Vector3.UP * 1.0
+	add_child(root)
+	for k in count:
+		var arm := Node3D.new()
+		arm.rotation.y = PI * k
+		root.add_child(arm)
+		var beam: Node3D
+		var path := "res://assets/efeitos/sombra_raio.tscn"
+		if ResourceLoader.exists(path):
+			beam = (load(path) as PackedScene).instantiate()
+			beam.scale = Vector3(1, 1, length)
+		else:
+			var mi := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(0.7, 0.5, length)
+			var m := StandardMaterial3D.new()
+			m.albedo_color = Color(0.8, 0.4, 1.0, 0.75)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.emission_enabled = true
+			m.emission = Color(0.7, 0.3, 1.0)
+			box.material = m
+			mi.mesh = box
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			beam = mi
+		beam.position = Vector3(0, 0, length / 2.0) # sai do centro na direção +Z do braço
+		arm.add_child(beam)
+	root.rotation.y = angle
+	var tw := root.create_tween()
+	tw.tween_property(root, "rotation:y", angle + speed * duration, duration)
+	tw.tween_callback(root.queue_free)
+
+@rpc("any_peer", "unreliable")
+func ball_end(id: String) -> void:
+	var node = _balls.get(id)
+	_balls.erase(id)
+	if is_instance_valid(node):
+		node.queue_free()
+
+
+## Efeito provisório usado enquanto o Codex não entrega a cena do efeito.
+const EfeitoCodigo := preload("res://scripts/efeito_codigo.gd")
+const FX_FALLBACK := {
+	"barrigada": "ring", "rodizio_tremor": "ring", "manicure_corte": "ring", "chefe_aviso": "ring",
+	"de_perfil_fumaca": "poof", "monstro_morte": "poof", "garras_abrir": "nada",
+	"sangramento": "nada", "cura": "nada", "comida": "nada",
+	"subir_nivel": "ring", "chefe_onda": "ring", "chefe_rajada": "ring", "chefe_furia": "ring",
+	"chefe_investida_impacto": "poof", "zumbi_bote": "nada",
+	"bruto_aviso": "ring", "ninho_cria": "poof", "matriarca_salto": "ring", "matriarca_pouso": "ring",
+	"matriarca_teia": "ring", "coroado_fogo": "ring", "coroado_explosao": "poof", "coroado_conjura": "ring",
+	"coroado_teleporte": "poof",
+	"tatame_raspagem": "ring", "tatame_queda": "ring", "tatame_finalizacao": "poof",
+	"bola_impacto": "poof", "bau_abrir": "poof",
+	"fantasma_piscar": "poof", "golem_arremesso": "ring", "gigante_estaca": "poof", "gigante_nevasca": "ring",
+	"gigante_nevasca_explosao": "ring", "cultista_cura": "ring", "sombra_puxao": "ring", "sombra_raio_aviso": "ring",
+	"sombra_conjura": "ring", "sombra_meteoro": "ring", "sombra_explosao": "poof", "raquete_saque": "ring", "raquete_rally": "ring",
+	# v7 — personagens
+	"eclipse_sombra_explode": "ring", "eclipse_costas": "poof", "eclipse_passo": "poof", "eclipse_apagao": "ring",
+	"joelho_mola": "nada", "joelho_voadora": "poof", "joelho_arranque": "ring", "joelho_alvo": "ring", "joelho_cratera": "ring",
+	"prompt_referencia": "ring", "prompt_desenho": "poof", "desenho_some": "poof",
+	"shake_maca": "ring", "shake_melancia": "ring", "shake_amarga": "ring", "elimar_openbar": "ring",
+	"openbar_cura": "ring", "openbar_velocidade": "ring", "openbar_amarga": "ring",
+	"mister_placa": "poof", "mister_promocao": "ring", "mister_arrasta": "ring",
+	# v7 — monstros
+	"rastejante_surge": "poof", "inchado_inchar": "ring", "inchado_explosao": "ring", "inchado_estoura": "ring",
+	"lamentadora_grito_aviso": "ring", "lamentadora_grito": "ring", "emboscada": "ring",
+	"coveiro_cava": "ring", "coveiro_lanterna_aviso": "ring", "coveiro_cova_aviso": "ring", "coveiro_maos": "poof", "coveiro_lanterna": "ring",
+	# Ilha da Fome
+	"catador_pega": "poof", "faminto_come": "ring", "ladrao_rouba": "poof", "mimico_revela": "poof", "guarda_quebra": "ring",
+	"cozinheiro_chuva": "ring", "prato_aviso": "ring", "prato_quebra": "poof", "pao_aviso": "ring", "pao_explosao": "ring",
+	"comida_falsa": "poof", "armadilha_aviso": "ring", "armadilha_dispara": "ring", "desafio_inicio": "ring", "desafio_marca": "ring",
+	"gladiador_golpe": "ring", "apoiador_incentivo_aviso": "ring", "apoiador_incentivo": "ring",
+	"campeao_supremo_aviso": "ring", "campeao_supremo": "ring",
+}
+
+## Efeito com nome. Se existir res://assets/efeitos/<nome>.tscn, usa a cena do Codex;
+## senão, mostra o provisório. A cena recebe as propriedades raio, cor e duracao, se as tiver.
+@rpc("any_peer", "unreliable")
+func fx_named(effect: String, pos: Vector3, radius: float, color: Color, duration: float) -> void:
+	Som.play_fx(effect, pos)
+	var path := "res://assets/efeitos/%s.tscn" % effect
+	if ResourceLoader.exists(path):
+		var scene := load(path) as PackedScene
+		var node := scene.instantiate() if scene else null
+		if node is Node3D:
+			for prop in [["raio", radius], ["cor", color], ["duracao", duration]]:
+				if prop[0] in node:
+					node.set(prop[0], prop[1])
+			node.position = pos
+			add_child(node)
+			# Segurança: some sozinho se a cena não se apagar.
+			# (ligado ao próprio nó: se ele já sumiu, a ligação some junto)
+			var limite := Timer.new()
+			limite.one_shot = true
+			node.add_child(limite)
+			limite.timeout.connect(node.queue_free)
+			limite.start(maxf(duration, 0.5) + 3.0)
+			return
+	# Sem arte: efeito em blocos feito por código (o tipo sai do nome do efeito).
+	var mode: String = EfeitoCodigo.mode_for(effect, FX_FALLBACK.get(effect, "poof"))
+	if mode == "nada":
+		return
+	var fx := EfeitoCodigo.new()
+	fx.setup(effect, mode, radius, color, duration)
+	fx.position = pos
+	add_child(fx)
+
+@rpc("any_peer", "unreliable")
+func fx_ring(pos: Vector3, radius: float, color: Color, duration: float) -> void:
+	var ring := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 1.0
+	mesh.bottom_radius = 1.0
+	mesh.height = 0.05
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	mesh.material = mat
+	ring.mesh = mesh
+	ring.position = pos + Vector3(0, 0.06, 0)
+	ring.scale = Vector3(0.2, 1, 0.2)
+	add_child(ring)
+	var tw := create_tween()
+	tw.tween_property(ring, "scale", Vector3(radius, 1, radius), duration)
+	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, duration).set_ease(Tween.EASE_IN)
+	tw.tween_callback(ring.queue_free)
+
+@rpc("any_peer", "unreliable")
+func fx_poof(pos: Vector3, color: Color) -> void:
+	for i in 6:
+		var bit := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE * 0.25
+		var mat := StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = color
+		mesh.material = mat
+		bit.mesh = mesh
+		bit.position = pos + Vector3(0, 0.8, 0)
+		add_child(bit)
+		var dir := Vector3(randf_range(-1, 1), randf_range(0.5, 1.5), randf_range(-1, 1))
+		var tw := create_tween()
+		tw.tween_property(bit, "position", bit.position + dir * 1.2, 0.45)
+		tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.45)
+		tw.tween_callback(bit.queue_free)
+
+@rpc("any_peer", "unreliable")
+func fx_text(pos: Vector3, text: String, color: Color) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.modulate = color
+	l.outline_modulate = Color.BLACK
+	l.font_size = 64
+	l.outline_size = 12
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.position = pos + Vector3(randf_range(-0.3, 0.3), 2.2, 0)
+	add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "position:y", l.position.y + 1.2, 0.7)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.3)
+	tw.tween_callback(l.queue_free)
+
+@rpc("authority", "reliable")
+func show_toast(text: String, time := 2.0) -> void:
+	_toast.text = text
+	_toast_time = time
+
+# ---------- HUD ----------
+
+## Alguém está digitando um comando no menu de desenvolvedor (não anda nem ataca).
+func typing() -> bool:
+	return dev_panel != null and dev_panel.typing()
+
+func melhorias_open() -> bool:
+	return (melhorias_panel != null and melhorias_panel.is_open()) or (itens_panel != null and itens_panel.is_open()) or (dev_panel != null and dev_panel.is_open())
+
+## Clima sombrio: luz mais fechada, neblina mais grossa, vinheta e tochas que tremem.
+const CLIMA_LUZ := 0.78
+const CLIMA_NEBLINA := 1.35
+var _vignette: ShaderMaterial
+var _flicker_t := 0.0
+var _ambient_t := 8.0
+
+func _build_vignette() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1 # embaixo do HUD
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette = ShaderMaterial.new()
+	_vignette.shader = preload("res://assets/ui/vinheta.gdshader")
+	rect.material = _vignette
+	layer.add_child(rect)
+
+func _update_mood(delta: float) -> void:
+	_flicker_t += delta
+	if _vignette:
+		_vignette.set_shader_parameter("tempo", _flicker_t)
+		var danger := 0.0
+		if is_instance_valid(local_player) and not local_player.downed:
+			danger = clampf(1.0 - local_player.hp / (local_player.max_hp * 0.35), 0.0, 1.0)
+		elif is_instance_valid(local_player):
+			danger = 0.6
+		_vignette.set_shader_parameter("perigo", danger)
+		_vignette.set_shader_parameter("escuro", 0.75 if is_dark() else 0.0)
+		# coração batendo com pouca vida
+		if danger > 0.0 and not _ended:
+			_heart_t -= delta
+			if _heart_t <= 0:
+				_heart_t = lerpf(1.0, 0.55, danger)
+				Som.play("coracao", null, 0.5 + danger * 0.5, 0.0)
+	# tochas tremendo (cada uma no seu ritmo)
+	if not is_dark():
+		for i in _lamps.size():
+			var l: OmniLight3D = _lamps[i]
+			if is_instance_valid(l):
+				var base: float = l.get_meta("base", 2.65)
+				l.light_energy = base * (0.82 + 0.12 * sin(_flicker_t * 7.0 + i * 1.7) + 0.06 * sin(_flicker_t * 23.0 + i * 3.1))
+	# barulhos da masmorra: sussurros, goteira, rangido, longe
+	_ambient_t -= delta
+	if _ambient_t <= 0 and is_instance_valid(local_player) and not _ended:
+		_ambient_t = randf_range(9.0, 20.0)
+		var sounds := ["sussurro", "gotejar", "rangido", "gemido"]
+		var spot: Vector3 = local_player.position + Vector3(randf_range(-12, 12), 0, randf_range(-10, 10))
+		Som.play(sounds[randi() % sounds.size()], spot, 0.55, 0.15)
+var _heart_t := 0.0
+
+func _build_hud() -> void:
+	_build_vignette()
+	hud = CanvasLayer.new()
+	add_child(hud)
+	melhorias_panel = preload("res://scripts/ui/painel_melhorias.gd").new()
+	melhorias_panel.world = self
+	itens_panel = preload("res://scripts/ui/painel_itens.gd").new()
+	itens_panel.world = self
+	dev_panel = preload("res://scripts/ui/painel_dev.gd").new()
+	dev_panel.world = self
+	if chapter.get("id", "") == "cap1" and Data.tutorial:
+		tutorial = preload("res://scripts/ui/tutorial.gd").new()
+		tutorial.world = self
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = main.theme_ui if main else null
+	hud.add_child(root)
+
+	_team = _hud_label(root, 18, Vector2(20, 16), HORIZONTAL_ALIGNMENT_LEFT)
+	_objective = _hud_label(root, 20, Vector2(0, 16), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_objective.text = chapter.get("objetivo", "")
+	_toast = _hud_label(root, 24, Vector2(0, 120), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_toast.add_theme_color_override("font_color", Color(1, 0.85, 0.5))
+
+	_boss_bar = ProgressBar.new()
+	_boss_bar.show_percentage = false
+	_boss_bar.custom_minimum_size = Vector2(600, 22)
+	_boss_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_boss_bar.position = Vector2(-300, 56)
+	_boss_bar.modulate = Color(0.8, 0.3, 1.0)
+	_boss_bar.visible = false
+	root.add_child(_boss_bar)
+	_boss_name = Label.new()
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_boss_name.add_theme_font_size_override("font_size", 15)
+	_boss_name.add_theme_constant_override("outline_size", 4)
+	_boss_bar.add_child(_boss_name)
+	_boss_name.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var dock := Panel.new()
+	dock.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	dock.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	dock.position=Vector2(-350,-190)
+	dock.size=Vector2(700,172)
+	root.add_child(dock)
+	var plate := StyleBoxFlat.new()
+	plate.bg_color=Color("081426ef")
+	plate.set_corner_radius_all(8)
+	plate.border_color=Color("41617b")
+	plate.set_border_width_all(2)
+	dock.add_theme_stylebox_override("panel",plate)
+	var bottom := VBoxContainer.new()
+	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.position = Vector2(-320, -181)
+	bottom.custom_minimum_size = Vector2(640, 0)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bottom)
+	_status = Label.new()
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.add_theme_font_size_override("font_size", 20)
+	_status.add_theme_constant_override("outline_size", 6)
+	bottom.add_child(_status)
+	_hp_bar = ProgressBar.new()
+	_hp_bar.show_percentage = false
+	_hp_bar.custom_minimum_size = Vector2(640, 26)
+	var full := StyleBoxFlat.new()
+	full.bg_color=Color("d33b4d")
+	full.set_corner_radius_all(4)
+	full.border_width_top=3
+	full.border_color=Color("ff8171")
+	var empty := StyleBoxFlat.new()
+	empty.bg_color=Color("381e34")
+	empty.set_corner_radius_all(4)
+	_hp_bar.add_theme_stylebox_override("fill",full)
+	_hp_bar.add_theme_stylebox_override("background",empty)
+	bottom.add_child(_hp_bar)
+	_hp_text = Label.new()
+	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hp_text.add_theme_font_size_override("font_size", 16)
+	_hp_bar.add_child(_hp_text)
+	_hp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hp_text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	_hp_text.add_theme_constant_override("outline_size",4)
+	bottom.add_theme_constant_override("separation",6)
+	var icon_row := HBoxContainer.new()
+	icon_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	icon_row.add_theme_constant_override("separation", 10)
+	icon_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for slot in ["q", "r", "e", "rolar"]:
+		var ic: Control = preload("res://scripts/ui/icone_habilidade.gd").new()
+		ic.custom_minimum_size = Vector2(58, 58)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.key = "ESPAÇO" if slot == "rolar" else slot.to_upper()
+		ic.forte = slot == "e"
+		icon_row.add_child(ic)
+		_ability_icons[slot] = ic
+	_ability_icons["rolar"].set_icon("rolar", Color(0.7, 0.85, 1.0))
+	bottom.add_child(icon_row)
+	_abilities = Label.new()
+	_abilities.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_abilities.add_theme_font_size_override("font_size", 15)
+	_abilities.add_theme_constant_override("outline_size", 6)
+	bottom.add_child(_abilities)
+
+	_story_panel = _center_panel(root)
+	_pause_panel = _center_panel(root)
+	var pbox := _pause_panel.get_child(0) as VBoxContainer
+	pbox.add_child(main.label("Pausa", 36, main.ACCENT))
+	pbox.add_child(main.label("WASD andar · Mouse mirar · Clique atacar\nEspaço rolar · Q técnica · E especial\nTab melhorias · I equipamentos\nPara levantar um amigo caído, fique perto dele.", 18))
+	pbox.add_child(main.volume_row())
+	pbox.add_child(main.button("Continuar", func():
+		_pause_panel.visible = false
+		input_blocked = false))
+	if Net.is_host():
+		pbox.add_child(main.button("Voltar para a sala", func(): Net.return_to_lobby()))
+	pbox.add_child(main.button("Sair para o menu", _quit_to_title))
+	_pause_panel.visible = false
+	hud.add_child(melhorias_panel) # janela de melhorias por cima do resto do HUD
+	hud.add_child(itens_panel)
+	hud.add_child(dev_panel) # menu de desenvolvedor (F1)
+	if tutorial:
+		tutorial.theme = main.theme_ui if main else null
+		hud.add_child(tutorial) # guia do Capítulo 1
+	_end_panel = _center_panel(root)
+	_end_panel.visible = false
+
+func _hud_label(root: Control, size: int, pos: Vector2, align: HorizontalAlignment, full_width := false) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.horizontal_alignment = align
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if full_width:
+		l.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	l.position = pos
+	root.add_child(l)
+	return l
+
+func _center_panel(root: Control) -> PanelContainer:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.custom_minimum_size = Vector2(560, 0)
+	panel.add_child(box)
+	return panel
+
+func _show_story(title: String, lines: Array, time: float) -> void:
+	var box := _story_panel.get_child(0) as VBoxContainer
+	for c in box.get_children():
+		c.queue_free()
+	box.add_child(main.label(title, 30, main.ACCENT))
+	for line in lines:
+		box.add_child(main.label(str(line), 19))
+	box.add_child(main.label("(clique ou espere para continuar)", 15, Color(0.6, 0.6, 0.65)))
+	_story_panel.visible = true
+	_story_time = time
+
+func _show_end(won: bool) -> void:
+	_story_panel.visible = false
+	_pause_panel.visible = false
+	var box := _end_panel.get_child(0) as VBoxContainer
+	for c in box.get_children():
+		c.queue_free()
+	Som.music("")
+	Som.ambience("")
+	Som.play("vitoria" if won else "derrota")
+	if won:
+		box.add_child(main.label("Vitória!", 44, Color(0.5, 1.0, 0.55)))
+		for line in chapter.get("final", []):
+			box.add_child(main.label(str(line), 19))
+	else:
+		box.add_child(main.label("Todos caíram...", 40, Color(1, 0.45, 0.4)))
+		box.add_child(main.label("A masmorra venceu desta vez.", 19))
+	if Net.is_host():
+		if not won:
+			box.add_child(main.button("Tentar de novo", func(): Net.start_game(chapter_index)))
+		elif chapter_index + 1 < Data.chapters.size():
+			box.add_child(main.button("Próximo capítulo ▶", func():
+				Net.chapter_index = chapter_index + 1
+				Net.start_game(chapter_index + 1)))
+		box.add_child(main.button("Voltar para a sala", func(): Net.return_to_lobby()))
+	else:
+		box.add_child(main.label("Esperando o anfitrião...", 17, Color(0.7, 0.7, 0.75)))
+	box.add_child(main.button("Sair para o menu", _quit_to_title))
+	_end_panel.visible = true
+
+func _quit_to_title() -> void:
+	Net.leave()
+	main._end_world()
+	main.show_title()
+
+func _update_hud(delta: float) -> void:
+	if _story_panel.visible:
+		_story_time -= delta
+		if _story_time <= 0 or (Input.is_action_just_pressed("atacar") and _story_time < 7.0):
+			_story_panel.visible = false
+	if _toast_time > 0:
+		_toast_time -= delta
+		if _toast_time <= 0:
+			_toast.text = ""
+
+	var lines: Array[String] = []
+	for p in get_tree().get_nodes_in_group("players"):
+		var state := "CAÍDO" if p.downed else "%d/%d" % [ceil(p.hp), int(p.max_hp)]
+		lines.append("%s (%s) %s" % [p.display_name, Data.character(p.character_id)["nome"], state])
+	_team.text = "\n".join(lines) if lines.size()>1 else ""
+
+	if is_instance_valid(boss) and boss.hp > 0:
+		_boss_bar.visible = boss.aggro
+		_boss_bar.max_value = boss.max_hp
+		_boss_bar.value = boss.hp
+		_boss_name.text = "%s%s" % [boss.stats["nome"], "  — FÚRIA!" if boss.enraged else ""]
+	else:
+		_boss_bar.visible = false
+
+	var p := local_player
+	if not is_instance_valid(p):
+		_status.text = "Entrando na masmorra..." if not _ended else ""
+		return
+	_hp_bar.max_value = p.max_hp
+	_hp_bar.value = p.hp
+	_hp_text.text = "Vida %d/%d" % [ceil(p.hp), int(p.max_hp)]
+	if p.downed:
+		_status.text = "Você caiu! Um amigo precisa ficar perto para te levantar (%d%%)" % int(p.revive_progress * 100) \
+			if Net.players.size() > 1 else "Você caiu!"
+	elif p.kit:
+		_status.text = p.kit.hud_status()
+	if p.kit:
+		_update_ability_icons(p)
+		_abilities.text = "[Q] %s   [R] %s   [E] %s   [Espaço] %s" % [
+			_cd_text(p.kit.slot_name("q"), p.kit.slot_cooldown("q")),
+			_cd_text(p.kit.slot_name("r"), p.kit.slot_cooldown("r")),
+			_cd_text(p.kit.slot_name("e"), p.kit.slot_cooldown("e")),
+			_roll_text(p)]
+
+func _update_ability_icons(p: Node3D) -> void:
+	var H := preload("res://scripts/kits/habilidades.gd")
+	var lo: Dictionary = H.loadout(p.character_id)
+	var sig := "%s|%s|%s|%s" % [p.character_id, lo["q"], lo["r"], lo["e"]]
+	if sig != _icons_for:
+		_icons_for = sig
+		for slot in ["q", "r", "e"]:
+			var info: Array = H.icone(p.character_id, lo[slot])
+			_ability_icons[slot].set_icon(info[0], info[1], info[2])
+	for slot in ["q", "r", "e"]:
+		_ability_icons[slot].set_cooldown(p.kit.slot_cooldown(slot), H.cd_total(p.character_id, lo[slot]))
+	var most: int = p.kit.roll_charges()
+	var blocked: bool = most <= 1 or p.rolls_left <= 0
+	_ability_icons["rolar"].set_cooldown(p.roll_cd if blocked else 0.0, 0.0)
+
+func _roll_text(p: Node3D) -> String:
+	var most: int = p.kit.roll_charges()
+	if most <= 1:
+		return _cd_text("Rolar", p.roll_cd)
+	return "Rolar %d/%d%s" % [p.rolls_left, most, "" if p.rolls_left >= most else " (%ds)" % ceil(p.roll_cd)]
+
+func _cd_text(name_text: String, cd: float) -> String:
+	return "%s ✔" % name_text if cd <= 0 else "%s %ds" % [name_text, ceil(cd)]

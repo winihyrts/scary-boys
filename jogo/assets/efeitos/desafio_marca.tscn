@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[sub_resource type="GDScript" id="Visual"]
+script/source = "extends Node3D
+@export var raio := 1.0
+@export var cor := Color(\"EF9122\")
+@export var duracao := 1.0
+const TIPO := \"\"
+const N := 0
+var tempo := 0.0
+var mat: ShaderMaterial
+var lote: MultiMesh
+
+func _ready() -> void:
+ var plano := $Sinal as MeshInstance3D
+ plano.scale = Vector3(raio,1,raio)
+ mat = plano.mesh.material.duplicate()
+ plano.material_override = mat
+ mat.set_shader_parameter(\"tinta\",Color(\"EF9122\").lerp(cor,0.22))
+ mat.set_shader_parameter(\"luz\",Color(\"FFF19E\"))
+ _process(0.0)
+
+func _process(delta: float) -> void:
+ tempo += delta
+ var t := clampf(tempo/maxf(0.01,duracao),0,1)
+ if t >= 1.0:
+  queue_free()
+  return
+ mat.set_shader_parameter(\"fase\",t)
+"
+
+[sub_resource type="Shader" id="S"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform float fase = 0.0;
+uniform vec3 tinta : source_color;
+uniform vec3 luz : source_color;
+float band(float x,float w){return 1.0-smoothstep(w,w+0.014,abs(x));}
+float box2(vec2 p,vec2 b){return 1.0-smoothstep(0.0,0.012,max(abs(p.x)-b.x,abs(p.y)-b.y));}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float h=length(p),a=atan(p.y,p.x+0.00001);
+ float t=fase, e=1.0-pow(1.0-t,3.0);
+ float rim=band(h-0.975,0.016);
+ float fade=1.0-smoothstep(0.53,1.0,t);
+ float sig=0.0;
+ float x=abs(p.x), y=p.y;
+ float ray=abs(cos(a*6.0));
+ float wave=band(h-0.963*e,0.016);
+ float dash=step(0.32,cos(a*12.0-t*4.0));
+ float icon=0.0;
+ icon=band(h-0.51,0.024)+band(x+abs(y)-0.85,0.044);sig=band(min(x,abs(y)),0.045)*step(0.37,h);
+ float highlight=sig+rim;float alpha=(icon+sig+0.46*rim)*(1.0-smoothstep(0.81,1.0,t));
+ ALBEDO=mix(tinta,luz,clamp(highlight,0.0,1.0));
+ ALPHA=clamp(alpha,0.0,1.0)*step(h,1.0);
+}"
+
+[sub_resource type="ShaderMaterial" id="Tinta"]
+render_priority = 0
+shader = SubResource("S")
+shader_parameter/fase = null
+shader_parameter/tinta = null
+shader_parameter/luz = null
+
+[sub_resource type="PlaneMesh" id="Disco"]
+material = SubResource("Tinta")
+
+[node name="desafio_marca" type="Node3D" unique_id=1862919]
+script = SubResource("Visual")
+
+[node name="Sinal" type="MeshInstance3D" parent="." unique_id=2088363558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.068, 0)
+cast_shadow = 0
+mesh = SubResource("Disco")

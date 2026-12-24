@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/efeitos/dupla_fx.gd" id="1_lva2f"]
+
+[node name="manicure_corte" type="Node3D" unique_id=506977955]
+script = ExtResource("1_lva2f")
+tipo = "manicure_corte"

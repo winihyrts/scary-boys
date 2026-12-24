@@ -1,0 +1,211 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/efeitos/prato_quebra.tscn" id="1_amk7u"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/pao_explosao.tscn" id="2_gfvll"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/armadilha_dispara.tscn" id="3_5ki70"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/campeao_supremo.tscn" id="4_veqac"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/mimico_revela.tscn" id="5_15evs"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/prato_aviso.tscn" id="6_taqsc"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/pao_aviso.tscn" id="7_6lsfj"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/catador_pega.tscn" id="8_llg3q"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/faminto_come.tscn" id="9_ik6xe"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/ladrao_rouba.tscn" id="10_xpv33"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/guarda_quebra.tscn" id="11_3jeyt"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/cozinheiro_chuva.tscn" id="12_xag6c"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/comida_falsa.tscn" id="13_xro5k"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/armadilha_aviso.tscn" id="14_5237c"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/desafio_inicio.tscn" id="15_6cm5g"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/desafio_marca.tscn" id="16_2aa3r"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/gladiador_golpe.tscn" id="17_pq42w"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/apoiador_incentivo_aviso.tscn" id="18_mvxoh"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/apoiador_incentivo.tscn" id="19_1jgmu"]
+[ext_resource type="PackedScene" path="res://assets/efeitos/campeao_supremo_aviso.tscn" id="20_ea82l"]
+
+[node name="Conferencia" type="Node3D" unique_id=941187406]
+
+[node name="Camera" type="Camera3D" parent="." unique_id=172581646]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 0, 19, 6.174)
+projection = 1
+size = 10.4
+
+[node name="Luz" type="DirectionalLight3D" parent="." unique_id=520072190]
+transform = Transform3D(0.8660254, -0.38302222, 0.32139382, 0, 0.64278764, 0.76604444, -0.5, -0.66341394, 0.5566704, 0, 0, 0)
+
+[node name="FX0" parent="." unique_id=360520326 instance=ExtResource("1_amk7u")]
+transform = Transform3D(0.68, 0, 0, 0, 0.68, 0, 0, 0, 0.68, -7.08, 0, -3.975)
+duracao = 1.0
+
+[node name="Nome0" type="Label3D" parent="." unique_id=1267155722]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, -7.08, 0, -2.783)
+text = "prato_quebra"
+font_size = 39
+
+[node name="FX1" parent="." unique_id=224407896 instance=ExtResource("2_gfvll")]
+transform = Transform3D(0.56666666, 0, 0, 0, 0.56666666, 0, 0, 0, 0.56666666, -3.54, 0, -3.975)
+duracao = 1.0
+
+[node name="Nome1" type="Label3D" parent="." unique_id=954059171]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, -3.54, 0, -2.783)
+text = "pao_explosao"
+font_size = 39
+
+[node name="FX2" parent="." unique_id=887986403 instance=ExtResource("3_5ki70")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 0, 0, -3.975)
+duracao = 1.0
+
+[node name="Nome2" type="Label3D" parent="." unique_id=150663843]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 0, 0, -2.783)
+text = "armadilha_dispara"
+font_size = 39
+
+[node name="FX3" parent="." unique_id=595239346 instance=ExtResource("4_veqac")]
+transform = Transform3D(0.26842105, 0, 0, 0, 0.26842105, 0, 0, 0, 0.26842105, 3.54, 0, -3.975)
+duracao = 1.0
+
+[node name="Nome3" type="Label3D" parent="." unique_id=1234107063]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 3.54, 0, -2.783)
+text = "campeao_supremo"
+font_size = 39
+
+[node name="FX4" parent="." unique_id=277311153 instance=ExtResource("5_15evs")]
+transform = Transform3D(0.56666666, 0, 0, 0, 0.56666666, 0, 0, 0, 0.56666666, 7.08, 0, -3.975)
+duracao = 1.0
+
+[node name="Nome4" type="Label3D" parent="." unique_id=1835875998]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 7.08, 0, -2.783)
+text = "mimico_revela"
+font_size = 39
+
+[node name="FX5" parent="." unique_id=1214433268 instance=ExtResource("6_taqsc")]
+transform = Transform3D(0.68, 0, 0, 0, 0.68, 0, 0, 0, 0.68, -7.08, 0, -1.325)
+duracao = 1.0
+
+[node name="Nome5" type="Label3D" parent="." unique_id=2122296639]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, -7.08, 0, -0.133)
+text = "prato_aviso"
+font_size = 39
+
+[node name="FX6" parent="." unique_id=603440416 instance=ExtResource("7_6lsfj")]
+transform = Transform3D(0.56666666, 0, 0, 0, 0.56666666, 0, 0, 0, 0.56666666, -3.54, 0, -1.325)
+duracao = 1.0
+
+[node name="Nome6" type="Label3D" parent="." unique_id=1827518891]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, -3.54, 0, -0.133)
+text = "pao_aviso"
+font_size = 39
+
+[node name="FX7" parent="." unique_id=1423257531 instance=ExtResource("8_llg3q")]
+transform = Transform3D(1.02, 0, 0, 0, 1.02, 0, 0, 0, 1.02, 0, 0, -1.325)
+duracao = 1.0
+
+[node name="Nome7" type="Label3D" parent="." unique_id=1560803983]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 0, 0, -0.133)
+text = "catador_pega"
+font_size = 39
+
+[node name="FX8" parent="." unique_id=1364073162 instance=ExtResource("9_ik6xe")]
+transform = Transform3D(0.7285714, 0, 0, 0, 0.7285714, 0, 0, 0, 0.7285714, 3.54, 0, -1.325)
+duracao = 1.0
+
+[node name="Nome8" type="Label3D" parent="." unique_id=1020596608]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 3.54, 0, -0.133)
+text = "faminto_come"
+font_size = 39
+
+[node name="FX9" parent="." unique_id=1223198268 instance=ExtResource("10_xpv33")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 7.08, 0, -1.325)
+duracao = 1.0
+
+[node name="Nome9" type="Label3D" parent="." unique_id=1052768433]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 7.08, 0, -0.133)
+text = "ladrao_rouba"
+font_size = 39
+
+[node name="FX10" parent="." unique_id=610342796 instance=ExtResource("11_3jeyt")]
+transform = Transform3D(0.56666666, 0, 0, 0, 0.56666666, 0, 0, 0, 0.56666666, -7.08, 0, 1.325)
+duracao = 1.0
+
+[node name="Nome10" type="Label3D" parent="." unique_id=1644224420]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, -7.08, 0, 2.517)
+text = "guarda_quebra"
+font_size = 39
+
+[node name="FX11" parent="." unique_id=502486487 instance=ExtResource("12_xag6c")]
+transform = Transform3D(0.6375, 0, 0, 0, 0.6375, 0, 0, 0, 0.6375, -3.54, 0, 1.325)
+duracao = 1.0
+
+[node name="Nome11" type="Label3D" parent="." unique_id=1982725120]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, -3.54, 0, 2.517)
+text = "cozinheiro_chuva"
+font_size = 39
+
+[node name="FX12" parent="." unique_id=148784728 instance=ExtResource("13_xro5k")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 0, 0, 1.325)
+duracao = 1.0
+
+[node name="Nome12" type="Label3D" parent="." unique_id=620505225]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 0, 0, 2.517)
+text = "comida_falsa"
+font_size = 39
+
+[node name="FX13" parent="." unique_id=861518765 instance=ExtResource("14_5237c")]
+transform = Transform3D(1.1333333, 0, 0, 0, 1.1333333, 0, 0, 0, 1.1333333, 3.54, 0, 1.325)
+duracao = 1.0
+
+[node name="Nome13" type="Label3D" parent="." unique_id=495789764]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 3.54, 0, 2.517)
+text = "armadilha_aviso"
+font_size = 39
+
+[node name="FX14" parent="." unique_id=1035821106 instance=ExtResource("15_6cm5g")]
+transform = Transform3D(0.6375, 0, 0, 0, 0.6375, 0, 0, 0, 0.6375, 7.08, 0, 1.325)
+duracao = 1.0
+
+[node name="Nome14" type="Label3D" parent="." unique_id=1267474367]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 7.08, 0, 2.517)
+text = "desafio_inicio"
+font_size = 39
+
+[node name="FX15" parent="." unique_id=1043464394 instance=ExtResource("16_2aa3r")]
+transform = Transform3D(1.02, 0, 0, 0, 1.02, 0, 0, 0, 1.02, -7.08, 0, 3.975)
+
+[node name="Nome15" type="Label3D" parent="." unique_id=97783322]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, -7.08, 0, 5.167)
+text = "desafio_marca"
+font_size = 39
+
+[node name="FX16" parent="." unique_id=585689415 instance=ExtResource("17_pq42w")]
+transform = Transform3D(0.35172415, 0, 0, 0, 0.35172415, 0, 0, 0, 0.35172415, -3.54, 0, 3.975)
+duracao = 1.0
+
+[node name="Nome16" type="Label3D" parent="." unique_id=2082036725]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, -3.54, 0, 5.167)
+text = "gladiador_golpe"
+font_size = 39
+
+[node name="FX17" parent="." unique_id=942749453 instance=ExtResource("18_mvxoh")]
+transform = Transform3D(0.14571428, 0, 0, 0, 0.14571428, 0, 0, 0, 0.14571428, 0, 0, 3.975)
+duracao = 1.0
+
+[node name="Nome17" type="Label3D" parent="." unique_id=613761123]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 0, 0, 5.167)
+text = "apoiador_incentivo_aviso"
+font_size = 39
+
+[node name="FX18" parent="." unique_id=2046726061 instance=ExtResource("19_1jgmu")]
+transform = Transform3D(0.14571428, 0, 0, 0, 0.14571428, 0, 0, 0, 0.14571428, 3.54, 0, 3.975)
+duracao = 1.0
+
+[node name="Nome18" type="Label3D" parent="." unique_id=1963393168]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 3.54, 0, 5.167)
+text = "apoiador_incentivo"
+font_size = 39
+
+[node name="FX19" parent="." unique_id=247330231 instance=ExtResource("20_ea82l")]
+transform = Transform3D(0.26842105, 0, 0, 0, 0.26842105, 0, 0, 0, 0.26842105, 7.08, 0, 3.975)
+duracao = 1.0
+
+[node name="Nome19" type="Label3D" parent="." unique_id=1341670903]
+transform = Transform3D(1, 0, 0, 0, 0.30901697, 0.95105654, 0, -0.95105654, 0.30901697, 7.08, 0, 5.167)
+text = "campeao_supremo_aviso"
+font_size = 39

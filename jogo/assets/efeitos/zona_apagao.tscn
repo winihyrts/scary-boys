@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[sub_resource type="Shader" id="SChao"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform float prog = 0.0;
+float hash(vec2 q){ return fract(sin(dot(q,vec2(39.9,71.2)))*2843.253); }
+float band(float v,float w){return 1.0-smoothstep(w,w+0.006,abs(v));}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float t=TIME, a=atan(p.y,p.x), h=length(p), alpha=0.0;
+ vec3 c=vec3(0.0);
+ 
+ float smoke=h+0.018*sin(11.0*a+2.2*t)+0.012*sin(17.0*a-t);
+ float edge=band(h-0.988,0.006)+0.56*band(smoke-0.924,0.009);
+ vec2 u=p*7.0;vec2 v=fract(u)-0.5;
+ float star=step(0.81,hash(floor(u)))*band(length(v)+abs(v.x*v.y)*33.0,0.15)*(0.61+0.39*sin(t*4.0+floor(u.x)));
+ vec2 q=p-vec2(0.0,-0.63);
+ float moon=band(length(q),0.168)*(1.0-band(length(q-vec2(0.069,-0.053)),0.143));
+ float f=pow(h,6.0)*(0.55+0.45*sin(smoke*41.0-3.0*t));
+ c=vec3(0.052,0.02,0.141)+vec3(0.52,0.19,0.95)*(edge+0.59*f)+vec3(0.95,0.88,1.0)*(star+moon);
+ alpha=(0.32+0.3*f+star+moon+edge)*step(h,1.0);
+
+ ALBEDO=c; ALPHA=clamp(alpha,0.0,1.0);
+}"
+
+[sub_resource type="ShaderMaterial" id="MChao"]
+resource_local_to_scene = true
+render_priority = 0
+shader = SubResource("SChao")
+shader_parameter/prog = null
+
+[sub_resource type="PlaneMesh" id="GChao"]
+material = SubResource("MChao")
+
+[sub_resource type="Shader" id="SCupula"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform float prog = 0.0;
+float hash(vec2 q){ return fract(sin(dot(q,vec2(39.9,71.2)))*2843.253); }
+float band(float v,float w){return 1.0-smoothstep(w,w+0.006,abs(v));}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float t=TIME, a=atan(p.y,p.x), h=length(p), alpha=0.0;
+ vec3 c=vec3(0.0);
+ float f=pow(1.0-abs(dot(NORMAL,VIEW)),3.0);
+ c=vec3(0.23,0.052,0.53)+vec3(0.32,0.28,0.4)*f;
+ alpha=0.053+0.17*f+0.03*sin(15.0*UV.y+TIME*2.0);
+ ALBEDO=c; ALPHA=clamp(alpha,0.0,1.0);
+}"
+
+[sub_resource type="ShaderMaterial" id="MCupula"]
+resource_local_to_scene = true
+render_priority = 0
+shader = SubResource("SCupula")
+shader_parameter/prog = null
+
+[sub_resource type="SphereMesh" id="GCupula"]
+material = SubResource("MCupula")
+radius = 1.0
+height = 2.8
+radial_segments = 40
+rings = 10
+is_hemisphere = true
+
+[node name="zona_apagao" type="Node3D" unique_id=1558378910]
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=105675012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("GChao")
+
+[node name="Cupula" type="MeshInstance3D" parent="." unique_id=510523675]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("GCupula")

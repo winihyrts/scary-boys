@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/efeitos/dupla_fx.gd" id="1_j6jx8"]
+
+[node name="garras_abrir" type="Node3D" unique_id=837181163]
+script = ExtResource("1_j6jx8")
+tipo = "garras_abrir"

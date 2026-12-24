@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[sub_resource type="Shader" id="SChao"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform float prog = 0.0;
+float hash(vec2 q){ return fract(sin(dot(q,vec2(39.9,71.2)))*2843.253); }
+float band(float v,float w){return 1.0-smoothstep(w,w+0.006,abs(v));}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float t=TIME, a=atan(p.y,p.x), h=length(p), alpha=0.0;
+ vec3 c=vec3(0.0);
+ 
+ vec2 u=p*7.0;
+ vec2 k=floor(u)+0.5;
+ float i=dot(k,k);
+ float lights=pow(max(0.0,cos(3.0*atan(k.y,k.x)-t*2.0+0.05*i)),3.0);
+ vec3 neon=0.55+0.45*cos(vec3(1.0,3.4,5.4)+t+floor(i*0.24));
+ float tile=step(0.056,min(fract(u.x),fract(u.y)));
+ float edge=band(h-0.981,0.012)+band(h-0.92,0.006)*step(0.0,sin(24.0*a-4.0*t));
+ c=neon*(0.32+lights*0.68)*tile+edge*mix(neon,vec3(1.0),0.38);
+ alpha=(0.23+lights*0.33+edge)*step(h,1.0);
+
+ ALBEDO=c; ALPHA=clamp(alpha,0.0,1.0);
+}"
+
+[sub_resource type="ShaderMaterial" id="MChao"]
+resource_local_to_scene = true
+render_priority = 0
+shader = SubResource("SChao")
+shader_parameter/prog = null
+
+[sub_resource type="PlaneMesh" id="GChao"]
+material = SubResource("MChao")
+
+[sub_resource type="StandardMaterial3D" id="Cor0"]
+shading_mode = 0
+albedo_color = Color(0.3451, 0.1373, 0.2196, 1)
+
+[sub_resource type="BoxMesh" id="Bloco0"]
+material = SubResource("Cor0")
+
+[sub_resource type="StandardMaterial3D" id="Cor1"]
+shading_mode = 0
+albedo_color = Color(0.9647, 0.5333, 0.3216, 1)
+
+[sub_resource type="BoxMesh" id="Bloco1"]
+material = SubResource("Cor1")
+
+[sub_resource type="StandardMaterial3D" id="Cor2"]
+shading_mode = 0
+albedo_color = Color(0.3373, 0.9804, 0.698, 1)
+
+[sub_resource type="BoxMesh" id="Bloco2"]
+material = SubResource("Cor2")
+
+[sub_resource type="StandardMaterial3D" id="Cor3"]
+shading_mode = 0
+albedo_color = Color(0.9647, 0.4039, 0.7176, 1)
+
+[sub_resource type="BoxMesh" id="Bloco3"]
+material = SubResource("Cor3")
+
+[sub_resource type="StandardMaterial3D" id="Cor4"]
+shading_mode = 0
+albedo_color = Color(1, 0.9216, 0.4431, 1)
+
+[sub_resource type="BoxMesh" id="Bloco4"]
+material = SubResource("Cor4")
+
+[node name="zona_open_bar" type="Node3D" unique_id=1070853431]
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=1644416623]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("GChao")
+
+[node name="Madeira" type="MeshInstance3D" parent="." unique_id=1605830894]
+transform = Transform3D(0.718, 0, 0, 0, 0.414, 0, 0, 0, 0.104, 0, 0.24, -0.882)
+cast_shadow = 0
+mesh = SubResource("Bloco0")
+
+[node name="Tampo" type="MeshInstance3D" parent="." unique_id=378045370]
+transform = Transform3D(0.731, 0, 0, 0, 0.072, 0, 0, 0, 0.111, 0, 0.476, -0.882)
+cast_shadow = 0
+mesh = SubResource("Bloco1")
+
+[node name="Neon" type="MeshInstance3D" parent="." unique_id=166982844]
+transform = Transform3D(0.716, 0, 0, 0, 0.049, 0, 0, 0, 0.009, 0, 0.326, -0.821)
+cast_shadow = 0
+mesh = SubResource("Bloco2")
+
+[node name="Drink0" type="MeshInstance3D" parent="." unique_id=1162563593]
+transform = Transform3D(0.03, 0, 0, 0, 0.133, 0, 0, 0, 0.03, -0.273, 0.5765, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco2")
+
+[node name="Gargalo0" type="MeshInstance3D" parent="." unique_id=365970604]
+transform = Transform3D(0.014, 0, 0, 0, 0.091, 0, 0, 0, 0.014, -0.273, 0.686, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco2")
+
+[node name="Drink1" type="MeshInstance3D" parent="." unique_id=862155527]
+transform = Transform3D(0.03, 0, 0, 0, 0.185, 0, 0, 0, 0.03, -0.182, 0.6025, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco3")
+
+[node name="Gargalo1" type="MeshInstance3D" parent="." unique_id=108948019]
+transform = Transform3D(0.014, 0, 0, 0, 0.091, 0, 0, 0, 0.014, -0.182, 0.738, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco3")
+
+[node name="Drink2" type="MeshInstance3D" parent="." unique_id=1751386674]
+transform = Transform3D(0.03, 0, 0, 0, 0.237, 0, 0, 0, 0.03, -0.091, 0.6285, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco4")
+
+[node name="Gargalo2" type="MeshInstance3D" parent="." unique_id=1800446308]
+transform = Transform3D(0.014, 0, 0, 0, 0.091, 0, 0, 0, 0.014, -0.091, 0.79, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco4")
+
+[node name="Drink3" type="MeshInstance3D" parent="." unique_id=749553309]
+transform = Transform3D(0.03, 0, 0, 0, 0.133, 0, 0, 0, 0.03, 0, 0.5765, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco2")
+
+[node name="Gargalo3" type="MeshInstance3D" parent="." unique_id=1559635661]
+transform = Transform3D(0.014, 0, 0, 0, 0.091, 0, 0, 0, 0.014, 0, 0.686, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco2")
+
+[node name="Drink4" type="MeshInstance3D" parent="." unique_id=1835389936]
+transform = Transform3D(0.03, 0, 0, 0, 0.185, 0, 0, 0, 0.03, 0.091, 0.6025, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco3")
+
+[node name="Gargalo4" type="MeshInstance3D" parent="." unique_id=932609646]
+transform = Transform3D(0.014, 0, 0, 0, 0.091, 0, 0, 0, 0.014, 0.091, 0.738, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco3")
+
+[node name="Drink5" type="MeshInstance3D" parent="." unique_id=1859395792]
+transform = Transform3D(0.03, 0, 0, 0, 0.237, 0, 0, 0, 0.03, 0.182, 0.6285, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco4")
+
+[node name="Gargalo5" type="MeshInstance3D" parent="." unique_id=892240692]
+transform = Transform3D(0.014, 0, 0, 0, 0.091, 0, 0, 0, 0.014, 0.182, 0.79, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco4")
+
+[node name="Drink6" type="MeshInstance3D" parent="." unique_id=1339800677]
+transform = Transform3D(0.03, 0, 0, 0, 0.133, 0, 0, 0, 0.03, 0.273, 0.5765, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco2")
+
+[node name="Gargalo6" type="MeshInstance3D" parent="." unique_id=769734701]
+transform = Transform3D(0.014, 0, 0, 0, 0.091, 0, 0, 0, 0.014, 0.273, 0.686, -0.876)
+cast_shadow = 0
+mesh = SubResource("Bloco2")

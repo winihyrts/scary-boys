@@ -1,0 +1,230 @@
+extends Node
+## Dados do jogo: personagens, capítulos, controles, nome do jogador e progresso salvo.
+
+const CONFIG_PATH := "user://config.cfg"
+const PROGRESS_PATH := "user://progresso.json"
+const CHAPTERS_PATH := "res://data/capitulos.json"
+
+## Os nove Scary Boys. "jogavel" = já tem poderes nesta versão.
+## Números de cada poder ficam no script do kit (scripts/kits).
+const CHARACTERS := {
+	"devorador": {
+		"nome": "O Devorador", "cor": Color(0.93, 0.47, 0.16), "cor2": Color(0.45, 0.08, 0.15), "jogavel": true,
+		"passiva": "Fome de Poder",
+		"passiva_desc": "Comida dá cargas sem limite: +5% de dano cada (o tamanho para em +50%). Após 20 s sem comer, perde uma a cada 5 s.",
+		"tecnica": "Barrigada", "tecnica_desc": "Gasta 2 cargas e avança empurrando tudo no caminho.",
+		"especial": "Rodízio Infinito", "especial_desc": "Gasta 6 cargas: vira gigante por 10 s e dá barrigadas no chão que fazem tudo tremer.",
+	},
+	"palito": {
+		"nome": "Palito Fantasma", "cor": Color(0.35, 0.85, 0.9), "cor2": Color(0.95, 0.92, 0.82), "jogavel": true,
+		"passiva": "Unha Retrátil",
+		"passiva_desc": "Leve e rápido, com esquiva dupla. Ao apanhar, abre as garras por 6 s: soco mais forte e sangramento.",
+		"tecnica": "De Perfil", "tecnica_desc": "Some por até 5 s e os monstros perdem você de vista.",
+		"especial": "Manicure Atrasada", "especial_desc": "Com garras abertas, some e dá três cortes num alvo próximo.",
+	},
+	"tatame": {
+		"nome": "Mestre do Tatame", "cor": Color(0.95, 0.95, 0.95), "cor2": Color(0.1, 0.1, 0.1), "jogavel": true,
+		"passiva": "Faixa Preta",
+		"passiva_desc": "Leva 15% menos dano. A cada 3 golpes, uma raspagem: +50% de dano e deixa o monstro tonto.",
+		"tecnica": "Queda", "tecnica_desc": "Agarra o monstro da frente e joga por cima do ombro (quem estiver onde ele cair também leva).",
+		"especial": "Finalização", "especial_desc": "Agarra e segura um monstro (até chefe) por 3 s: 6 golpes, e ninguém te machuca enquanto isso.",
+	},
+	"eclipse": {
+		"nome": "Eclipse", "cor": Color(0.5, 0.3, 0.85), "cor2": Color(0.15, 0.2, 0.5), "jogavel": true,
+		"passiva": "Olhos da Noite",
+		"passiva_desc": "Lâmina de sombra rápida. Golpe pelas costas do monstro dá +60% de dano.",
+		"tecnica": "Passo Sombrio", "tecnica_desc": "Salta até 8 m pra onde mira. A sombra que fica pra trás explode, e o próximo golpe conta como pelas costas.",
+		"especial": "Apagão", "especial_desc": "Apaga a luz num raio de 7 m por 8 s: monstros ficam lentos e cegos, todo mundo bate +20% e o Passo Sombrio quase não tem recarga.",
+	},
+	"raquetador": {
+		"nome": "Raquetador", "cor": Color(0.7, 0.95, 0.25), "cor2": Color(1, 1, 1), "jogavel": true,
+		"passiva": "Topspin",
+		"passiva_desc": "Ataca de longe com bolinhas de tênis. Cada bolinha que acerta quica em mais um monstro.",
+		"tecnica": "Saque Ace", "tecnica_desc": "Saque fortíssimo que atravessa todos os monstros na linha.",
+		"especial": "Rally Infinito", "especial_desc": "Por 8 s: bate duas vezes mais rápido, +20% de dano, e as bolinhas quicam 3 vezes.",
+	},
+	"joelho": {
+		"nome": "Joelho de Titânio", "cor": Color(0.65, 0.68, 0.72), "cor2": Color(0.95, 0.8, 0.15), "jogavel": true,
+		"passiva": "Mola Mecânica",
+		"passiva_desc": "Leva 10% menos dano. Rolar carrega a mola: o próximo golpe vira joelhada voadora (dano dobrado e tonteia).",
+		"tecnica": "Arranque", "tecnica_desc": "Dispara 6 m pra frente atropelando os monstros (8 m e mais dano com a mola).",
+		"especial": "Joelhada Orbital", "especial_desc": "Sobe aos céus e cai onde mirou: 25 de dano no centro e 10 até 4,5 m. No ar, nada te acerta.",
+	},
+	"prompt": {
+		"nome": "Prompt Supremo", "cor": Color(0.9, 0.25, 0.75), "cor2": Color(0.2, 0.85, 0.8), "jogavel": true,
+		"passiva": "Banco de Referências",
+		"passiva_desc": "O último monstro que você acerta vira o modelo dos desenhos. A cada 5 golpes, um rascunho grátis aparece do seu lado.",
+		"tecnica": "Faz Eu de Novo", "tecnica_desc": "Desenha uma cópia torta do monstro de referência: ela chama a atenção dos monstros por 8 s e dá tapinhas.",
+		"especial": "Erro de Anatomia", "especial_desc": "Três desenhos com mãos demais caçam os monstros por 10 s. Ninguém consegue acertar neles.",
+	},
+	"elimar": {
+		"nome": "Elimar Gonzalez", "cor": Color(1.0, 0.5, 0.42), "cor2": Color(0.3, 0.75, 0.35), "jogavel": true,
+		"passiva": "Garçom da Casa",
+		"passiva_desc": "Comida que você pega cura também os amigos perto. O Shake da Casa alterna as receitas: maçã, melancia e batida amarga.",
+		"tecnica": "Shake da Casa", "tecnica_desc": "Arremessa o shake da vez: maçã cura, melancia acelera e fortalece os amigos, a amarga envenena os monstros.",
+		"especial": "Open Bar", "especial_desc": "Abre o bar por 8 s: a cada segundo cai uma rodada sorteada (cura, velocidade ou amarga nos monstros).",
+	},
+	"mister": {
+		"nome": "Mister do Sexo", "cor": Color(0.95, 0.78, 0.2), "cor2": Color(0.45, 0.2, 0.6), "jogavel": true,
+		"passiva": "Autoridade no Assunto",
+		"passiva_desc": "Monstro que morre logo depois de apanhar de você vira seguidor (até 10). Cada seguidor dá +3% de dano.",
+		"tecnica": "Aula Grátis", "tecnica_desc": "Finca uma placa que atrai os monstros por 5 s e explode em Promoção Relâmpago no fim.",
+		"especial": "Arrasta Pra Cima", "especial_desc": "Ergue os monstros em volta (ficam presos no ar) e transforma os seguidores em escudo.",
+	},
+}
+
+const CHARACTER_ORDER := ["devorador", "palito", "tatame", "eclipse", "raquetador", "joelho", "prompt", "elimar", "mister"]
+
+var player_name := "Jogador"
+var last_ip := "127.0.0.1"
+var vol_efeitos := 1.0
+var vol_musica := 0.7
+var tutorial := true ## guia do Capítulo 1 (liga/desliga no mapa)
+var chapters: Array = []
+var completed: Array = []
+
+func _ready() -> void:
+	_setup_inputs()
+	_migrate_old_saves()
+	_load_config()
+	_load_chapters()
+	_load_progress()
+
+## Controles (dá para trocar aqui).
+func _setup_inputs() -> void:
+	_key("mover_cima", [KEY_W, KEY_UP])
+	_key("mover_baixo", [KEY_S, KEY_DOWN])
+	_key("mover_esquerda", [KEY_A, KEY_LEFT])
+	_key("mover_direita", [KEY_D, KEY_RIGHT])
+	_key("rolar", [KEY_SPACE])
+	_key("tecnica", [KEY_Q])
+	_key("especial", [KEY_E])
+	_key("habilidade2", [KEY_R])
+	_key("pausar", [KEY_ESCAPE])
+	_key("melhorias", [KEY_TAB, KEY_U])
+	_key("equipamentos", [KEY_I])
+	if not InputMap.has_action("atacar"):
+		InputMap.add_action("atacar")
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		InputMap.action_add_event("atacar", mouse)
+
+func _key(action: String, keys: Array) -> void:
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action)
+	for k in keys:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = k
+		InputMap.action_add_event(action, ev)
+
+func character(id: String) -> Dictionary:
+	return CHARACTERS.get(id, CHARACTERS["devorador"])
+
+func is_playable(id: String) -> bool:
+	return CHARACTERS.has(id) and CHARACTERS[id].get("jogavel", false)
+
+func chapter(index: int) -> Dictionary:
+	if index < 0 or index >= chapters.size():
+		return {}
+	return chapters[index]
+
+func _load_chapters() -> void:
+	var file := FileAccess.open(CHAPTERS_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Não achei %s" % CHAPTERS_PATH)
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary and parsed.has("capitulos"):
+		chapters = parsed["capitulos"]
+	else:
+		push_error("capitulos.json com formato inválido")
+
+func _load_config() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG_PATH) == OK:
+		player_name = cfg.get_value("jogador", "nome", player_name)
+		last_ip = cfg.get_value("rede", "ultimo_ip", last_ip)
+		vol_efeitos = float(cfg.get_value("som", "efeitos", vol_efeitos))
+		vol_musica = float(cfg.get_value("som", "musica", vol_musica))
+		tutorial = bool(cfg.get_value("jogo", "tutorial", tutorial))
+
+func save_config() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("jogador", "nome", player_name)
+	cfg.set_value("rede", "ultimo_ip", last_ip)
+	cfg.set_value("som", "efeitos", vol_efeitos)
+	cfg.set_value("som", "musica", vol_musica)
+	cfg.set_value("jogo", "tutorial", tutorial)
+	if not testing():
+		cfg.save(CONFIG_PATH)
+
+func _load_progress() -> void:
+	var parsed = load_json(PROGRESS_PATH)
+	if parsed is Dictionary:
+		completed = parsed.get("concluidos", [])
+
+func mark_completed(chapter_id: String) -> void:
+	if chapter_id in completed:
+		return
+	completed.append(chapter_id)
+	save_json(PROGRESS_PATH, {"concluidos": completed})
+
+# ---------- Save ----------
+# Tudo fica em user:// = %APPDATA%\ScaryBoys no Windows (~/.local/share/ScaryBoys no Linux):
+#   config.cfg (nome e último IP) · progresso.json (capítulos) · melhorias.json (nível e XP de cada personagem)
+# Cada save guarda uma cópia .bak do anterior; se o arquivo corromper, o jogo usa a cópia.
+
+func testing() -> bool:
+	return OS.get_cmdline_user_args().has("--teste")
+
+func save_json(path: String, data: Variant) -> void:
+	if testing():
+		return # os testes não mexem no save de verdade
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_warning("Não consegui salvar %s" % path)
+		return
+	f.store_string(JSON.stringify(data, "\t"))
+	f.close()
+	if FileAccess.file_exists(path):
+		DirAccess.copy_absolute(path, path + ".bak")
+		DirAccess.remove_absolute(path)
+	DirAccess.rename_absolute(tmp, path)
+
+func load_json(path: String) -> Variant:
+	if testing():
+		return null
+	for candidate in [path, path + ".bak"]:
+		if FileAccess.file_exists(candidate):
+			var parsed = JSON.parse_string(FileAccess.get_file_as_string(candidate))
+			if parsed != null:
+				return parsed
+	return null
+
+## Versões antigas salvavam em app_userdata/Scary Boys; traz para a pasta nova uma única vez.
+func _migrate_old_saves() -> void:
+	if testing():
+		return
+	var old := OS.get_data_dir().path_join("Godot/app_userdata/Scary Boys")
+	for file in ["config.cfg", "progresso.json", "melhorias.json"]:
+		var target: String = "user://" + file
+		if not FileAccess.file_exists(target) and FileAccess.file_exists(old.path_join(file)):
+			DirAccess.copy_absolute(old.path_join(file), ProjectSettings.globalize_path(target))
+
+## Texto curto do progresso salvo (tela de título).
+func save_summary() -> String:
+	var parts: Array[String] = []
+	for id in CHARACTER_ORDER:
+		if is_playable(id) and Prog.has_progress(id):
+			parts.append("%s Nv %d" % [character(id)["nome"], Prog.nivel(id)])
+	var done := chapters.filter(func(c): return c.get("id", "") in completed).size()
+	var text := "Capítulos concluídos: %d/%d" % [done, chapters.size()]
+	if not parts.is_empty():
+		text += "  ·  " + "  ·  ".join(parts)
+	return text
+
+## Capítulo liberado: o primeiro sempre; os outros depois de vencer o anterior.
+func chapter_unlocked(index: int) -> bool:
+	return index == 0 or (index > 0 and index < chapters.size() and chapters[index - 1].get("id", "") in completed)

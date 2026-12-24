@@ -1,0 +1,542 @@
+[gd_scene format=3]
+[ext_resource type="PackedScene" path="res://assets/monstros/catador/catador.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/monstros/faminto/faminto.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/monstros/ladrao/ladrao.glb" id="m2"]
+[ext_resource type="PackedScene" path="res://assets/monstros/cozinheiro/cozinheiro.glb" id="m3"]
+[ext_resource type="PackedScene" path="res://assets/monstros/guardiao_despensa/guardiao_despensa.glb" id="m4"]
+[ext_resource type="PackedScene" path="res://assets/monstros/padeiro/padeiro.glb" id="m5"]
+[ext_resource type="PackedScene" path="res://assets/monstros/mimico/mimico.glb" id="m6"]
+[ext_resource type="PackedScene" path="res://assets/monstros/corredor/corredor.glb" id="m7"]
+[ext_resource type="PackedScene" path="res://assets/monstros/armadilhador/armadilhador.glb" id="m8"]
+[ext_resource type="PackedScene" path="res://assets/monstros/desafiador/desafiador.glb" id="m9"]
+[ext_resource type="PackedScene" path="res://assets/monstros/gladiador/gladiador.glb" id="m10"]
+[ext_resource type="PackedScene" path="res://assets/monstros/apoiador/apoiador.glb" id="m11"]
+[ext_resource type="PackedScene" path="res://assets/monstros/atirador/atirador.glb" id="m12"]
+[ext_resource type="PackedScene" path="res://assets/monstros/campeao/campeao.glb" id="m13"]
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.05,0.037,0.093,1)
+ambient_light_source = 3
+ambient_light_color = Color(0.86,0.82,1,1)
+ambient_light_energy = 0.66
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.21,0.162,0.29,1)
+[sub_resource type="CylinderMesh" id="pedra"]
+material = SubResource("stone")
+top_radius = 1.09
+bottom_radius = 1.015
+height = 0.18
+radial_segments = 10
+[sub_resource type="StandardMaterial3D" id="neon0"]
+shading_mode = 0
+albedo_color = Color(0.97,0.475,0.115,1)
+[sub_resource type="CylinderMesh" id="anel0"]
+material = SubResource("neon0")
+top_radius = 1.053
+bottom_radius = 1.038
+height = 0.04
+radial_segments = 10
+[sub_resource type="BoxMesh" id="linha0"]
+material = SubResource("neon0")
+size = Vector3(4.3,0.019,0.02)
+[sub_resource type="StandardMaterial3D" id="neon1"]
+shading_mode = 0
+albedo_color = Color(0.63,0.29,0.95,1)
+[sub_resource type="CylinderMesh" id="anel1"]
+material = SubResource("neon1")
+top_radius = 1.053
+bottom_radius = 1.038
+height = 0.04
+radial_segments = 10
+[sub_resource type="BoxMesh" id="linha1"]
+material = SubResource("neon1")
+size = Vector3(4.3,0.019,0.02)
+
+[sub_resource type="Animation" id="Desfile"]
+resource_name = "demonstracao"
+length = 7.0
+loop_mode = 1
+tracks/0/type = "animation"
+tracks/0/path = NodePath("Base0/catador/AnimationPlayer")
+tracks/0/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","investida","dano","morrer","parado","parado")}
+tracks/1/type = "animation"
+tracks/1/path = NodePath("Base1/faminto/AnimationPlayer")
+tracks/1/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","furia","dano","morrer","parado","parado")}
+tracks/2/type = "animation"
+tracks/2/path = NodePath("Base2/ladrao/AnimationPlayer")
+tracks/2/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","roubar","dano","morrer","parado","parado")}
+tracks/3/type = "animation"
+tracks/3/path = NodePath("Base3/cozinheiro/AnimationPlayer")
+tracks/3/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","chuva","dano","morrer","parado","parado")}
+tracks/4/type = "animation"
+tracks/4/path = NodePath("Base4/guardiao_despensa/AnimationPlayer")
+tracks/4/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","bloquear","dano","morrer","parado","parado")}
+tracks/5/type = "animation"
+tracks/5/path = NodePath("Base5/padeiro/AnimationPlayer")
+tracks/5/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","arremesso","dano","morrer","parado","parado")}
+tracks/6/type = "animation"
+tracks/6/path = NodePath("Base6/mimico/AnimationPlayer")
+tracks/6/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","mordida","dano","morrer","disfarce","parado")}
+tracks/7/type = "animation"
+tracks/7/path = NodePath("Base7/corredor/AnimationPlayer")
+tracks/7/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","investida","dano","morrer","parado","parado")}
+tracks/8/type = "animation"
+tracks/8/path = NodePath("Base8/armadilhador/AnimationPlayer")
+tracks/8/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","armadilha","dano","morrer","parado","parado")}
+tracks/9/type = "animation"
+tracks/9/path = NodePath("Base9/desafiador/AnimationPlayer")
+tracks/9/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","desafio","dano","morrer","parado","parado")}
+tracks/10/type = "animation"
+tracks/10/path = NodePath("Base10/gladiador/AnimationPlayer")
+tracks/10/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","golpe","dano","morrer","parado","parado")}
+tracks/11/type = "animation"
+tracks/11/path = NodePath("Base11/apoiador/AnimationPlayer")
+tracks/11/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","incentivo","dano","morrer","parado","parado")}
+tracks/12/type = "animation"
+tracks/12/path = NodePath("Base12/atirador/AnimationPlayer")
+tracks/12/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","flecha","dano","morrer","parado","parado")}
+tracks/13/type = "animation"
+tracks/13/path = NodePath("Base13/campeao/AnimationPlayer")
+tracks/13/keys = {"times": PackedFloat32Array(0,1.1,1.63,2.16,2.84,3.33,4.38,4.74,5.55,6.35), "clips": PackedStringArray("parado","andar","andar","preparar","atacar","supremo","dano","morrer","parado","parado")}
+[sub_resource type="AnimationLibrary" id="Lib"]
+_data = {&"demonstracao": SubResource("Desfile")}
+[node name="IlhaDaFome" type="Node3D"]
+[node name="Camera" type="Camera3D" parent="."]
+environment = SubResource("Env")
+projection = 1
+size = 11.7
+position = Vector3(0,7.725,23.776)
+rotation_degrees = Vector3(-18,0,0)
+[node name="Luz" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-43,34,0)
+light_color = Color(1,0.86,0.75,1)
+light_energy = 1.1
+[node name="Recorte" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-22,155,0)
+light_color = Color(0.59,0.37,1,1)
+light_energy = 2.1
+[node name="Ato0" type="Label3D" parent="."]
+position = Vector3(0,4.644977040000001,-1.5092536800000003)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 76
+outline_size = 4
+modulate = Color(1,0.72,0.28,1)
+text = "ILHA DA FOME    /    01     O PARAÍSO DEVASTADO"
+[node name="Traco0_-1" type="MeshInstance3D" parent="."]
+position = Vector3(-7.74,4.6411728,-1.5080176)
+mesh = SubResource("linha0")
+[node name="Traco0_1" type="MeshInstance3D" parent="."]
+position = Vector3(7.74,4.6411728,-1.5080176)
+mesh = SubResource("linha0")
+[node name="Base0" type="Node3D" parent="."]
+position = Vector3(-8.538,1.2934416000000002,-0.42026720000000006)
+[node name="Pedra" type="MeshInstance3D" parent="Base0"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base0"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel0")
+[node name="catador" parent="Base0" instance=ExtResource("m0")]
+rotation_degrees = Vector3(0,34,0)
+[node name="AnimationPlayer" parent="Base0/catador" index="1"]
+autoplay = "parado"
+[node name="Nome0" type="Label3D" parent="."]
+position = Vector3(-8.538,0.5516148000000001,-0.17923160000000002)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Catador de Alimentos"
+[node name="Id0" type="Label3D" parent="."]
+position = Vector3(-8.538,0.22635228,-0.07354676)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(1,0.72,0.28,1)
+text = "CATADOR"
+[node name="Base1" type="Node3D" parent="."]
+position = Vector3(-5.692,1.2934416000000002,-0.42026720000000006)
+[node name="Pedra" type="MeshInstance3D" parent="Base1"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base1"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel0")
+[node name="faminto" parent="Base1" instance=ExtResource("m1")]
+rotation_degrees = Vector3(0,18,0)
+[node name="AnimationPlayer" parent="Base1/faminto" index="1"]
+autoplay = "parado"
+[node name="Nome1" type="Label3D" parent="."]
+position = Vector3(-5.692,0.5516148000000001,-0.17923160000000002)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Faminto"
+[node name="Id1" type="Label3D" parent="."]
+position = Vector3(-5.692,0.22635228,-0.07354676)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(1,0.72,0.28,1)
+text = "FAMINTO"
+[node name="Base2" type="Node3D" parent="."]
+position = Vector3(-2.846,1.2934416000000002,-0.42026720000000006)
+[node name="Pedra" type="MeshInstance3D" parent="Base2"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base2"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel0")
+[node name="ladrao" parent="Base2" instance=ExtResource("m2")]
+rotation_degrees = Vector3(0,14,0)
+[node name="AnimationPlayer" parent="Base2/ladrao" index="1"]
+autoplay = "parado"
+[node name="Nome2" type="Label3D" parent="."]
+position = Vector3(-2.846,0.5516148000000001,-0.17923160000000002)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Ladrão de Banquete"
+[node name="Id2" type="Label3D" parent="."]
+position = Vector3(-2.846,0.22635228,-0.07354676)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(1,0.72,0.28,1)
+text = "LADRAO"
+[node name="Base3" type="Node3D" parent="."]
+position = Vector3(0.0,1.2934416000000002,-0.42026720000000006)
+[node name="Pedra" type="MeshInstance3D" parent="Base3"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base3"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel0")
+[node name="cozinheiro" parent="Base3" instance=ExtResource("m3")]
+rotation_degrees = Vector3(0,17,0)
+[node name="AnimationPlayer" parent="Base3/cozinheiro" index="1"]
+autoplay = "parado"
+[node name="Nome3" type="Label3D" parent="."]
+position = Vector3(0.0,0.5516148000000001,-0.17923160000000002)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 53
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Cozinheiro Corrompido"
+[node name="Id3" type="Label3D" parent="."]
+position = Vector3(0.0,0.22635228,-0.07354676)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(1,0.72,0.28,1)
+text = "COZINHEIRO"
+[node name="Base4" type="Node3D" parent="."]
+position = Vector3(2.846,1.2934416000000002,-0.42026720000000006)
+[node name="Pedra" type="MeshInstance3D" parent="Base4"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base4"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel0")
+[node name="guardiao_despensa" parent="Base4" instance=ExtResource("m4")]
+rotation_degrees = Vector3(0,-16,0)
+[node name="AnimationPlayer" parent="Base4/guardiao_despensa" index="1"]
+autoplay = "parado"
+[node name="Nome4" type="Label3D" parent="."]
+position = Vector3(2.846,0.5516148000000001,-0.17923160000000002)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Guardião da Despensa"
+[node name="Id4" type="Label3D" parent="."]
+position = Vector3(2.846,0.22635228,-0.07354676)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(1,0.72,0.28,1)
+text = "GUARDIAO_DESPENSA"
+[node name="Base5" type="Node3D" parent="."]
+position = Vector3(5.692,1.2934416000000002,-0.42026720000000006)
+[node name="Pedra" type="MeshInstance3D" parent="Base5"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base5"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel0")
+[node name="padeiro" parent="Base5" instance=ExtResource("m5")]
+rotation_degrees = Vector3(0,18,0)
+[node name="AnimationPlayer" parent="Base5/padeiro" index="1"]
+autoplay = "parado"
+[node name="Nome5" type="Label3D" parent="."]
+position = Vector3(5.692,0.5516148000000001,-0.17923160000000002)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Arremessador de Pães"
+[node name="Id5" type="Label3D" parent="."]
+position = Vector3(5.692,0.22635228,-0.07354676)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(1,0.72,0.28,1)
+text = "PADEIRO"
+[node name="Base6" type="Node3D" parent="."]
+position = Vector3(8.538,1.2934416000000002,-0.42026720000000006)
+[node name="Pedra" type="MeshInstance3D" parent="Base6"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base6"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel0")
+[node name="mimico" parent="Base6" instance=ExtResource("m6")]
+rotation_degrees = Vector3(0,-24,0)
+[node name="AnimationPlayer" parent="Base6/mimico" index="1"]
+autoplay = "parado"
+[node name="Nome6" type="Label3D" parent="."]
+position = Vector3(8.538,0.5516148000000001,-0.17923160000000002)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Mímico de Banquete"
+[node name="Id6" type="Label3D" parent="."]
+position = Vector3(8.538,0.22635228,-0.07354676)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(1,0.72,0.28,1)
+text = "MIMICO"
+[node name="Ato1" type="Label3D" parent="."]
+position = Vector3(0,-0.4622151599999998,0.15018371999999994)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 76
+outline_size = 4
+modulate = Color(0.802,0.604,1,1)
+text = "ILHA DA FOME    /    02     A FLORESTA DA COMPETIÇÃO"
+[node name="Traco7_-1" type="MeshInstance3D" parent="."]
+position = Vector3(-7.74,-0.4660193999999998,0.15141979999999994)
+mesh = SubResource("linha1")
+[node name="Traco7_1" type="MeshInstance3D" parent="."]
+position = Vector3(7.74,-0.4660193999999998,0.15141979999999994)
+mesh = SubResource("linha1")
+[node name="Base7" type="Node3D" parent="."]
+position = Vector3(-8.538,-3.8137505999999997,1.2391702)
+[node name="Pedra" type="MeshInstance3D" parent="Base7"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base7"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel1")
+[node name="corredor" parent="Base7" instance=ExtResource("m7")]
+rotation_degrees = Vector3(0,24,0)
+[node name="AnimationPlayer" parent="Base7/corredor" index="1"]
+autoplay = "parado"
+[node name="Nome7" type="Label3D" parent="."]
+position = Vector3(-8.538,-4.5555774,1.4802058)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Corredor Selvagem"
+[node name="Id7" type="Label3D" parent="."]
+position = Vector3(-8.538,-4.88083992,1.58589064)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(0.802,0.604,1,1)
+text = "CORREDOR"
+[node name="Base8" type="Node3D" parent="."]
+position = Vector3(-5.692,-3.8137505999999997,1.2391702)
+[node name="Pedra" type="MeshInstance3D" parent="Base8"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base8"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel1")
+[node name="armadilhador" parent="Base8" instance=ExtResource("m8")]
+rotation_degrees = Vector3(0,13,0)
+[node name="AnimationPlayer" parent="Base8/armadilhador" index="1"]
+autoplay = "parado"
+[node name="Nome8" type="Label3D" parent="."]
+position = Vector3(-5.692,-4.5555774,1.4802058)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Armadilhador"
+[node name="Id8" type="Label3D" parent="."]
+position = Vector3(-5.692,-4.88083992,1.58589064)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(0.802,0.604,1,1)
+text = "ARMADILHADOR"
+[node name="Base9" type="Node3D" parent="."]
+position = Vector3(-2.846,-3.8137505999999997,1.2391702)
+[node name="Pedra" type="MeshInstance3D" parent="Base9"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base9"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel1")
+[node name="desafiador" parent="Base9" instance=ExtResource("m9")]
+rotation_degrees = Vector3(0,20,0)
+[node name="AnimationPlayer" parent="Base9/desafiador" index="1"]
+autoplay = "parado"
+[node name="Nome9" type="Label3D" parent="."]
+position = Vector3(-2.846,-4.5555774,1.4802058)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Desafiador"
+[node name="Id9" type="Label3D" parent="."]
+position = Vector3(-2.846,-4.88083992,1.58589064)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(0.802,0.604,1,1)
+text = "DESAFIADOR"
+[node name="Base10" type="Node3D" parent="."]
+position = Vector3(0.0,-3.8137505999999997,1.2391702)
+[node name="Pedra" type="MeshInstance3D" parent="Base10"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base10"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel1")
+[node name="gladiador" parent="Base10" instance=ExtResource("m10")]
+rotation_degrees = Vector3(0,-14,0)
+[node name="AnimationPlayer" parent="Base10/gladiador" index="1"]
+autoplay = "parado"
+[node name="Nome10" type="Label3D" parent="."]
+position = Vector3(0.0,-4.5555774,1.4802058)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Gladiador Faminto"
+[node name="Id10" type="Label3D" parent="."]
+position = Vector3(0.0,-4.88083992,1.58589064)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(0.802,0.604,1,1)
+text = "GLADIADOR"
+[node name="Base11" type="Node3D" parent="."]
+position = Vector3(2.846,-3.8137505999999997,1.2391702)
+[node name="Pedra" type="MeshInstance3D" parent="Base11"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base11"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel1")
+[node name="apoiador" parent="Base11" instance=ExtResource("m11")]
+rotation_degrees = Vector3(0,19,0)
+[node name="AnimationPlayer" parent="Base11/apoiador" index="1"]
+autoplay = "parado"
+[node name="Nome11" type="Label3D" parent="."]
+position = Vector3(2.846,-4.5555774,1.4802058)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 51
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Apoiador da Competição"
+[node name="Id11" type="Label3D" parent="."]
+position = Vector3(2.846,-4.88083992,1.58589064)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(0.802,0.604,1,1)
+text = "APOIADOR"
+[node name="Base12" type="Node3D" parent="."]
+position = Vector3(5.692,-3.8137505999999997,1.2391702)
+[node name="Pedra" type="MeshInstance3D" parent="Base12"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base12"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel1")
+[node name="atirador" parent="Base12" instance=ExtResource("m12")]
+rotation_degrees = Vector3(0,-23,0)
+[node name="AnimationPlayer" parent="Base12/atirador" index="1"]
+autoplay = "parado"
+[node name="Nome12" type="Label3D" parent="."]
+position = Vector3(5.692,-4.5555774,1.4802058)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Atirador de Precisão"
+[node name="Id12" type="Label3D" parent="."]
+position = Vector3(5.692,-4.88083992,1.58589064)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(0.802,0.604,1,1)
+text = "ATIRADOR"
+[node name="Base13" type="Node3D" parent="."]
+position = Vector3(8.538,-3.8137505999999997,1.2391702)
+[node name="Pedra" type="MeshInstance3D" parent="Base13"]
+position = Vector3(0,-0.09,0)
+mesh = SubResource("pedra")
+[node name="Aro" type="MeshInstance3D" parent="Base13"]
+position = Vector3(0,-0.126,0)
+mesh = SubResource("anel1")
+[node name="campeao" parent="Base13" instance=ExtResource("m13")]
+rotation_degrees = Vector3(0,11,0)
+[node name="AnimationPlayer" parent="Base13/campeao" index="1"]
+autoplay = "parado"
+[node name="Nome13" type="Label3D" parent="."]
+position = Vector3(8.538,-4.5555774,1.4802058)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 54
+outline_size = 4
+modulate = Color(1,0.93,0.83,1)
+text = "Campeão da Arena"
+[node name="Id13" type="Label3D" parent="."]
+position = Vector3(8.538,-4.88083992,1.58589064)
+rotation_degrees = Vector3(-18,0,0)
+pixel_size = 0.004
+font_size = 37
+outline_size = 4
+modulate = Color(0.802,0.604,1,1)
+text = "CAMPEAO"
+
+[node name="Demonstracao" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("Lib")}
+autoplay = "demonstracao"

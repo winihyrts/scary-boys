@@ -1,0 +1,2330 @@
+extends CharacterBody3D
+## Monstro. Só o anfitrião roda a inteligência e aplica dano; os outros veem pelo Synchronizer.
+
+const TYPES := {
+	"zumbi": {"nome": "Zumbi", "hp": 14.0, "speed": 3.0, "damage": 3.0, "range": 1.5, "windup": 0.45,
+		"cooldown": 1.3, "radius": 0.45, "scale": 1.0, "color": Color(0.35, 0.6, 0.3), "detail": Color(0.3, 0.25, 0.45)},
+	"arqueiro": {"nome": "Arqueiro Ossudo", "hp": 9.0, "speed": 2.6, "damage": 2.0, "range": 11.0, "windup": 0.6,
+		"cooldown": 2.2, "radius": 0.35, "scale": 0.95, "color": Color(0.85, 0.83, 0.75), "detail": Color(0.45, 0.3, 0.2),
+		"keep_distance": 5.0},
+	"chefe": {"nome": "Guardião", "hp": 140.0, "speed": 2.3, "damage": 7.0, "range": 3.0, "windup": 1.0,
+		"cooldown": 2.6, "radius": 1.0, "scale": 2.2, "color": Color(0.45, 0.25, 0.6), "detail": Color(0.95, 0.75, 0.2),
+		"slam_radius": 3.6, "chefe": true, "furia_texto": "O Guardião ficou FURIOSO!", "onda": true,
+		"invoca": [[0.66, ["zumbi", "zumbi"]], [0.33, ["zumbi", "zumbi", "arqueiro"]]]},
+	# ----- Capítulo 2 -----
+	"aranha": {"nome": "Aranha", "hp": 7.0, "speed": 4.6, "damage": 2.0, "range": 1.2, "windup": 0.3,
+		"cooldown": 1.0, "radius": 0.4, "scale": 0.8, "color": Color(0.2, 0.18, 0.22), "detail": Color(0.75, 0.15, 0.2)},
+	"bruto": {"nome": "Bruto", "hp": 45.0, "speed": 2.0, "damage": 6.0, "range": 2.0, "windup": 0.9,
+		"cooldown": 2.4, "radius": 0.7, "scale": 1.5, "color": Color(0.45, 0.5, 0.35), "detail": Color(0.35, 0.25, 0.2),
+		"slam_radius": 2.4, "pesado": true},
+	"ninho": {"nome": "Ninho", "hp": 35.0, "speed": 0.0, "damage": 0.0, "range": 0.0, "windup": 1.0,
+		"cooldown": 5.0, "radius": 0.8, "scale": 1.0, "color": Color(0.3, 0.22, 0.25), "detail": Color(0.95, 0.55, 0.9),
+		"estatico": true, "cria": ["aranha"], "max_crias": 3, "alcance_cria": 16.0},
+	"matriarca": {"nome": "A Matriarca", "hp": 260.0, "speed": 3.0, "damage": 7.0, "range": 2.6, "windup": 0.7,
+		"cooldown": 2.2, "radius": 1.4, "scale": 2.6, "color": Color(0.22, 0.15, 0.25), "detail": Color(0.9, 0.2, 0.35),
+		"slam_radius": 2.8, "chefe": true, "furia_texto": "A Matriarca ficou FURIOSA!",
+		"invoca": [[0.7, ["aranha", "aranha", "aranha", "aranha"]], [0.4, ["aranha", "aranha", "aranha", "aranha", "bruto"]]]},
+	# ----- Capítulo 3 -----
+	"coroado": {"nome": "O Coroado das Cinzas", "hp": 380.0, "speed": 2.4, "damage": 8.0, "range": 3.0, "windup": 0.9,
+		"cooldown": 2.0, "radius": 1.1, "scale": 2.4, "color": Color(0.3, 0.28, 0.32), "detail": Color(1.0, 0.45, 0.1),
+		"slam_radius": 3.4, "chefe": true, "furia_texto": "O Coroado das Cinzas ficou FURIOSO!",
+		"invoca": [[0.66, ["arqueiro", "arqueiro", "zumbi", "zumbi"]], [0.33, ["bruto", "arqueiro", "arqueiro"]]]},
+	# ----- Capítulo 4 -----
+	"fantasma": {"nome": "Fantasma Gelado", "hp": 13.0, "speed": 3.6, "damage": 3.0, "range": 1.5, "windup": 0.4,
+		"cooldown": 1.2, "radius": 0.4, "scale": 1.0, "color": Color(0.72, 0.88, 1.0), "detail": Color(0.35, 0.55, 0.85),
+		"translucido": true, "gela": 1.2},
+	"golem": {"nome": "Golem de Gelo", "hp": 75.0, "speed": 1.7, "damage": 8.0, "range": 2.2, "windup": 1.0,
+		"cooldown": 2.8, "radius": 0.85, "scale": 1.7, "color": Color(0.7, 0.82, 0.95), "detail": Color(0.3, 0.5, 0.8),
+		"slam_radius": 2.6, "pesado": true},
+	"gigante": {"nome": "O Gigante do Gelo", "hp": 540.0, "speed": 2.1, "damage": 9.0, "range": 3.2, "windup": 1.0,
+		"cooldown": 2.2, "radius": 1.3, "scale": 2.8, "color": Color(0.62, 0.78, 0.95), "detail": Color(0.2, 0.45, 0.85),
+		"slam_radius": 3.6, "chefe": true, "furia_texto": "O Gigante do Gelo ficou FURIOSO!",
+		"invoca": [[0.66, ["fantasma", "fantasma", "fantasma"]], [0.33, ["golem", "fantasma", "fantasma", "fantasma"]]]},
+	# ----- Capítulo 5 -----
+	"cultista": {"nome": "Cultista Sombrio", "hp": 16.0, "speed": 2.6, "damage": 3.0, "range": 10.0, "windup": 0.7,
+		"cooldown": 2.4, "radius": 0.38, "scale": 1.0, "color": Color(0.3, 0.18, 0.4), "detail": Color(0.75, 0.35, 1.0),
+		"keep_distance": 6.0, "tiro": "sombra", "curandeiro": true},
+	"eco": {"nome": "Eco da Sombra", "hp": 40.0, "speed": 3.0, "damage": 4.0, "range": 10.0, "windup": 0.6,
+		"cooldown": 1.9, "radius": 0.6, "scale": 1.4, "color": Color(0.12, 0.08, 0.18), "detail": Color(0.7, 0.3, 1.0),
+		"keep_distance": 5.0, "tiro": "sombra", "leque": 3, "translucido": true},
+	"sombra": {"nome": "A Sombra Ancestral", "hp": 780.0, "speed": 2.6, "damage": 9.0, "range": 3.0, "windup": 0.9,
+		"cooldown": 2.0, "radius": 1.2, "scale": 2.6, "color": Color(0.1, 0.06, 0.15), "detail": Color(0.75, 0.3, 1.0),
+		"slam_radius": 3.2, "chefe": true, "furia_texto": "A Sombra Ancestral despertou de verdade!",
+		"invoca": [[0.75, ["eco", "cultista", "cultista"]], [0.5, ["eco", "eco"]], [0.25, ["eco", "eco", "cultista", "golem"]]]},
+	# ----- Monstros novos (v7): espalhados por todos os capítulos e no Capítulo 6 -----
+	"rastejante": {"nome": "Rastejante", "hp": 12.0, "speed": 4.2, "damage": 3.0, "range": 1.3, "windup": 0.3,
+		"cooldown": 1.0, "radius": 0.4, "scale": 0.9, "color": Color(0.42, 0.38, 0.33), "detail": Color(0.22, 0.17, 0.15),
+		"enterrado": true},
+	"carnical": {"nome": "Carniçal", "hp": 24.0, "speed": 3.9, "damage": 3.5, "range": 1.4, "windup": 0.35,
+		"cooldown": 0.9, "radius": 0.45, "scale": 1.05, "color": Color(0.55, 0.5, 0.45), "detail": Color(0.5, 0.08, 0.08),
+		"frenesi": true},
+	"morcego": {"nome": "Morcego", "hp": 4.0, "speed": 6.2, "damage": 1.5, "range": 1.1, "windup": 0.2,
+		"cooldown": 1.3, "radius": 0.3, "scale": 0.7, "color": Color(0.18, 0.12, 0.16), "detail": Color(0.9, 0.2, 0.2),
+		"voador": true, "zigue": true},
+	"inchado": {"nome": "Inchado", "hp": 22.0, "speed": 1.9, "damage": 9.0, "range": 1.6, "windup": 0.9,
+		"cooldown": 1.0, "radius": 0.6, "scale": 1.3, "color": Color(0.55, 0.62, 0.35), "detail": Color(0.75, 0.85, 0.2),
+		"explode": 2.8},
+	"lamentadora": {"nome": "Lamentadora", "hp": 26.0, "speed": 2.4, "damage": 3.0, "range": 1.5, "windup": 0.5,
+		"cooldown": 1.4, "radius": 0.4, "scale": 1.1, "color": Color(0.85, 0.85, 0.92), "detail": Color(0.15, 0.15, 0.25),
+		"translucido": true, "grito": 6.0},
+	"olho": {"nome": "Olho Vigia", "hp": 18.0, "speed": 0.0, "damage": 6.0, "range": 14.0, "windup": 1.0,
+		"cooldown": 3.0, "radius": 0.5, "scale": 1.0, "color": Color(0.9, 0.85, 0.8), "detail": Color(0.8, 0.1, 0.15),
+		"fixo": true, "voador": true},
+	"armadura": {"nome": "Armadura Assombrada", "hp": 60.0, "speed": 1.8, "damage": 7.0, "range": 2.0, "windup": 0.8,
+		"cooldown": 2.2, "radius": 0.6, "scale": 1.35, "color": Color(0.4, 0.42, 0.48), "detail": Color(0.3, 0.9, 0.7),
+		"pesado": true, "escudo_frontal": 0.3, "slam_radius": 2.2},
+	"cova": {"nome": "Cova Aberta", "hp": 40.0, "speed": 0.0, "damage": 0.0, "range": 0.0, "windup": 1.0,
+		"cooldown": 4.5, "radius": 0.8, "scale": 1.0, "color": Color(0.25, 0.18, 0.12), "detail": Color(0.8, 0.25, 0.15),
+		"estatico": true, "cria": ["rastejante", "rastejante", "zumbi"], "max_crias": 3, "alcance_cria": 15.0},
+	# ----- Capítulo 6 -----
+	"coveiro": {"nome": "O Coveiro", "hp": 900.0, "speed": 2.4, "damage": 9.0, "range": 3.0, "windup": 0.9,
+		"cooldown": 2.0, "radius": 1.2, "scale": 2.5, "color": Color(0.32, 0.29, 0.25), "detail": Color(0.24, 0.17, 0.12),
+		"slam_radius": 3.2, "chefe": true, "furia_texto": "O Coveiro apagou as luzes...",
+		"invoca": [[0.75, ["rastejante", "rastejante", "rastejante", "rastejante"]], [0.5, ["carnical", "carnical", "inchado"]],
+			[0.25, ["rastejante", "rastejante", "armadura", "lamentadora"]]]},
+	# ----- Ilha da Fome · Ato 1: O Paraíso Devastado (Capítulo 7) — modelos do ChatGPT -----
+	"catador": {"nome": "Catador de Alimentos", "hp": 14.0, "speed": 3.8, "damage": 2.0, "range": 1.3, "windup": 0.35,
+		"cooldown": 1.2, "radius": 0.4, "scale": 0.85, "color": Color(0.75, 0.45, 0.2), "detail": Color(0.3, 0.2, 0.15),
+		"catador": true},
+	"faminto": {"nome": "Faminto", "hp": 16.0, "speed": 3.2, "damage": 3.0, "range": 1.4, "windup": 0.42,
+		"cooldown": 1.2, "radius": 0.45, "scale": 1.0, "color": Color(0.5, 0.7, 0.3), "detail": Color(0.6, 0.2, 0.3),
+		"fome": true, "matilha": true},
+	"ladrao": {"nome": "Ladrão de Banquete", "hp": 15.0, "speed": 4.0, "damage": 2.0, "range": 1.4, "windup": 0.4,
+		"cooldown": 1.1, "radius": 0.42, "scale": 1.0, "color": Color(0.45, 0.3, 0.25), "detail": Color(0.2, 0.8, 0.7),
+		"ladrao": true},
+	"cozinheiro": {"nome": "Cozinheiro Corrompido", "hp": 32.0, "speed": 2.0, "damage": 3.0, "range": 11.0, "windup": 0.68,
+		"cooldown": 2.4, "radius": 0.6, "scale": 1.2, "color": Color(0.9, 0.85, 0.8), "detail": Color(0.8, 0.15, 0.15),
+		"keep_distance": 6.0, "pesado": true, "tiro": "prato"},
+	"guardiao_despensa": {"nome": "Guardião da Despensa", "hp": 60.0, "speed": 1.9, "damage": 6.0, "range": 2.0, "windup": 0.68,
+		"cooldown": 2.2, "radius": 0.7, "scale": 1.3, "color": Color(0.55, 0.35, 0.25), "detail": Color(0.95, 0.65, 0.2),
+		"pesado": true, "escudo_frontal": 0.25, "guarda": 35.0, "slam_radius": 2.0},
+	"padeiro": {"nome": "Arremessador de Pães", "hp": 12.0, "speed": 2.6, "damage": 4.0, "range": 10.0, "windup": 0.42,
+		"cooldown": 2.3, "radius": 0.4, "scale": 1.0, "color": Color(0.9, 0.75, 0.5), "detail": Color(0.4, 0.25, 0.2),
+		"keep_distance": 5.5, "golpe_nome": "arremesso"},
+	"mimico": {"nome": "Mímico de Banquete", "hp": 34.0, "speed": 4.4, "damage": 7.0, "range": 1.6, "windup": 0.42,
+		"cooldown": 1.4, "radius": 0.65, "scale": 0.9, "color": Color(0.6, 0.35, 0.15), "detail": Color(0.95, 0.75, 0.3),
+		"disfarce": true, "golpe_nome": "mordida"},
+	# O chefe do Ato 1 usa o modelo do Guardião da Despensa, bem maior.
+	"dono_despensa": {"nome": "O Dono da Despensa", "hp": 850.0, "speed": 2.2, "damage": 9.0, "range": 3.0, "windup": 0.8,
+		"cooldown": 2.0, "radius": 1.2, "scale": 2.3, "color": Color(0.55, 0.35, 0.25), "detail": Color(0.95, 0.65, 0.2),
+		"slam_radius": 3.2, "chefe": true, "escudo_frontal": 0.25, "guarda": 120.0, "modelo": "guardiao_despensa", "escala_modelo": 1.75,
+		"furia_texto": "O Dono da Despensa ficou FURIOSO! A guarda volta mais rápido.",
+		"invoca": [[0.7, ["faminto", "faminto", "faminto"]], [0.4, ["catador", "ladrao", "cozinheiro"]], [0.2, ["faminto", "faminto", "padeiro", "padeiro"]]]},
+	# ----- Ilha da Fome · Ato 2: A Floresta da Competição (Capítulo 8) -----
+	"corredor": {"nome": "Corredor Selvagem", "hp": 16.0, "speed": 4.6, "damage": 3.0, "range": 1.4, "windup": 0.3,
+		"cooldown": 1.0, "radius": 0.42, "scale": 0.95, "color": Color(0.3, 0.2, 0.25), "detail": Color(0.9, 0.2, 0.2)},
+	"armadilhador": {"nome": "Armadilhador", "hp": 14.0, "speed": 2.8, "damage": 2.0, "range": 9.0, "windup": 0.42,
+		"cooldown": 2.0, "radius": 0.42, "scale": 1.0, "color": Color(0.85, 0.82, 0.75), "detail": Color(0.6, 0.2, 0.2),
+		"keep_distance": 5.0, "tiro": "flecha"},
+	"desafiador": {"nome": "Desafiador", "hp": 32.0, "speed": 3.2, "damage": 4.0, "range": 1.6, "windup": 0.42,
+		"cooldown": 1.2, "radius": 0.45, "scale": 1.1, "color": Color(0.85, 0.82, 0.75), "detail": Color(0.95, 0.75, 0.2)},
+	"gladiador": {"nome": "Gladiador Faminto", "hp": 70.0, "speed": 2.1, "damage": 8.0, "range": 2.4, "windup": 0.68,
+		"cooldown": 2.3, "radius": 0.7, "scale": 1.35, "color": Color(0.6, 0.6, 0.65), "detail": Color(0.8, 0.25, 0.2),
+		"pesado": true, "arco": 2.9, "fome": true, "golpe_nome": "golpe"},
+	"apoiador": {"nome": "Apoiador da Competição", "hp": 18.0, "speed": 2.7, "damage": 2.0, "range": 10.0, "windup": 0.5,
+		"cooldown": 2.2, "radius": 0.4, "scale": 1.0, "color": Color(0.4, 0.25, 0.5), "detail": Color(0.75, 0.35, 1.0),
+		"keep_distance": 6.5, "tiro": "sombra"},
+	"atirador": {"nome": "Atirador de Precisão", "hp": 12.0, "speed": 2.6, "damage": 3.0, "range": 14.0, "windup": 0.8,
+		"cooldown": 2.6, "radius": 0.4, "scale": 1.05, "color": Color(0.3, 0.5, 0.3), "detail": Color(0.7, 1.0, 0.3),
+		"keep_distance": 7.0},
+	"campeao": {"nome": "O Campeão da Arena", "hp": 900.0, "speed": 2.8, "damage": 9.0, "range": 2.8, "windup": 0.68,
+		"cooldown": 1.8, "radius": 1.1, "scale": 2.2, "color": Color(0.75, 0.2, 0.2), "detail": Color(1.0, 0.8, 0.2),
+		"chefe": true, "arco": 3.6, "escala_modelo": 1.45,
+		"furia_texto": "O Campeão da Arena ficou FURIOSO! O Combate Supremo vem em dobro.",
+		"invoca": [[0.7, ["corredor", "corredor", "apoiador"]], [0.4, ["desafiador", "atirador", "corredor"]], [0.2, ["gladiador", "apoiador", "corredor"]]]},
+}
+
+# ----- Ataques especiais -----
+const BOTE_SPEED := 10.0 # zumbi pula no jogador
+const BOTE_TIME := 0.3
+const BOTE_RANGE := Vector2(2.4, 4.5) # distância mínima/máxima pra tentar o bote
+const ARCHER_TRIPLE_EVERY := 3 # a cada 3 flechas, uma é tripla
+const BOSS_CHARGE_SPEED := 13.0
+const BOSS_CHARGE_TIME := 0.85
+const BOSS_CHARGE_DAMAGE := 6.0
+const BOSS_CHARGE_STUN := 1.0 # fica tonto depois da investida (hora de bater!)
+const BOSS_VOLLEY_DAMAGE := 3.0
+const BOSS_VOLLEY_COUNT := 10
+const BOSS_SHOCK_RADIUS := 6.5 # onda de choque da fúria, depois do pisão
+const BOSS_SHOCK_DELAY := 0.6
+const BOSS_FURY_AT := 0.5 # fúria com metade da vida
+# Aranha
+const ARANHA_BOTE_SPEED := 11.0
+const ARANHA_BOTE_TIME := 0.28
+# Matriarca
+const SALTO_TIME := 0.55
+const SALTO_RADIUS := 3.0
+const SALTO_DAMAGE := 7.0
+const TEIA_DAMAGE := 2.0
+# Coroado
+const FOGO_RADIUS := 2.2
+const FOGO_DELAY := 1.1
+const FOGO_DAMAGE := 6.0
+const ESPIRAL_COUNT := 12
+# Gigante do Gelo
+const ESTACA_LENGTH := 13.0
+const ESTACA_WIDTH := 1.6
+const ESTACA_DAMAGE := 7.0
+const NEVASCA_RADIUS := 9.0
+const NEVASCA_DAMAGE := 4.0
+const GELO_DAMAGE := 6.0
+# Sombra Ancestral
+const RAIO_LENGTH := 14.0
+const RAIO_TIME := 4.0
+const RAIO_DAMAGE := 4.0
+const RAIO_WIDTH := 0.22 # meia-largura do raio em radianos (~13°)
+const PUXAO_FORCE := 11.0
+const CURA_RANGE := 9.0
+# Monstros novos
+const SURGE_TIME := 0.8 # sair da terra
+const DESENTERRA_RANGE := 4.5 # o Rastejante pula da terra quando alguém chega perto
+const FRENESI_AT := 0.5
+const GRITO_DAMAGE := 3.0
+const GRITO_SLOW := 2.5
+const OLHO_WIDTH := 0.9
+const PUS_TIME := 4.0
+const PUS_RAIO := 2.0
+const BLOQUEIO_TEXTO := "BLOQUEOU"
+# Coveiro
+const COVA_RAIO := 1.6
+const COVA_DELAY := 1.2
+const COVA_DAMAGE := 7.0
+const LANTERNA_RAIO := 2.4
+const ESCURIDAO_TIME := 8.0
+const ESCURIDAO_EVERY := 24.0
+# Ilha da Fome
+const COMIDA_ALCANCE := 9.0 # Catador e Faminto enxergam comida no chão até aqui
+const PEGAR_COMIDA := 1.4
+const FOME_TEMPO := 8.0 # força do Faminto depois de comer
+const ROUBO_FUGA := 4.0 # o Ladrão foge por esse tempo depois de roubar
+const PRATO_RAIO := 1.5
+const PRATO_DANO := 5.0
+const PAO_RAIO := 1.8
+const GUARDA_QUEBRADA := 6.0
+const ARMADILHA_MAX := 3
+const ARMADILHA_TEMPO := 30.0
+const ARMADILHA_RAIO := 0.9
+const DUELO_TEMPO := 10.0
+const INCENTIVO_RAIO := 7.0
+const INCENTIVO_TEMPO := 6.0
+const SUPREMO_RAIO := 3.8
+const CANSADO_TEMPO := 1.6 # pausa depois do Combate Supremo: hora de bater
+## aura: 1 = incentivado (violeta), 2 = comeu (laranja), 3 = duelo (dourado)
+const AURA_CORES := [Color(0, 0, 0), Color(0.75, 0.35, 1.0), Color(1.0, 0.55, 0.15), Color(1.0, 0.85, 0.25)]
+
+const ModelSlot := preload("res://scripts/model_slot.gd")
+
+const AGGRO_RANGE := 13.0
+const LEASH_RANGE := 24.0
+
+enum State { IDLE, CHASE, WINDUP }
+
+var world: Node3D
+var kind := "zumbi"
+var stats: Dictionary
+var radius := 0.45
+
+# ----- Sincronizado (anfitrião escreve) -----
+var hp := 10.0
+var max_hp := 10.0
+var state := State.IDLE
+var aggro := false
+var attack_name := "" # ataque sendo preparado/feito (pras animações e efeitos)
+var charging := false # investida/bote em andamento
+var enraged := false # fúria do chefe
+var lifted := false # erguido no ar (Arrasta Pra Cima do Mister)
+var buried := false # Rastejante enterrado esperando
+var disguised := false # Mímico fingindo ser baú
+var aura := 0 # brilho de estado (AURA_CORES)
+
+# ----- Só no anfitrião -----
+var _target: Node3D
+var _attack_cd := 0.0
+var _windup := 0.0
+var _knock := Vector3.ZERO
+var _bleed_hits := 0
+var _bleed_timer := 0.0
+var _summons_done := 0
+var _dead := false
+var _dash_dir := Vector3.ZERO
+var _dash_speed := 0.0
+var _dash_time := 0.0
+var _dash_damage := 0.0
+var _dash_hit := {}
+var _stun := 0.0
+var _shots := 0
+var _shock_time := 0.0
+var _volley_wave := 0.0
+var _leap_from := Vector3.ZERO
+var _leap_to := Vector3.ZERO
+var _leap_time := 0.0
+var _leaps_left := 0
+var _fires: Array = [] # [posição, tempo até explodir]
+var _spiral_waves := 0
+var _spiral_timer := 0.0
+var _spiral_offset := 0.0
+var _children: Array = [] # crias do ninho
+var _spike_dirs: Array = [] # estacas do Gigante (direções)
+var _beam_time := 0.0 # raio giratório da Sombra
+var _beam_angle := 0.0
+var _beam_speed := 0.0
+var _beam_count := 1
+var _beam_hit := {} # peer → tempo até poder levar de novo
+var _heal_target: Node3D
+var _chained := false
+var _slow := 0.0 # lento (Shake Amargo, Open Bar)
+var _poison_hits := 0
+var _poison_timer := 0.0
+var _lift_time := 0.0
+var _rise := 0.0 # saindo da terra (não age)
+var _graves: Array = [] # covas do Coveiro: [posição, tempo]
+var _dark_timer := 0.0
+var _phase := randf() * TAU
+var _exploded := false
+var _rise_vis := 0.0 # (visual, em todos)
+var _was_buried := false
+var _mound: Node3D
+var _growled := false
+var _corpsed := false
+var _flash := 0.0
+const FLASH_TIME := 0.12 # piscar branco ao apanhar
+const SQUASH_TIME := 0.18 # "esmagar e esticar" ao apanhar
+const HITSTOP := 0.07 # micro-pausa da animação no impacto
+var _squash := 0.0
+var _base_scale := Vector3.ONE
+var _overlay: StandardMaterial3D # brilho por cima do modelo do Codex (golpe, fúria, aura)
+# Ilha da Fome (só no anfitrião)
+var _marks: Array = [] # [posição, tempo, raio, dano, efeito, cor, lento]
+var _food: Node3D # comida que o Catador/Faminto está indo pegar
+var _sack := "" # comida roubada (cai de volta quando morre)
+var _flee := 0.0
+var _fed := 0.0
+var _guard := 0.0
+var _guard_broken := 0.0
+var _buffed := 0.0
+# Expansão de habilidades (marcas dos jogadores)
+var _vuln_t := 0.0 # vulnerável: leva +30% de dano
+var _weak_t := 0.0 # fraco: bate 35% mais fraco
+var _legend_t := 0.0 # Legenda de Fraqueza: o próximo efeito dura o dobro
+var _rec_t := 0.0 # Revisão Final: guarda o dano pra repetir no fim
+var _rec := 0.0
+var _link: Node = null # Vínculo Umbral: divide o dano com outro monstro
+var _link_t := 0.0
+var _sharing := false
+var _combo := 0
+var _traps: Array = [] # [posição, tempo]
+var _duel_target: Node3D
+var _duel_time := 0.0
+var _duel_hp := 0.0
+var _duel_mark := 0.0
+var _bait_done := false
+var _supremos := 0
+
+# ----- Visual -----
+var visual: Node3D
+var _placeholder: Node3D
+var _slot: Node3D
+var _last_state := State.IDLE
+var _last_pos := Vector3.ZERO
+var _mat: StandardMaterial3D
+var _bar: Label3D
+var _last_hp := -1.0
+var _was_charging := false
+var _fury_light: OmniLight3D
+
+func setup(w: Node3D, data: Dictionary) -> void:
+	world = w
+	kind = data["tipo"]
+	stats = TYPES[kind]
+	radius = stats["radius"]
+	position = data["p"]
+	max_hp = stats["hp"] * float(data.get("hp_scale", 1.0))
+	hp = max_hp
+	buried = stats.get("enterrado", false) and not data.get("surge", false)
+	disguised = stats.get("disfarce", false) and not data.get("surge", false)
+	_guard = stats.get("guarda", 0.0)
+	if data.get("surge", false):
+		_rise = SURGE_TIME
+		_rise_vis = SURGE_TIME
+		aggro = true
+	add_to_group("enemies")
+	collision_layer = 4
+	collision_mask = 1 | 4
+	_build_body()
+	_build_sync()
+
+func _build_body() -> void:
+	var s: float = stats["scale"]
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = radius
+	capsule.height = max(1.6 * s, radius * 2.0)
+	shape.shape = capsule
+	shape.position = Vector3(0, capsule.height / 2.0, 0)
+	add_child(shape)
+
+	visual = Node3D.new()
+	visual.scale = Vector3.ONE * s
+	_base_scale = visual.scale
+	add_child(visual)
+	_placeholder = Node3D.new()
+	_placeholder.name = "Provisorio"
+	visual.add_child(_placeholder)
+	_mat = StandardMaterial3D.new()
+	_mat.albedo_color = stats["color"]
+	var detail := StandardMaterial3D.new()
+	detail.albedo_color = stats["detail"]
+	if stats.get("translucido", false):
+		for m in [_mat, detail]:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color.a = 0.55
+
+	if kind in ["aranha", "matriarca"]:
+		_build_spider(detail)
+	elif kind in ["ninho", "cova"]:
+		_build_nest(detail)
+	elif kind == "morcego":
+		_build_bat(detail)
+	elif kind == "olho":
+		_build_eye(detail)
+	elif kind == "inchado":
+		_build_bloated(detail)
+	else:
+		_build_humanoid(detail)
+		_build_extras(detail)
+	if stats.get("enterrado", false):
+		# monte de terra que denuncia o Rastejante enterrado
+		_mound = Node3D.new()
+		var dirt := StandardMaterial3D.new()
+		dirt.albedo_color = Color(0.22, 0.16, 0.1)
+		_box(_mound, Vector3(1.1, 0.25, 0.8), dirt, Vector3(0, 0.1, 0)).rotation.y = 0.4
+		_box(_mound, Vector3(0.6, 0.18, 0.5), dirt, Vector3(0.2, 0.25, 0.1)).rotation.y = -0.3
+		var finger := StandardMaterial3D.new()
+		finger.albedo_color = stats["color"]
+		for k in 3:
+			_box(_mound, Vector3(0.05, 0.22, 0.05), finger, Vector3(-0.25 + k * 0.08, 0.32, -0.15)).rotation.z = 0.3 - k * 0.2
+		add_child(_mound)
+
+	# Arte do Codex: res://assets/monstros/<tipo>/<tipo>.glb (escala do modelo = tamanho real em metros)
+	_slot = ModelSlot.new()
+	_slot.name = "Modelo"
+	add_child(_slot)
+	# chefe com modelo emprestado: se um dia existir assets/monstros/<tipo>/<tipo>.glb próprio, ele ganha
+	var model_id: String = stats.get("modelo", kind)
+	var own := model_id != kind and ResourceLoader.exists("res://assets/monstros/%s/%s.glb" % [kind, kind])
+	if _slot.load_for("monstros", kind if own else model_id):
+		_placeholder.visible = false
+		if not own:
+			_slot.model.scale *= float(stats.get("escala_modelo", 1.0))
+		_overlay = StandardMaterial3D.new()
+		_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_overlay.albedo_color = Color(0, 0, 0, 0)
+		for mesh in _slot.find_children("*", "GeometryInstance3D", true, false):
+			mesh.material_overlay = _overlay
+
+	_bar = Label3D.new()
+	_bar.font_size = 36
+	_bar.outline_size = 8
+	_bar.modulate = Color(1, 0.3, 0.3)
+	_bar.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_bar.no_depth_test = true
+	_bar.position = Vector3(0, 2.2 * s + 0.2, 0)
+	_bar.visible = not is_boss()
+	add_child(_bar)
+
+func _build_humanoid(detail: StandardMaterial3D) -> void:
+	var thin := kind == "arqueiro"
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(0.45 if thin else 0.65, 0.8, 0.35)
+	body_mesh.material = detail
+	body.mesh = body_mesh
+	body.position = Vector3(0, 0.95, 0)
+	_placeholder.add_child(body)
+	for side in [-1, 1]:
+		var leg := MeshInstance3D.new()
+		var leg_mesh := BoxMesh.new()
+		leg_mesh.size = Vector3(0.2, 0.55, 0.22)
+		leg_mesh.material = _mat
+		leg.mesh = leg_mesh
+		leg.position = Vector3(0.14 * side, 0.28, 0)
+		_placeholder.add_child(leg)
+		var arm := MeshInstance3D.new()
+		var arm_mesh := BoxMesh.new()
+		arm_mesh.size = Vector3(0.16, 0.16, 0.6) if kind == "zumbi" else Vector3(0.16, 0.6, 0.16)
+		arm_mesh.material = _mat
+		arm.mesh = arm_mesh
+		arm.position = Vector3((0.32 if not thin else 0.26) * side, 1.15 if kind == "zumbi" else 0.95, -0.3 if kind == "zumbi" else 0.0)
+		_placeholder.add_child(arm)
+	var head := MeshInstance3D.new()
+	var head_mesh := BoxMesh.new()
+	head_mesh.size = Vector3(0.45, 0.45, 0.45)
+	head_mesh.material = _mat
+	head.mesh = head_mesh
+	head.position = Vector3(0, 1.6, 0)
+	_placeholder.add_child(head)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color(1, 0.2, 0.15)
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(1, 0.1, 0.05)
+	for side in [-1, 1]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := BoxMesh.new()
+		eye_mesh.size = Vector3(0.08, 0.06, 0.04)
+		eye_mesh.material = eye_mat
+		eye.mesh = eye_mesh
+		eye.position = Vector3(0.1 * side, 1.65, -0.23)
+		_placeholder.add_child(eye)
+	if is_boss():
+		var crown := MeshInstance3D.new()
+		var crown_mesh := CylinderMesh.new()
+		crown_mesh.top_radius = 0.28
+		crown_mesh.bottom_radius = 0.22
+		crown_mesh.height = 0.2
+		crown_mesh.material = detail
+		crown.mesh = crown_mesh
+		crown.position = Vector3(0, 1.93, 0)
+		_placeholder.add_child(crown)
+	if kind == "arqueiro":
+		var bow := MeshInstance3D.new()
+		var bow_mesh := BoxMesh.new()
+		bow_mesh.size = Vector3(0.05, 0.8, 0.05)
+		bow_mesh.material = detail
+		bow.mesh = bow_mesh
+		bow.position = Vector3(0.35, 1.0, -0.25)
+		_placeholder.add_child(bow)
+
+static func _box(parent: Node3D, size: Vector3, mat: Material, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size = size
+	m.material = mat
+	mi.mesh = m
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+func _eye_mat() -> StandardMaterial3D:
+	var eye := StandardMaterial3D.new()
+	eye.albedo_color = Color(1, 0.2, 0.15)
+	eye.emission_enabled = true
+	eye.emission = Color(1, 0.1, 0.05)
+	return eye
+
+func _build_spider(detail: StandardMaterial3D) -> void:
+	_box(_placeholder, Vector3(0.7, 0.4, 0.9), _mat, Vector3(0, 0.55, 0.25)) # abdômen
+	_box(_placeholder, Vector3(0.45, 0.3, 0.45), _mat, Vector3(0, 0.5, -0.35)) # cabeça
+	_box(_placeholder, Vector3(0.3, 0.05, 0.3), detail, Vector3(0, 0.76, 0.3)) # marca nas costas
+	var eye := _eye_mat()
+	for side in [-1, 1]:
+		_box(_placeholder, Vector3(0.07, 0.06, 0.04), eye, Vector3(0.1 * side, 0.58, -0.58))
+		for k in 4:
+			var leg := _box(_placeholder, Vector3(0.7, 0.07, 0.07), _mat, Vector3(0.45 * side, 0.4, -0.3 + k * 0.2))
+			leg.rotation.z = -0.5 * side
+			leg.rotation.y = (k - 1.5) * 0.25 * side
+	if is_boss():
+		for k in 3:
+			var spike := _box(_placeholder, Vector3(0.08, 0.3, 0.08), detail, Vector3((k - 1) * 0.2, 0.85, 0.05))
+			spike.rotation.x = 0.3
+
+## Asas e corpinho do morcego.
+func _build_bat(detail: StandardMaterial3D) -> void:
+	_box(_placeholder, Vector3(0.35, 0.35, 0.45), _mat, Vector3(0, 1.0, 0))
+	var eye := _eye_mat()
+	for side in [-1, 1]:
+		var wing := _box(_placeholder, Vector3(0.8, 0.04, 0.45), detail if side == 1 else _mat, Vector3(0.55 * side, 1.05, 0.05))
+		wing.name = "Asa%d" % side
+		_box(_placeholder, Vector3(0.06, 0.06, 0.04), eye, Vector3(0.08 * side, 1.08, -0.23))
+		_box(_placeholder, Vector3(0.06, 0.16, 0.06), _mat, Vector3(0.1 * side, 1.25, 0.0)) # orelhas
+
+## Olho gigante flutuando, com raízes.
+func _build_eye(detail: StandardMaterial3D) -> void:
+	var ball := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.55
+	s.height = 1.1
+	s.material = _mat
+	ball.mesh = s
+	ball.position.y = 1.2
+	_placeholder.add_child(ball)
+	var iris := MeshInstance3D.new()
+	var i := SphereMesh.new()
+	i.radius = 0.25
+	i.height = 0.5
+	var glow := _eye_mat()
+	i.material = glow
+	iris.mesh = i
+	iris.position = Vector3(0, 1.2, -0.42)
+	iris.scale.z = 0.4
+	_placeholder.add_child(iris)
+	for k in 5:
+		var root := _box(_placeholder, Vector3(0.06, 0.7, 0.06), detail, Vector3(0, 0.6, 0))
+		root.position += Vector3(cos(k * TAU / 5.0), 0, sin(k * TAU / 5.0)) * 0.25
+		root.rotation = Vector3(sin(k * 1.7) * 0.5, 0, cos(k * 1.3) * 0.5)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1, 0.2, 0.15)
+	light.omni_range = 3.0
+	light.light_energy = 0.9
+	light.position = Vector3(0, 1.2, -0.8)
+	_placeholder.add_child(light)
+
+## Inchado: barrigão verde cheio de bolhas.
+func _build_bloated(detail: StandardMaterial3D) -> void:
+	var belly := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.6
+	s.height = 1.2
+	s.material = _mat
+	belly.mesh = s
+	belly.position.y = 0.85
+	belly.name = "Barriga"
+	_placeholder.add_child(belly)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = stats["detail"]
+	glow.emission_enabled = true
+	glow.emission = stats["detail"]
+	for k in 6:
+		var bub := MeshInstance3D.new()
+		var b := SphereMesh.new()
+		b.radius = 0.1 + (k % 3) * 0.04
+		b.height = b.radius * 2.0
+		b.material = glow
+		bub.mesh = b
+		bub.position = Vector3(cos(k * 1.1) * 0.52, 0.7 + sin(k * 2.3) * 0.35, sin(k * 1.1) * 0.52)
+		_placeholder.add_child(bub)
+	_box(_placeholder, Vector3(0.35, 0.3, 0.35), _mat, Vector3(0, 1.55, -0.05))
+	for side in [-1, 1]:
+		_box(_placeholder, Vector3(0.22, 0.4, 0.22), detail, Vector3(0.25 * side, 0.2, 0))
+		_box(_placeholder, Vector3(0.07, 0.05, 0.04), _eye_mat(), Vector3(0.08 * side, 1.6, -0.23))
+
+## Detalhes por cima do humanoide provisório.
+func _build_extras(detail: StandardMaterial3D) -> void:
+	match kind:
+		"rastejante":
+			_placeholder.rotation.x = -0.9 # anda de quatro, quase deitado
+			_placeholder.position = Vector3(0, -0.15, 0.25)
+		"carnical":
+			_placeholder.rotation.x = -0.35 # corcunda
+			for side in [-1, 1]:
+				_box(_placeholder, Vector3(0.04, 0.04, 0.25), detail, Vector3(0.32 * side, 0.7, -0.4)) # garras
+		"lamentadora":
+			var robe := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.22
+			c.bottom_radius = 0.5
+			c.height = 1.2
+			c.material = _mat
+			robe.mesh = c
+			robe.position.y = 0.6
+			_placeholder.add_child(robe)
+			_box(_placeholder, Vector3(0.5, 0.6, 0.1), detail, Vector3(0, 1.55, 0.18)) # cabelo
+			_box(_placeholder, Vector3(0.12, 0.18, 0.04), detail, Vector3(0, 1.48, -0.24)) # boca aberta
+		"armadura":
+			var shield := _box(_placeholder, Vector3(0.7, 0.9, 0.1), detail, Vector3(-0.2, 0.95, -0.4))
+			shield.name = "Escudo"
+			_box(_placeholder, Vector3(0.5, 0.15, 0.5), _mat, Vector3(0, 1.9, 0)) # elmo
+		"coveiro":
+			_box(_placeholder, Vector3(0.08, 1.6, 0.08), detail, Vector3(0.45, 0.9, -0.3)).rotation.x = 0.3 # cabo da pá
+			_box(_placeholder, Vector3(0.35, 0.45, 0.05), _mat, Vector3(0.45, 0.15, -0.55)).rotation.x = 0.3 # lâmina
+			_box(_placeholder, Vector3(0.9, 0.08, 0.9), _mat, Vector3(0, 1.88, 0)) # chapéu
+			_box(_placeholder, Vector3(0.45, 0.3, 0.45), _mat, Vector3(0, 2.03, 0))
+			var lamp := OmniLight3D.new()
+			lamp.light_color = Color(1, 0.6, 0.2)
+			lamp.omni_range = 5.0
+			lamp.light_energy = 1.6
+			lamp.position = Vector3(-0.5, 0.9, -0.2)
+			_placeholder.add_child(lamp)
+			var glass := StandardMaterial3D.new()
+			glass.albedo_color = Color(1, 0.7, 0.3)
+			glass.emission_enabled = true
+			glass.emission = Color(1, 0.6, 0.2)
+			glass.emission_energy_multiplier = 2.0
+			_box(_placeholder, Vector3(0.2, 0.28, 0.2), glass, Vector3(-0.5, 0.9, -0.2))
+
+func _build_nest(_detail: StandardMaterial3D) -> void:
+	var mound := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.9
+	sphere.height = 1.1
+	sphere.is_hemisphere = true
+	sphere.material = _mat
+	mound.mesh = sphere
+	_placeholder.add_child(mound)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = stats["detail"]
+	glow.emission_enabled = true
+	glow.emission = stats["detail"]
+	glow.emission_energy_multiplier = 1.5
+	for k in 5:
+		var egg := MeshInstance3D.new()
+		var e := SphereMesh.new()
+		e.radius = 0.16
+		e.height = 0.36
+		e.material = glow
+		egg.mesh = e
+		egg.position = Vector3.FORWARD.rotated(Vector3.UP, k * 1.25) * 0.5 + Vector3(0, 0.45, 0)
+		_placeholder.add_child(egg)
+	var light := OmniLight3D.new()
+	light.light_color = stats["detail"]
+	light.omni_range = 3.5
+	light.light_energy = 0.8
+	light.position.y = 1.0
+	_placeholder.add_child(light)
+
+func _build_sync() -> void:
+	var sync := MultiplayerSynchronizer.new()
+	sync.name = "Sync"
+	var cfg := SceneReplicationConfig.new()
+	for prop in [":position", ":rotation"]:
+		cfg.add_property(NodePath(prop))
+		cfg.property_set_replication_mode(NodePath(prop), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
+	for prop in [":hp", ":max_hp", ":state", ":aggro", ":attack_name", ":charging", ":enraged", ":lifted", ":buried", ":disguised", ":aura"]:
+		cfg.add_property(NodePath(prop))
+		cfg.property_set_replication_mode(NodePath(prop), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
+	sync.replication_config = cfg
+	add_child(sync)
+
+func is_boss() -> bool:
+	return stats.get("chefe", false)
+
+func is_alive() -> bool:
+	return hp > 0 and not _dead and not buried
+
+# ---------- Laço ----------
+
+func _physics_process(delta: float) -> void:
+	if multiplayer.is_server() and not _dead:
+		_think(delta)
+	_update_visuals()
+
+## Dano que o monstro causa (menor se estiver "fraco").
+func _out(amount: float) -> float:
+	return amount * (0.65 if _weak_t > 0 else 1.0)
+
+func _tick_marks(delta: float) -> void:
+	_vuln_t = max(0.0, _vuln_t - delta)
+	_weak_t = max(0.0, _weak_t - delta)
+	_legend_t = max(0.0, _legend_t - delta)
+	_link_t = max(0.0, _link_t - delta)
+	if _rec_t > 0:
+		_rec_t -= delta
+		if _rec_t <= 0 and _rec > 0:
+			var repeat: float = min(_rec * 0.5, 12.0 if is_boss() else 25.0)
+			_rec = 0.0
+			Net.call_all(world, "fx_named", ["revisao_explosao", position, 1.6, Color(1, 0.5, 0.85, 0.9), 0.4])
+			_apply_damage(repeat, Color(1, 0.6, 0.9))
+
+func _think(delta: float) -> void:
+	_tick_marks(delta)
+	_attack_cd = max(0.0, _attack_cd - delta)
+	_knock = _knock.move_toward(Vector3.ZERO, 25.0 * delta)
+	if _bleed_hits > 0:
+		_bleed_timer -= delta
+		if _bleed_timer <= 0:
+			_bleed_timer = 1.0
+			_bleed_hits -= 1
+			_apply_damage(1.0, Color(0.9, 0.1, 0.1))
+			Net.call_all(world, "fx_named", ["sangramento", position, radius, Color(0.9, 0.1, 0.1, 0.8), 0.4])
+			if _dead:
+				return
+	if _poison_hits > 0:
+		_poison_timer -= delta
+		if _poison_timer <= 0:
+			_poison_timer = 0.8
+			_poison_hits -= 1
+			_apply_damage(1.5, Color(0.6, 0.95, 0.3))
+			if _dead:
+				return
+	_slow = max(0.0, _slow - delta)
+	if _lift_time > 0:
+		_lift_time -= delta
+		lifted = _lift_time > 0
+
+	if buried:
+		for p in get_tree().get_nodes_in_group("players"):
+			if not p.downed and p.position.distance_to(position) <= DESENTERRA_RANGE:
+				buried = false
+				aggro = true
+				_rise = SURGE_TIME * 0.6
+				Net.call_all(world, "fx_named", ["rastejante_surge", position, 1.4, Color(0.4, 0.3, 0.2, 0.9), 0.5])
+				break
+		return
+	if _rise > 0:
+		_rise -= delta
+		return
+	if disguised:
+		_disguise_tick()
+		return
+	if stats.get("estatico", false):
+		_nest_tick(delta)
+		return
+	if _beam_time > 0:
+		_beam_tick(delta)
+		velocity = _knock
+		move_and_slide()
+		position.y = 0
+		return
+	_pick_target()
+	if is_boss():
+		_boss_timers(delta)
+	_graves_tick(delta)
+	_island_tick(delta)
+	var move := Vector3.ZERO
+	var island = _island_move() if _stun <= 0 and _dash_time <= 0 and _leap_time <= 0 and state != State.WINDUP else null
+	if island is Vector3:
+		move = island
+	elif _stun > 0:
+		_stun -= delta
+		state = State.IDLE
+	elif _dash_time > 0:
+		_dash_tick(delta)
+		return
+	elif _leap_time > 0:
+		_leap_tick(delta)
+		return
+	elif state == State.WINDUP:
+		_windup -= delta
+		if _windup <= 0:
+			_chained = false
+			_attack()
+			if not _chained:
+				state = State.CHASE # (um ataque pode emendar outro, como o Puxão → Pisão)
+	elif is_instance_valid(_target):
+		state = State.CHASE
+		var to := _target.position - position
+		to.y = 0
+		var dist := to.length()
+		var dir := to / dist if dist > 0.01 else Vector3.ZERO
+		rotation.y = atan2(-dir.x, -dir.z)
+		var reach: float = stats["range"] + _target_radius()
+		var sees: bool = world.has_line_of_sight(position, _target.position)
+		if _attack_cd <= 0 and sees and _try_special(dist, dir):
+			pass # começou a preparar um ataque especial
+		elif stats.get("fixo", false):
+			pass # Olho Vigia não sai do lugar
+		elif stats.has("keep_distance") and dist < stats["keep_distance"]:
+			move = -dir
+		elif dist > reach or not sees:
+			move = dir
+		elif _attack_cd <= 0 and stats.has("explode"):
+			_start_windup("inchar", stats["windup"])
+			Net.call_all(world, "fx_named", ["inchado_inchar", position, stats["explode"], Color(0.75, 0.9, 0.2, 0.5), _windup])
+		elif _attack_cd <= 0:
+			var slam := stats.has("slam_radius")
+			_start_windup("pisao" if slam else stats.get("golpe_nome", "golpe"), stats["windup"])
+			if stats.has("arco"):
+				Net.call_all(world, "fx_named", ["gladiador_golpe", position + dir * 0.8, stats["arco"], Color(1, 0.2, 0.1, 0.5), _windup])
+			if slam:
+				Net.call_all(world, "fx_named", ["chefe_aviso" if is_boss() else "bruto_aviso", position, stats["slam_radius"], Color(1, 0.15, 0.1, 0.55), _windup])
+	else:
+		state = State.IDLE
+
+	if stats.get("zigue", false) and move != Vector3.ZERO:
+		# morcego: voo em zigue-zague
+		var side := move.cross(Vector3.UP)
+		move = (move + side * sin(Time.get_ticks_msec() * 0.006 + _phase) * 0.9).normalized()
+	var speed: float = stats["speed"] * (1.3 if enraged else 1.0)
+	if _frenzy():
+		speed *= 1.45
+	speed *= _island_speed()
+	if _slow > 0:
+		speed *= 0.5
+	if world.in_zone("apagao", position):
+		speed *= 0.6 # no escuro do Eclipse os monstros tateiam
+	velocity = move * speed + _knock
+	velocity.y = 0
+	move_and_slide()
+	position.y = 0
+
+func _target_radius() -> float:
+	return 0.4
+
+func _pick_target() -> void:
+	if _duel_time > 0 and is_instance_valid(_duel_target) and _valid_target(_duel_target):
+		_target = _duel_target
+		aggro = true
+		return
+	# Iscas (Rascunho do Prompt, placa do Mister) roubam a atenção dos monstros comuns.
+	if not is_boss():
+		var bait: Node3D = null
+		var bait_d := INF
+		for t in get_tree().get_nodes_in_group("taunts"):
+			var d: float = t.position.distance_to(position)
+			if d <= t.taunt_radius() and d < bait_d and world.has_line_of_sight(position, t.position):
+				bait = t
+				bait_d = d
+		if bait:
+			_target = bait
+			aggro = true
+			return
+		if is_instance_valid(_target) and _target.is_in_group("allies") and not _target.is_in_group("taunts"):
+			_target = null
+	if is_instance_valid(_target) and _valid_target(_target) \
+			and _target.position.distance_to(position) < LEASH_RANGE:
+		return
+	_target = null
+	var best := INF
+	for p in get_tree().get_nodes_in_group("players"):
+		if not _valid_target(p):
+			continue
+		var d: float = p.position.distance_to(position)
+		var limit := LEASH_RANGE if aggro else AGGRO_RANGE
+		if d < limit and d < best and world.has_line_of_sight(position, p.position):
+			best = d
+			_target = p
+	if _target:
+		aggro = true
+
+func _valid_target(p: Node3D) -> bool:
+	if p.is_in_group("allies"):
+		return p.is_alive()
+	if p.downed or p.invisible:
+		return false
+	# dentro do Apagão do Eclipse só dá pra achar quem estiver coladinho
+	if world.in_zone("apagao", p.position) and p.position.distance_to(position) > 2.5 + radius:
+		return false
+	return true
+
+## Dano num alvo só (jogador ou isca).
+func _hurt(t: Node3D, amount: float) -> void:
+	amount *= _power_vs(t)
+	if t.is_in_group("allies"):
+		t.take_damage_host(amount)
+	else:
+		Net.call_peer(t, t.peer_id, "take_damage", [_out(amount), position])
+
+func _start_windup(attack: String, time: float) -> void:
+	_chained = true
+	state = State.WINDUP
+	attack_name = attack
+	_windup = time * (0.8 if enraged else 1.0)
+
+func _frenzy() -> bool:
+	return stats.get("frenesi", false) and hp < max_hp * FRENESI_AT
+
+## Ataques além do golpe normal. Devolve true se começou a preparar um.
+func _try_special(dist: float, dir: Vector3) -> bool:
+	if stats.has("modelo") or kind in ISLAND_KINDS:
+		return _island_special(dist, dir)
+	match kind:
+		"carnical":
+			if dist > 2.5 and dist < 5.5 and randf() < 0.03:
+				_dash_dir = dir
+				_start_windup("bote", 0.4)
+				Net.call_all(self, "_fx_dash_line", [dir, BOTE_SPEED * BOTE_TIME + 1.0, 0.7, 0.4])
+				return true
+		"lamentadora":
+			if dist <= stats["grito"] and randf() < 0.025:
+				_start_windup("grito", 0.9)
+				Net.call_all(world, "fx_named", ["lamentadora_grito_aviso", position, stats["grito"], Color(0.8, 0.85, 1, 0.4), _windup])
+				return true
+		"olho":
+			if dist <= stats["range"]:
+				_dash_dir = dir
+				_start_windup("mira", stats["windup"])
+				Net.call_all(self, "_fx_line", [dir, stats["range"], OLHO_WIDTH, _windup, Color(1, 0.1, 0.1, 0.35), false])
+				return true
+		"coveiro":
+			var roll := randf()
+			if dist <= stats["slam_radius"] * 0.85 and roll < 0.5:
+				return false
+			if roll < 0.4:
+				_start_windup("covas", 0.7)
+				Net.call_all(world, "fx_named", ["coveiro_cava", position, 2.0, Color(0.6, 0.4, 0.2, 0.7), _windup])
+				return true
+			if roll < 0.65 and dist > 3.0:
+				_leap_to = Vector3(_target.position.x, 0, _target.position.z) if is_instance_valid(_target) else position
+				_start_windup("lanterna", 0.6)
+				Net.call_all(world, "fx_named", ["coveiro_lanterna_aviso", _leap_to, LANTERNA_RAIO, Color(1, 0.6, 0.15, 0.5), 1.4])
+				return true
+			if dist > 5.0:
+				_dash_dir = dir
+				_start_windup("investida", 0.9)
+				Net.call_all(self, "_fx_dash_line", [dir, BOSS_CHARGE_SPEED * BOSS_CHARGE_TIME + 1.5, 2.0, _windup])
+				return true
+		"zumbi":
+			if dist > BOTE_RANGE.x and dist < BOTE_RANGE.y and randf() < 0.02:
+				_dash_dir = dir
+				_start_windup("bote", 0.5)
+				Net.call_all(self, "_fx_dash_line", [dir, BOTE_SPEED * BOTE_TIME + 1.0, 0.7, 0.5])
+				return true
+		"aranha":
+			if dist > 2.0 and dist < 5.0 and randf() < 0.04:
+				_dash_dir = dir
+				_start_windup("bote", 0.35)
+				Net.call_all(self, "_fx_dash_line", [dir, ARANHA_BOTE_SPEED * ARANHA_BOTE_TIME + 0.8, 0.5, 0.35])
+				return true
+		"matriarca":
+			if dist <= stats["slam_radius"] * 0.85:
+				return false # perto: mordida em área
+			if dist > 4.0 and randf() < 0.45:
+				_begin_leap_windup(1.0)
+				return true
+			_start_windup("teia", 0.7)
+			Net.call_all(world, "fx_named", ["matriarca_teia", position, 1.6, Color(0.85, 0.95, 0.8, 0.7), _windup])
+			return true
+		"coroado":
+			var roll := randf()
+			if dist <= stats["slam_radius"] * 0.85:
+				if roll < 0.3:
+					_start_windup("teleporte", 0.5)
+					Net.call_all(world, "fx_named", ["coroado_teleporte", position, 1.6, Color(1, 0.5, 0.15, 0.8), _windup])
+					return true
+				return false # pisão
+			if roll < 0.45:
+				_start_windup("chuva", 0.6)
+				Net.call_all(world, "fx_named", ["coroado_conjura", position, 2.0, Color(1, 0.4, 0.1, 0.7), _windup])
+			elif roll < 0.8:
+				_start_windup("espiral", 0.7)
+				Net.call_all(world, "fx_named", ["chefe_rajada", position, 1.8, Color(1, 0.55, 0.2, 0.7), _windup])
+			else:
+				_start_windup("teleporte", 0.5)
+				Net.call_all(world, "fx_named", ["coroado_teleporte", position, 1.6, Color(1, 0.5, 0.15, 0.8), _windup])
+			return true
+		"fantasma":
+			if dist > 4.0 and dist < 11.0 and randf() < 0.02:
+				_start_windup("piscar", 0.35)
+				Net.call_all(world, "fx_named", ["fantasma_piscar", position, 1.0, Color(0.7, 0.9, 1, 0.8), 0.35])
+				return true
+		"golem":
+			if dist > 4.0 and dist < 12.0 and randf() < 0.02:
+				_start_windup("arremesso", 0.9)
+				Net.call_all(world, "fx_named", ["golem_arremesso", position, 1.4, Color(0.7, 0.9, 1, 0.8), _windup])
+				return true
+		"cultista":
+			var hurt := _wounded_ally()
+			if hurt and randf() < 0.05:
+				_heal_target = hurt
+				_start_windup("cura", 1.0)
+				Net.call_all(world, "fx_named", ["cultista_cura", hurt.position, 1.6, Color(0.75, 0.35, 1, 0.7), _windup])
+				return true
+		"gigante":
+			if dist <= stats["slam_radius"] * 0.85:
+				return false
+			var roll := randf()
+			if roll < 0.4:
+				_begin_spikes()
+				return true
+			if roll < 0.72:
+				_start_windup("arremesso", 0.8)
+				Net.call_all(world, "fx_named", ["golem_arremesso", position, 2.0, Color(0.7, 0.9, 1, 0.8), _windup])
+				return true
+			_start_windup("nevasca", 1.2)
+			Net.call_all(world, "fx_named", ["gigante_nevasca", position, NEVASCA_RADIUS, Color(0.6, 0.85, 1, 0.45), _windup])
+			return true
+		"sombra":
+			var roll := randf()
+			if enraged and roll < 0.2:
+				_start_windup("puxao", 0.6)
+				Net.call_all(world, "fx_named", ["sombra_puxao", position, 10.0, Color(0.7, 0.3, 1, 0.5), _windup])
+				return true
+			if dist <= stats["slam_radius"] * 0.85 and roll < 0.6:
+				return false
+			if roll < 0.55:
+				_start_windup("raio", 1.0)
+				Net.call_all(world, "fx_named", ["sombra_raio_aviso", position, RAIO_LENGTH, Color(0.75, 0.3, 1, 0.35), _windup])
+				return true
+			_start_windup("chuva", 0.7)
+			Net.call_all(world, "fx_named", ["sombra_conjura", position, 2.0, Color(0.75, 0.3, 1, 0.7), _windup])
+			return true
+		"chefe":
+			if dist <= stats["slam_radius"] * 0.85:
+				return false # perto: pisão normal
+			var roll := randf()
+			if dist > 5.0 and roll < 0.55:
+				_dash_dir = dir
+				_start_windup("investida", 0.9)
+				Net.call_all(self, "_fx_dash_line", [dir, BOSS_CHARGE_SPEED * BOSS_CHARGE_TIME + 1.5, 2.0, _windup])
+				return true
+			if dist > 3.5:
+				_start_windup("rajada", 0.8)
+				Net.call_all(world, "fx_named", ["chefe_rajada", position, 1.8, Color(0.75, 0.4, 1.0, 0.7), _windup])
+				return true
+	return false
+
+func _attack() -> void:
+	_attack_cd = stats["cooldown"] * (0.7 if enraged else 1.0) * (0.6 if _frenzy() else 1.0)
+	if _island_attack():
+		return
+	match attack_name:
+		"inchar":
+			_explode()
+			return
+		"grito":
+			_scream()
+			return
+		"mira":
+			_eye_beam()
+			return
+		"covas":
+			_open_graves()
+			return
+		"lanterna":
+			_fires.append([_leap_to, 0.8])
+			Net.call_all(world, "lob_fx", [position + Vector3.UP * 3.0, _leap_to, 0.8, "lanterna", Color(1, 0.6, 0.2)])
+			return
+		"bote":
+			if kind == "aranha":
+				_start_dash(ARANHA_BOTE_SPEED, ARANHA_BOTE_TIME, stats["damage"] + 1.0)
+				_attack_cd = stats["cooldown"] + 1.0
+			else:
+				_start_dash(BOTE_SPEED, BOTE_TIME, stats["damage"] + 1.0)
+				_attack_cd = stats["cooldown"] + 1.5
+			return
+		"salto":
+			_start_leap()
+			return
+		"teia":
+			_web()
+			return
+		"chuva":
+			_fire_rain()
+			return
+		"espiral":
+			_spiral_waves = 5 if enraged else 3
+			_spiral_timer = 0.0
+			return
+		"teleporte":
+			_teleport()
+			_attack_cd = 0.6
+			return
+		"pisao":
+			_slam()
+			return
+		"piscar":
+			_blink()
+			_attack_cd = 0.3
+			return
+		"arremesso":
+			_throw_ice()
+			return
+		"cura":
+			_heal_ally()
+			return
+		"estacas":
+			_spikes()
+			return
+		"nevasca":
+			_blizzard()
+			return
+		"raio":
+			_start_beam()
+			return
+		"puxao":
+			_pull()
+			return
+		"investida":
+			_start_dash(BOSS_CHARGE_SPEED * (1.15 if enraged else 1.0), BOSS_CHARGE_TIME, BOSS_CHARGE_DAMAGE)
+			return
+		"rajada":
+			_volley(0.0)
+			if enraged:
+				_volley_wave = 0.35 # segunda leva, nos buracos da primeira
+			return
+	match kind:
+		"zumbi", "aranha", "fantasma", "rastejante", "carnical", "morcego", "lamentadora":
+			if is_instance_valid(_target) and _valid_target(_target) \
+					and _target.position.distance_to(position) <= stats["range"] + 0.9:
+				_hurt(_target, stats["damage"])
+				if stats.has("gela") and not _target.is_in_group("allies"):
+					Net.call_peer(_target, _target.peer_id, "apply_slow", [stats["gela"]])
+		"cultista", "eco":
+			if is_instance_valid(_target):
+				var dir := (_target.position - position)
+				dir.y = 0
+				dir = dir.normalized()
+				var n: int = stats.get("leque", 1)
+				for i in n:
+					var a := 0.0 if n == 1 else lerpf(-0.3, 0.3, float(i) / (n - 1))
+					var d := dir.rotated(Vector3.UP, a)
+					world.spawn_projectile(position + Vector3(0, 1.1, 0) + d * (radius + 0.3), d, _out(stats["damage"]), stats["tiro"])
+		"arqueiro":
+			if is_instance_valid(_target):
+				var dir := (_target.position - position)
+				dir.y = 0
+				dir = dir.normalized()
+				_shots += 1
+				var angles := [0.0]
+				if _shots % ARCHER_TRIPLE_EVERY == 0:
+					angles = [-0.26, 0.0, 0.26] # tiro triplo em leque
+				for a in angles:
+					var d := dir.rotated(Vector3.UP, a)
+					world.spawn_projectile(position + Vector3(0, 1.1, 0) + d * 0.6, d, stats["damage"])
+
+## Golpe em área (Guardião, Matriarca, Coroado e Bruto).
+func _slam() -> void:
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed and p.position.distance_to(position) <= stats["slam_radius"] + 0.4:
+			Net.call_peer(p, p.peer_id, "take_damage", [_out(stats["damage"]), position])
+	if enraged and stats.get("onda", false):
+		# Fúria do Guardião: uma onda de choque sai do pisão. Quem estiver longe precisa rolar.
+		_shock_time = BOSS_SHOCK_DELAY
+		Net.call_all(world, "fx_named", ["chefe_onda", position, BOSS_SHOCK_RADIUS, Color(1, 0.45, 0.1, 0.5), BOSS_SHOCK_DELAY])
+
+# ---------- Matriarca: salto e teia ----------
+
+func _begin_leap_windup(time: float) -> void:
+	if not is_instance_valid(_target):
+		return
+	_leap_to = Vector3(_target.position.x, 0, _target.position.z)
+	_start_windup("salto", time)
+	Net.call_all(world, "fx_named", ["matriarca_salto", _leap_to, SALTO_RADIUS, Color(1, 0.15, 0.1, 0.55), _windup + SALTO_TIME])
+
+func _start_leap() -> void:
+	_leap_from = Vector3(position.x, 0, position.z)
+	_leap_time = SALTO_TIME
+	charging = true
+	var d := _leap_to - _leap_from
+	if d.length() > 0.1:
+		rotation.y = atan2(-d.x, -d.z)
+
+func _leap_tick(delta: float) -> void:
+	_leap_time -= delta
+	var t := clampf(1.0 - _leap_time / SALTO_TIME, 0.0, 1.0)
+	var pos := _leap_from.lerp(_leap_to, t)
+	pos.y = sin(t * PI) * 2.5
+	position = pos
+	if _leap_time > 0:
+		return
+	position = _leap_to
+	charging = false
+	state = State.CHASE
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed and p.position.distance_to(position) <= SALTO_RADIUS + 0.4:
+			Net.call_peer(p, p.peer_id, "take_damage", [_out(SALTO_DAMAGE), position])
+	Net.call_all(world, "fx_named", ["matriarca_pouso", position, SALTO_RADIUS, Color(0.8, 0.7, 0.6), 0.5])
+	# Fúria: emenda um segundo salto logo em seguida.
+	if enraged and _leaps_left == 0:
+		_leaps_left = 1
+		_begin_leap_windup(0.5)
+	else:
+		_leaps_left = 0
+
+## Teia em leque: machuca pouco e deixa lento.
+func _web() -> void:
+	if not is_instance_valid(_target):
+		return
+	var dir := _target.position - position
+	dir.y = 0
+	dir = dir.normalized()
+	var count := 9 if enraged else 5
+	var spread := 0.8 if enraged else 0.5
+	for i in count:
+		var a := lerpf(-spread, spread, float(i) / (count - 1))
+		var d := dir.rotated(Vector3.UP, a)
+		world.spawn_projectile(position + Vector3(0, 0.9, 0) + d * (radius + 0.4), d, TEIA_DAMAGE, "teia")
+
+# ---------- Coroado: chuva de fogo, espiral e teleporte ----------
+
+func _fire_rain() -> void:
+	var spots: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed:
+			spots.append(Vector3(p.position.x, 0, p.position.z))
+	var extra := 4 if enraged else 2
+	var center: Vector3 = spots[0] if not spots.is_empty() else position
+	for i in extra:
+		spots.append(center + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)))
+	for spot in spots:
+		_fires.append([spot, FOGO_DELAY])
+		if kind == "sombra":
+			Net.call_all(world, "fx_named", ["sombra_meteoro", spot, FOGO_RADIUS, Color(0.7, 0.3, 1, 0.6), FOGO_DELAY])
+		else:
+			Net.call_all(world, "fx_named", ["coroado_fogo", spot, FOGO_RADIUS, Color(1, 0.35, 0.05, 0.6), FOGO_DELAY])
+
+func _teleport() -> void:
+	var anchor: Vector3 = _target.position if is_instance_valid(_target) else position
+	var best := position
+	for i in 40:
+		var spot := anchor + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(6.0, 10.0)
+		var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
+		if world._cell_at(cell.x, cell.y) != "#" and world.has_line_of_sight(world._cell_center(cell), anchor):
+			best = world._cell_center(cell)
+			break
+	Net.call_all(world, "fx_named", ["coroado_teleporte", position, 1.6, Color(1, 0.5, 0.15, 0.8), 0.5])
+	position = best
+	Net.call_all(world, "fx_named", ["coroado_teleporte", position, 1.6, Color(1, 0.5, 0.15, 0.8), 0.5])
+
+# ---------- Capítulo 4: Fantasma, Golem e Gigante do Gelo ----------
+
+## Fantasma some e aparece do lado do alvo.
+func _blink() -> void:
+	if not is_instance_valid(_target):
+		return
+	var side := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * 1.6
+	var spot: Vector3 = _target.position + side
+	var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
+	if world._cell_at(cell.x, cell.y) == "#" or not world.has_line_of_sight(spot, _target.position):
+		return
+	Net.call_all(world, "fx_named", ["fantasma_piscar", position, 1.0, Color(0.7, 0.9, 1, 0.8), 0.35])
+	position = Vector3(spot.x, 0, spot.z)
+	Net.call_all(world, "fx_named", ["fantasma_piscar", position, 1.0, Color(0.7, 0.9, 1, 0.8), 0.35])
+
+## Pedra de gelo: projétil grande e lento que deixa lento. O Gigante joga 3 (5 na fúria).
+func _throw_ice() -> void:
+	if not is_instance_valid(_target):
+		return
+	var dir := _target.position - position
+	dir.y = 0
+	dir = dir.normalized()
+	var count := 1
+	if is_boss():
+		count = 5 if enraged else 3
+	for i in count:
+		var a := 0.0 if count == 1 else lerpf(-0.45, 0.45, float(i) / (count - 1))
+		var d := dir.rotated(Vector3.UP, a)
+		world.spawn_projectile(position + Vector3(0, 1.4, 0) + d * (radius + 0.6), d, GELO_DAMAGE, "gelo")
+
+func _begin_spikes() -> void:
+	_spike_dirs.clear()
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.downed:
+			continue
+		var d: Vector3 = p.position - position
+		d.y = 0
+		if d.length() > 0.1:
+			_spike_dirs.append(d.normalized())
+	if _spike_dirs.is_empty():
+		_spike_dirs.append(-transform.basis.z)
+	if enraged:
+		var extra := []
+		for d in _spike_dirs:
+			extra.append(d.rotated(Vector3.UP, 0.45))
+			extra.append(d.rotated(Vector3.UP, -0.45))
+		_spike_dirs.append_array(extra)
+	_start_windup("estacas", 0.9)
+	for d in _spike_dirs:
+		Net.call_all(self, "_fx_dash_line", [d, ESTACA_LENGTH, ESTACA_WIDTH, _windup])
+
+## Estacas de gelo saem do chão nas linhas avisadas.
+func _spikes() -> void:
+	for d in _spike_dirs:
+		for p in get_tree().get_nodes_in_group("players"):
+			if p.downed:
+				continue
+			var to: Vector3 = p.position - position
+			to.y = 0
+			var along: float = to.dot(d)
+			var across: float = (to - d * along).length()
+			if along > 0 and along <= ESTACA_LENGTH and across <= ESTACA_WIDTH * 0.5 + 0.4:
+				Net.call_peer(p, p.peer_id, "take_damage", [_out(ESTACA_DAMAGE), position])
+		for k in 5:
+			var spot: Vector3 = position + d * (2.0 + k * (ESTACA_LENGTH - 2.0) / 4.0)
+			Net.call_all(world, "fx_named", ["gigante_estaca", spot, 0.9, Color(0.75, 0.9, 1, 0.9), 0.6])
+	_spike_dirs.clear()
+
+## Nevasca: todo mundo perto leva dano e fica lento (rolar na hora certa escapa).
+func _blizzard() -> void:
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.downed or p.rolling or p.position.distance_to(position) > NEVASCA_RADIUS:
+			continue
+		Net.call_peer(p, p.peer_id, "take_damage", [_out(NEVASCA_DAMAGE * (1.4 if enraged else 1.0)), position])
+		Net.call_peer(p, p.peer_id, "apply_slow", [2.5])
+	Net.call_all(world, "fx_named", ["gigante_nevasca_explosao", position, NEVASCA_RADIUS, Color(0.8, 0.95, 1, 0.6), 0.6])
+
+# ---------- Capítulo 5: Cultista, Eco e Sombra Ancestral ----------
+
+func _wounded_ally() -> Node3D:
+	if _attack_cd > 0:
+		return null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e.is_alive() and e.hp < e.max_hp * 0.7 and not e.stats.get("estatico", false) \
+				and e.position.distance_to(position) <= CURA_RANGE:
+			return e
+	return null
+
+## Cultista cura um aliado: mate ele primeiro!
+func _heal_ally() -> void:
+	if not is_instance_valid(_heal_target) or not _heal_target.is_alive():
+		return
+	var amount: float = _heal_target.max_hp * (0.04 if _heal_target.is_boss() else 0.3)
+	_heal_target.hp = min(_heal_target.max_hp, _heal_target.hp + amount)
+	Net.call_all(world, "fx_text", [_heal_target.position + Vector3.UP * 2.0, "+%d" % int(amount), Color(0.75, 0.4, 1.0)])
+	Net.call_all(world, "fx_named", ["cultista_cura", _heal_target.position, 1.6, Color(0.75, 0.35, 1, 0.8), 0.5])
+	_heal_target = null
+
+## Raio giratório: a Sombra fica parada e o raio dá uma volta inteira. Role por cima dele!
+func _start_beam() -> void:
+	var to := -transform.basis.z
+	if is_instance_valid(_target):
+		to = _target.position - position
+	_beam_angle = atan2(to.x, to.z) + 0.6 # começa um pouco ao lado do alvo
+	_beam_time = RAIO_TIME * (1.25 if enraged else 1.0)
+	_beam_speed = TAU / RAIO_TIME * (1.3 if enraged else 1.0) * (1 if randf() < 0.5 else -1)
+	_beam_count = 2 if enraged else 1
+	_beam_hit.clear()
+	charging = true
+	Net.call_all(world, "beam_fx", [position, _beam_angle, _beam_speed, _beam_time, RAIO_LENGTH, _beam_count])
+
+func _beam_tick(delta: float) -> void:
+	_beam_time -= delta
+	_beam_angle += _beam_speed * delta
+	for id in _beam_hit.keys():
+		_beam_hit[id] -= delta
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.downed or p.rolling or _beam_hit.get(p.peer_id, 0.0) > 0:
+			continue
+		var to: Vector3 = p.position - position
+		to.y = 0
+		var dist := to.length()
+		if dist > RAIO_LENGTH or dist < 0.1:
+			continue
+		var ang := atan2(to.x, to.z)
+		for k in _beam_count:
+			if absf(angle_difference(ang, _beam_angle + PI * k)) <= RAIO_WIDTH + 0.4 / max(dist, 1.0):
+				if world.has_line_of_sight(position, p.position):
+					_beam_hit[p.peer_id] = 0.6
+					Net.call_peer(p, p.peer_id, "take_damage", [_out(RAIO_DAMAGE), position])
+				break
+	if _beam_time <= 0:
+		_beam_time = 0
+		charging = false
+		state = State.CHASE
+		_attack_cd = 1.0
+
+## Puxão (fúria): puxa todo mundo pra perto e emenda um pisão.
+func _pull() -> void:
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed and p.position.distance_to(position) <= 14.0:
+			Net.call_peer(p, p.peer_id, "apply_pull", [position, PUXAO_FORCE])
+	_attack_cd = 0.0
+	_start_windup("pisao", 0.7)
+	Net.call_all(world, "fx_named", ["chefe_aviso", position, stats["slam_radius"], Color(1, 0.15, 0.1, 0.55), _windup])
+
+# ---------- Monstros novos ----------
+
+## Inchado chega perto, incha e explode deixando pus no chão.
+func _explode() -> void:
+	_exploded = true
+	var r: float = stats["explode"]
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed and not p.rolling and p.position.distance_to(position) <= r + 0.4:
+			Net.call_peer(p, p.peer_id, "take_damage", [_out(stats["damage"]), position])
+	for a in get_tree().get_nodes_in_group("allies"):
+		if a.targetable() and a.position.distance_to(position) <= r:
+			a.take_damage_host(stats["damage"])
+	Net.call_all(world, "fx_named", ["inchado_explosao", position, r, Color(0.7, 0.85, 0.2, 0.85), 0.5])
+	Net.call_all(world, "add_zone", ["pus", position, PUS_RAIO, PUS_TIME, 1.0])
+	Net.call_all(world, "shake", [0.25, position])
+	hp = 0
+	_die()
+
+## Lamentadora grita: dano e lentidão em volta.
+func _scream() -> void:
+	var r: float = stats["grito"]
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.downed or p.rolling or p.position.distance_to(position) > r + 0.4:
+			continue
+		if not world.has_line_of_sight(position, p.position):
+			continue
+		Net.call_peer(p, p.peer_id, "take_damage", [_out(GRITO_DAMAGE), position])
+		Net.call_peer(p, p.peer_id, "apply_slow", [GRITO_SLOW])
+	Net.call_all(world, "fx_named", ["lamentadora_grito", position, r, Color(0.85, 0.9, 1, 0.5), 0.6])
+
+## Olho Vigia: raio reto na linha avisada.
+func _eye_beam() -> void:
+	var length: float = world.ray_end(position, _dash_dir, stats["range"]).distance_to(position)
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.downed or p.rolling:
+			continue
+		var to: Vector3 = p.position - position
+		to.y = 0
+		var along: float = to.dot(_dash_dir)
+		var across: float = (to - _dash_dir * along).length()
+		if along > 0 and along <= length and across <= OLHO_WIDTH * 0.5 + 0.4:
+			Net.call_peer(p, p.peer_id, "take_damage", [_out(stats["damage"]), position])
+	Net.call_all(self, "_fx_line", [_dash_dir, length, 0.35, 0.25, Color(1, 0.2, 0.15, 0.95), true])
+	Som.play("raio", position, 0.6)
+
+## Coveiro abre covas debaixo dos jogadores: mãos saem da terra.
+func _open_graves() -> void:
+	var spots: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed:
+			spots.append(Vector3(p.position.x, 0, p.position.z))
+	var extra := 4 if enraged else 2
+	var center: Vector3 = spots[0] if not spots.is_empty() else position
+	for i in extra:
+		spots.append(center + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)))
+	for s in spots:
+		_graves.append([s, COVA_DELAY])
+		Net.call_all(world, "fx_named", ["coveiro_cova_aviso", s, COVA_RAIO, Color(0.9, 0.2, 0.1, 0.5), COVA_DELAY])
+
+func _graves_tick(delta: float) -> void:
+	for g in _graves:
+		g[1] -= delta
+		if g[1] <= 0:
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and not p.rolling and p.position.distance_to(g[0]) <= COVA_RAIO + 0.3:
+					Net.call_peer(p, p.peer_id, "take_damage", [_out(COVA_DAMAGE), g[0]])
+					Net.call_peer(p, p.peer_id, "apply_slow", [2.0])
+			Net.call_all(world, "fx_named", ["coveiro_maos", g[0], COVA_RAIO, Color(0.5, 0.35, 0.25, 0.9), 0.6])
+			Net.call_all(world, "add_zone", ["cova", g[0], COVA_RAIO, 2.5, 1.0])
+	_graves = _graves.filter(func(g): return g[1] > 0)
+
+## Linha no chão (aviso ou raio). bright = raio de verdade, some rápido.
+@rpc("authority", "reliable")
+func _fx_line(dir: Vector3, length: float, width: float, duration: float, color: Color, bright: bool) -> void:
+	var scene_path := "res://assets/efeitos/%s_raio.tscn" % kind
+	if bright and ResourceLoader.exists(scene_path):
+		var beam: Node3D = (load(scene_path) as PackedScene).instantiate()
+		world.add_child(beam)
+		beam.global_position = global_position + dir * (length / 2.0) + Vector3.UP * 1.2
+		beam.rotation.y = atan2(-dir.x, -dir.z)
+		beam.scale = Vector3(width, 1, length)
+		get_tree().create_timer(duration).timeout.connect(beam.queue_free)
+		return
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(width, 0.25 if bright else 0.04, length)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if bright:
+		m.emission_enabled = true
+		m.emission = Color(color.r, color.g, color.b)
+		m.emission_energy_multiplier = 3.0
+	box.material = m
+	mi.mesh = box
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(mi)
+	mi.global_position = global_position + dir * (length / 2.0) + Vector3.UP * (1.2 if bright else 0.05)
+	mi.rotation.y = atan2(-dir.x, -dir.z)
+	var tw := mi.create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.0 if bright else 0.75, duration)
+	tw.tween_callback(mi.queue_free)
+
+# ---------- Ninho ----------
+
+func _nest_tick(delta: float) -> void:
+	_attack_cd -= delta
+	_children = _children.filter(func(c): return is_instance_valid(c))
+	if _attack_cd > 0 or _children.size() >= int(stats["max_crias"]):
+		return
+	var near := false
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed and p.position.distance_to(position) <= stats["alcance_cria"]:
+			near = true
+	if not near:
+		return
+	_attack_cd = stats["cooldown"]
+	aggro = true
+	var tipos: Array = stats["cria"]
+	var spot := position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * 1.4
+	var child = world.spawn_enemy(tipos[randi() % tipos.size()], spot, 1.0, {"surge": true})
+	if child:
+		child.aggro = true
+		_children.append(child)
+	Net.call_all(world, "fx_named", ["ninho_cria", spot, 1.0, Color(0.95, 0.55, 0.9, 0.8), 0.4])
+
+# ---------- Investida / bote ----------
+
+func _start_dash(speed: float, time: float, damage: float) -> void:
+	_dash_speed = speed
+	_dash_time = time
+	_dash_damage = damage
+	_dash_hit.clear()
+	charging = true
+	rotation.y = atan2(-_dash_dir.x, -_dash_dir.z)
+
+func _dash_tick(delta: float) -> void:
+	_dash_time -= delta
+	velocity = _dash_dir * _dash_speed
+	move_and_slide()
+	position.y = 0
+	var hit_radius := radius + 0.8
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.downed or _dash_hit.has(p.peer_id) or p.position.distance_to(position) > hit_radius:
+			continue
+		_dash_hit[p.peer_id] = true
+		Net.call_peer(p, p.peer_id, "take_damage", [_out(_dash_damage * _power_vs(p)), position - _dash_dir])
+		_on_dash_hit(p)
+	if kind == "catador" and _try_grab_food():
+		_dash_time = 0.0
+	var hit_wall := false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_collider() is StaticBody3D and absf(c.get_normal().y) < 0.5: # parede, não o chão
+			hit_wall = true
+	if hit_wall or _dash_time <= 0:
+		_dash_time = 0
+		charging = false
+		state = State.CHASE
+		if kind in ["chefe", "coveiro", "dono_despensa", "campeao"]:
+			_stun = BOSS_CHARGE_STUN * (1.5 if hit_wall else 1.0) # bateu na parede: fica tonto mais tempo
+			Net.call_all(world, "fx_named", ["chefe_investida_impacto", position + _dash_dir * radius, 1.5, Color(0.9, 0.8, 0.6), 0.5])
+			if hit_wall:
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "TONTO!", Color(1, 0.9, 0.3)])
+
+## Linha no chão avisando o caminho da investida (roda em todos).
+@rpc("authority", "reliable")
+func _fx_dash_line(dir: Vector3, length: float, width: float, duration: float) -> void:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(width, 0.04, length)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1, 0.15, 0.1, 0.45)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	box.material = m
+	mi.mesh = box
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(mi)
+	mi.global_position = global_position + dir * (length / 2.0) + Vector3.UP * 0.05
+	mi.rotation.y = atan2(-dir.x, -dir.z)
+	var tw := mi.create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.75, duration)
+	tw.tween_callback(mi.queue_free)
+
+# ---------- Chefe ----------
+
+func _boss_timers(delta: float) -> void:
+	if kind == "coveiro" and enraged:
+		_dark_timer -= delta
+		if _dark_timer <= 0:
+			_dark_timer = ESCURIDAO_EVERY
+			Net.call_all(world, "darkness", [ESCURIDAO_TIME])
+	if _shock_time > 0:
+		_shock_time -= delta
+		if _shock_time <= 0:
+			var inner: float = stats["slam_radius"] - 0.3
+			for p in get_tree().get_nodes_in_group("players"):
+				var d: float = p.position.distance_to(position)
+				if not p.downed and d > inner and d <= BOSS_SHOCK_RADIUS + 0.4:
+					Net.call_peer(p, p.peer_id, "take_damage", [_out(4.0), position])
+	if _volley_wave > 0:
+		_volley_wave -= delta
+		if _volley_wave <= 0:
+			_volley(PI / BOSS_VOLLEY_COUNT)
+	if _spiral_waves > 0:
+		_spiral_timer -= delta
+		if _spiral_timer <= 0:
+			_spiral_timer = 0.28
+			_spiral_waves -= 1
+			_spiral_offset += 0.22
+			_volley(_spiral_offset, ESPIRAL_COUNT)
+	for fire in _fires:
+		fire[1] -= delta
+		if fire[1] <= 0:
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and p.position.distance_to(fire[0]) <= FOGO_RADIUS + 0.3:
+					Net.call_peer(p, p.peer_id, "take_damage", [_out(FOGO_DAMAGE), fire[0]])
+			if kind == "sombra":
+				Net.call_all(world, "fx_named", ["sombra_explosao", fire[0], FOGO_RADIUS, Color(0.75, 0.35, 1), 0.4])
+			elif kind == "coveiro":
+				Net.call_all(world, "fx_named", ["coveiro_lanterna", fire[0], LANTERNA_RAIO, Color(1, 0.55, 0.15), 0.5])
+			else:
+				Net.call_all(world, "fx_named", ["coroado_explosao", fire[0], FOGO_RADIUS, Color(1, 0.45, 0.1), 0.4])
+	_fires = _fires.filter(func(f): return f[1] > 0)
+
+## Ossos voando pra todo lado. offset gira o leque (a segunda leva cai nos buracos da primeira).
+func _volley(offset: float, base_count := BOSS_VOLLEY_COUNT) -> void:
+	var count := base_count + (4 if enraged else 0)
+	for i in count:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, offset + TAU * i / count)
+		world.spawn_projectile(position + Vector3(0, 1.1, 0) + d * (radius + 0.5), d, BOSS_VOLLEY_DAMAGE)
+
+## Golpe vindo de um jogador (roda no anfitrião).
+@rpc("any_peer", "reliable")
+func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, flags: Dictionary) -> void:
+	if not multiplayer.is_server() or _dead:
+		return
+	damage = clamp(damage, 0.0, 9999.0 if Dev.enabled else 120.0) # proteção contra valores absurdos (crítico pode dobrar)
+	if buried or _rise > 0.3:
+		return
+	aggro = true
+	if disguised:
+		_reveal(null) # bateu no "baú": era o Mímico!
+	# Armadura Assombrada: de frente, o escudo segura quase tudo (ataque pelos lados ou costas!)
+	if stats.has("escudo_frontal") and _stun <= 0 and _guard_broken <= 0 and dir.length() > 0.1:
+		var forward := -global_transform.basis.z
+		if forward.dot(-dir.normalized()) > 0.3:
+			if stats.has("guarda"):
+				_hit_guard(damage)
+			damage *= stats["escudo_frontal"]
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 0.6, BLOQUEIO_TEXTO, Color(0.6, 0.9, 1.0)])
+			Som.play("bloqueio", position)
+	var attacker: Node = world.entities.get_node_or_null("P%d" % attacker_id)
+	if attacker and _valid_target(attacker) and (not is_instance_valid(_target) or randf() < 0.3):
+		_target = attacker
+	_knock = dir.normalized() * knockback * (0.25 if is_boss() or stats.get("pesado", false) else (0.0 if stats.get("estatico", false) else 1.0))
+	# Legenda de Fraqueza: o primeiro efeito que chegar dura o dobro
+	if _legend_t > 0 and (flags.has("lento") or flags.has("atordoar") or flags.has("veneno") or flags.get("sangrar", false)):
+		_legend_t = 0.0
+		for k in ["lento", "atordoar"]:
+			if flags.has(k):
+				flags[k] = float(flags[k]) * 2.0
+		if flags.has("veneno"):
+			flags["veneno"] = int(flags["veneno"]) * 2
+		if flags.get("sangrar", false):
+			_bleed_hits = 6
+		Net.call_all(world, "fx_text", [position + Vector3.UP * 0.6, "EFEITO x2", Color(1, 0.6, 0.9)])
+	if flags.has("vulneravel"):
+		_vuln_t = max(_vuln_t, clampf(float(flags["vulneravel"]), 0.0, 10.0) * (0.6 if is_boss() else 1.0))
+	if flags.has("fraco"):
+		_weak_t = max(_weak_t, clampf(float(flags["fraco"]), 0.0, 10.0) * (0.6 if is_boss() else 1.0))
+	if flags.has("legenda"):
+		_legend_t = clampf(float(flags["legenda"]), 0.0, 10.0)
+	if flags.has("registrar"):
+		_rec_t = max(_rec_t, clampf(float(flags["registrar"]), 0.0, 8.0))
+	if flags.get("revelar", false) and disguised:
+		_reveal(null)
+	if flags.get("desbuff", false):
+		_buffed = 0.0 if not is_boss() else _buffed * 0.5
+		if not is_boss():
+			_fed = 0.0
+	if flags.has("vinculo"):
+		var other: Node = world.entities.get_node_or_null(str(flags["vinculo"]))
+		if other and other != self and other.has_method("is_alive") and other.is_alive():
+			_link = other
+			_link_t = 6.0
+			other._link = self
+			other._link_t = 6.0
+	if flags.get("sangrar", false):
+		_bleed_hits = 3
+		_bleed_timer = 1.0
+	if flags.has("veneno"):
+		_poison_hits = clampi(int(flags["veneno"]), 0, 6)
+		_poison_timer = 0.8
+	if flags.has("lento"):
+		_slow = max(_slow, clampf(float(flags["lento"]), 0.0, 5.0) * (0.5 if is_boss() else 1.0))
+	var lift: float = clampf(float(flags.get("levitar", 0.0)), 0.0, 2.0)
+	if lift > 0 and not is_boss() and not stats.get("estatico", false):
+		_lift_time = max(_lift_time, lift * (0.6 if stats.get("pesado", false) else 1.0))
+		lifted = true
+		flags["atordoar"] = max(float(flags.get("atordoar", 0.0)), _lift_time)
+	var stun: float = clampf(float(flags.get("atordoar", 0.0)), 0.0, 3.0)
+	if stun > 0 and not stats.get("estatico", false):
+		# chefe e pesados ficam tontos por menos tempo
+		stun *= 0.35 if is_boss() else (0.6 if stats.get("pesado", false) else 1.0)
+		if stun > _stun:
+			_stun = stun
+			_dash_time = 0.0
+			charging = false
+			if state == State.WINDUP:
+				state = State.IDLE
+				_attack_cd = max(_attack_cd, 0.4)
+	# Queda do Mestre do Tatame: monstros comuns voam pra trás dele
+	var dest = flags.get("arremessar", null)
+	if dest is Vector3 and not is_boss() and not stats.get("pesado", false) and not stats.get("estatico", false):
+		var cell := Vector2i(floori(dest.x / world.CELL), floori(dest.z / world.CELL))
+		if dest.distance_to(position) < 7.0 and world._cell_at(cell.x, cell.y) != "#":
+			position = Vector3(dest.x, 0, dest.z)
+			_knock = Vector3.ZERO
+			var splash: float = clampf(float(flags.get("queda_dano", 0.0)), 0.0, 20.0)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e != self and e.is_alive() and e.position.distance_to(position) <= 2.0 + e.radius:
+					e._apply_damage(splash, Color(1, 0.95, 0.6))
+	if _vuln_t > 0:
+		damage *= 1.3
+	_apply_damage(damage, Color(1, 0.55, 0.15) if flags.get("critico", false) else Color(1, 0.95, 0.6))
+	# Vínculo Umbral: 40% do dano repete no monstro ligado
+	if _link_t > 0 and is_instance_valid(_link) and _link.is_alive() and not _sharing:
+		_link._sharing = true
+		_link._apply_damage(damage * 0.4, Color(0.75, 0.55, 1.0))
+		_link._sharing = false
+
+func _apply_damage(amount: float, color: Color) -> void:
+	if _rec_t > 0:
+		_rec += amount
+	hp = max(0.0, hp - amount)
+	Net.call_all(world, "fx_text", [position, str(snapped(amount, 0.1)).trim_suffix(".0"), color])
+	if is_boss():
+		var ratio := hp / max_hp
+		if not enraged and ratio <= BOSS_FURY_AT and hp > 0:
+			enraged = true
+			Net.call_all(world, "show_toast", [stats["furia_texto"], 3.0])
+			Net.call_all(world, "fx_named", ["chefe_furia", position, 4.0, Color(1, 0.2, 0.1, 0.8), 0.8])
+		var waves: Array = stats.get("invoca", [])
+		while _summons_done < waves.size() and ratio < waves[_summons_done][0] and hp > 0:
+			var tipos: Array = waves[_summons_done][1]
+			_summons_done += 1
+			for i in tipos.size():
+				var spot := position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / tipos.size()) * (radius + 2.0)
+				var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
+				if world._cell_at(cell.x, cell.y) == "#":
+					spot = position
+				var child = world.spawn_enemy(tipos[i], spot, 1.0, {"surge": true})
+				if child:
+					child.aggro = true
+	if hp <= 0:
+		_die()
+
+func _die() -> void:
+	_dead = true
+	if _sack != "":
+		world.spawn_pickup(_sack, position) # devolve a comida roubada
+		Net.call_all(world, "fx_text", [position + Vector3.UP * 1.5, "Devolveu a comida!", Color(1, 0.8, 0.4)])
+		_sack = ""
+	Net.call_all(self, "_corpse_fx", [])
+	if stats.has("explode") and not _exploded:
+		# estourou de vez: só fica a poça
+		Net.call_all(world, "add_zone", ["pus", position, PUS_RAIO, PUS_TIME, 1.0])
+		Net.call_all(world, "fx_named", ["inchado_estoura", position, PUS_RAIO, Color(0.7, 0.85, 0.2, 0.8), 0.4])
+	Net.call_all(world, "fx_named", ["monstro_morte", position, radius, stats["color"], 0.45])
+	world.on_enemy_died(self)
+	queue_free()
+
+# ---------- Visual ----------
+
+## Corpo cai e afunda no chão em vez de sumir de repente (roda em todos).
+@rpc("authority", "reliable")
+func _corpse_fx() -> void:
+	if not is_inside_tree() or world == null or _corpsed:
+		return
+	_corpsed = true
+	var body := Node3D.new()
+	world.add_child(body)
+	body.global_transform = global_transform
+	for part in [visual, _slot]:
+		if is_instance_valid(part) and part.get_parent() == self:
+			var t: Transform3D = part.transform
+			remove_child(part)
+			body.add_child(part)
+			part.transform = t
+	if is_instance_valid(_slot) and _slot.has_model() and _slot.has_state("morrer"):
+		_slot.play_once("morrer")
+	else:
+		var fall := -PI / 2 if randf() < 0.5 else PI / 2
+		var tw0 := body.create_tween()
+		tw0.tween_property(visual, "rotation:x", fall * 0.9, 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	var tw := body.create_tween()
+	tw.tween_interval(0.9)
+	tw.tween_property(body, "position:y", -1.6 * stats.get("scale", 1.0), 1.2).set_ease(Tween.EASE_IN)
+	tw.tween_callback(body.queue_free)
+
+func _update_visuals() -> void:
+	if _corpsed:
+		return
+	var delta := get_physics_process_delta_time()
+	var moved: float = (position - _last_pos).length() / max(delta, 0.0001)
+	_last_pos = position
+	if _slot.has_model():
+		if state == State.WINDUP:
+			_slot.set_loop("preparar" if _slot.has_state("preparar") else "parado")
+		elif disguised:
+			_slot.set_loop("disfarce")
+		else:
+			_slot.set_loop("andar" if moved > 0.5 else "parado")
+		if charging and _slot.has_state("correr"):
+			_slot.set_loop("correr")
+		if _last_state == State.WINDUP and state != State.WINDUP:
+			# animação com o nome do ataque se o modelo tiver (investida, rajada, bote...), senão "atacar"
+			_slot.play_once(attack_name if attack_name != "" and _slot.has_state(attack_name) else "atacar")
+		if _last_hp >= 0 and hp < _last_hp:
+			_slot.play_once("dano")
+	_last_state = state
+	if aggro and not _growled:
+		_growled = true
+		var pitch: float = clampf(1.3 / stats.get("scale", 1.0), 0.5, 1.6)
+		Som.play("grito_lamentadora" if kind == "lamentadora" else ("guincho" if kind == "morcego" else "rosnado"), position, 0.55, 0.1, pitch)
+	if _flash > 0:
+		_flash = max(0.0, _flash - delta)
+	if _squash > 0:
+		_squash = max(0.0, _squash - delta)
+		# achata e alarga no impacto, depois volta com um quiquezinho
+		var k := _squash / SQUASH_TIME
+		var amt := sin(k * PI) * (0.22 if k > 0.5 else 0.12 * sin(k * TAU * 2.0) + 0.1 * k)
+		visual.scale = _base_scale * Vector3(1.0 + amt, 1.0 - amt, 1.0 + amt)
+	elif visual.scale != _base_scale and kind != "inchado":
+		visual.scale = _base_scale
+	if hp != _last_hp:
+		if _last_hp >= 0 and hp < _last_hp:
+			Som.play("acerto", position, 0.8)
+			_flash = FLASH_TIME
+			_squash = SQUASH_TIME * (0.6 if is_boss() else 1.0)
+			_slot.freeze(HITSTOP)
+		_last_hp = hp
+		var filled := clampi(int(ceil(8.0 * hp / max_hp)), 0, 8)
+		_bar.text = "█".repeat(filled) + "░".repeat(8 - filled)
+		_bar.visible = not is_boss() and hp < max_hp
+	var windup := state == State.WINDUP
+	_mat.emission_enabled = windup or enraged
+	_mat.emission = Color(1, 0.3, 0.1) if windup else Color(0.6, 0.05, 0.02)
+	if enraged and _fury_light == null:
+		_fury_light = OmniLight3D.new()
+		_fury_light.light_color = Color(1, 0.2, 0.1)
+		_fury_light.omni_range = 5.0
+		_fury_light.light_energy = 1.5
+		_fury_light.position.y = 2.0
+		add_child(_fury_light)
+	visual.position.y = 0.08 if windup else 0.0
+	if lifted:
+		visual.position.y += 1.2 + sin(Time.get_ticks_msec() * 0.01) * 0.1
+	var now := Time.get_ticks_msec() * 0.001
+	if stats.get("voador", false):
+		visual.position.y += 0.9 + sin(now * 3.0 + _phase) * 0.15
+		if kind == "morcego":
+			for side in [-1, 1]:
+				var wing := _placeholder.get_node_or_null("Asa%d" % side)
+				if wing:
+					wing.rotation.z = sin(now * 22.0 + _phase) * 0.7 * side
+	if kind == "inchado":
+		var swell := 1.0 + (0.25 * (1.0 + sin(now * 25.0)) if windup else 0.04 * sin(now * 3.0))
+		_placeholder.scale = Vector3(swell, 1.0 + (swell - 1.0) * 0.6, swell)
+	if _frenzy_visible():
+		_mat.emission_enabled = true
+		_mat.emission = Color(0.7, 0.05, 0.05)
+	if aura > 0:
+		_mat.emission_enabled = true
+		_mat.emission = AURA_CORES[aura]
+	if _flash > 0:
+		_mat.emission_enabled = true
+		_mat.emission = Color(1, 1, 1)
+		_mat.emission_energy_multiplier = 2.0
+	else:
+		_mat.emission_energy_multiplier = 1.0
+	_update_overlay(windup, now)
+	# Rastejante enterrado / saindo da terra
+	if buried != _was_buried:
+		if _was_buried and not buried:
+			_rise_vis = SURGE_TIME * 0.6
+			if _slot.has_model() and _slot.has_state("surgir"):
+				_slot.play_once("surgir")
+		_was_buried = buried
+	if _mound:
+		_mound.visible = buried
+	visual.visible = not buried
+	_bar.visible = _bar.visible and not buried and not disguised
+	if _rise_vis > 0:
+		_rise_vis = max(0.0, _rise_vis - delta)
+		var k: float = 1.0 - _rise_vis / SURGE_TIME
+		visual.position.y += -1.8 * (1.0 - ease(k, 0.4))
+		visual.rotation.z = sin(now * 30.0) * 0.08 * (1.0 - k)
+
+func _frenzy_visible() -> bool:
+	return stats.get("frenesi", false) and hp < max_hp * FRENESI_AT
+	if stats.get("translucido", false):
+		visual.position.y += 0.3 + sin(Time.get_ticks_msec() * 0.004) * 0.12 # flutua
+
+# =====================================================================
+# Ilha da Fome (capítulos 7 e 8): monstros do ChatGPT. Tudo roda no anfitrião.
+# =====================================================================
+
+const ISLAND_KINDS := ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico",
+	"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao", "dono_despensa"]
+
+## Multiplicador de dano: Faminto que comeu, matilha, Incentivo do Apoiador e duelo do Desafiador.
+func _power_vs(t: Node3D) -> float:
+	var mult := 1.0
+	if _fed > 0 and kind == "faminto":
+		mult *= 1.5
+	if stats.get("matilha", false):
+		var pack := 0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != self and e.kind == kind and e.is_alive() and e.position.distance_to(position) <= 4.0:
+				pack += 1
+		mult *= 1.0 + 0.15 * mini(pack, 3) # em grupo batem mais: separem eles!
+	if _buffed > 0:
+		mult *= 1.4
+	if _duel_time > 0 and t == _duel_target:
+		mult *= 1.5
+	return mult
+
+func _island_speed() -> float:
+	var mult := 1.0
+	if _fed > 0 and kind == "faminto":
+		mult *= 1.3
+	if _buffed > 0:
+		mult *= 1.25
+	if _duel_time > 0:
+		mult *= 1.25
+	if _sack != "":
+		mult *= 1.15
+	return mult
+
+## Timers, marcas no chão (pratos, pães), guarda, armadilhas e duelo.
+func _island_tick(delta: float) -> void:
+	_fed = max(0.0, _fed - delta)
+	_buffed = max(0.0, _buffed - delta)
+	_flee = max(0.0, _flee - delta)
+	if _guard_broken > 0:
+		_guard_broken -= delta
+		if _guard_broken <= 0:
+			_guard = stats.get("guarda", 0.0)
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "GUARDA ERGUIDA", Color(0.6, 0.9, 1.0)])
+	for m in _marks:
+		m[1] -= delta
+		if m[1] <= 0:
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and not p.rolling and p.position.distance_to(m[0]) <= m[2] + 0.3:
+					_hurt(p, m[3])
+					if m[6] > 0:
+						Net.call_peer(p, p.peer_id, "apply_slow", [m[6]])
+			Net.call_all(world, "fx_named", [m[4], m[0], m[2], m[5], 0.4])
+	_marks = _marks.filter(func(m): return m[1] > 0)
+	for t in _traps:
+		t[1] -= delta
+	_traps = _traps.filter(func(t): return t[1] > 0)
+	if _duel_time > 0:
+		_duel_time -= delta
+		_duel_mark -= delta
+		var lost := _duel_hp - hp > max_hp * 0.4 # apanhou muito: desiste do duelo
+		if _duel_time <= 0 or lost or not is_instance_valid(_duel_target) or _duel_target.downed:
+			_duel_time = 0.0
+			_duel_target = null
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 2.2, "Fim do duelo", Color(1, 0.85, 0.3)])
+		elif _duel_mark <= 0:
+			_duel_mark = 1.0
+			Net.call_all(world, "fx_named", ["desafio_marca", _duel_target.position, 1.0, Color(1, 0.8, 0.2, 0.8), 1.0])
+	aura = 3 if _duel_time > 0 else (1 if _buffed > 0 else (2 if _fed > 0 else 0))
+
+## Marca no chão que explode depois de um tempo (prato, pão).
+func _add_mark(pos: Vector3, delay: float, raio: float, dmg: float, warn: String, boom: String, color: Color, slow := 0.0) -> void:
+	pos.y = 0
+	_marks.append([pos, delay, raio, dmg, boom, color, slow])
+	Net.call_all(world, "fx_named", [warn, pos, raio, Color(color.r, color.g, color.b, 0.5), delay])
+
+func _foods_near(reach: float) -> Node3D:
+	var best: Node3D = null
+	var best_d := reach
+	for f in get_tree().get_nodes_in_group("food"):
+		var d: float = f.position.distance_to(position)
+		if d < best_d and world.has_line_of_sight(position, f.position):
+			best = f
+			best_d = d
+	return best
+
+## Pega/come a comida se estiver em cima dela.
+func _try_grab_food() -> bool:
+	if not is_instance_valid(_food) or _food.position.distance_to(position) > PEGAR_COMIDA:
+		return false
+	var food_kind: String = _food.kind
+	var spot: Vector3 = _food.position
+	_food.queue_free()
+	_food = null
+	match kind:
+		"catador":
+			_sack = food_kind
+			_flee = 99.0
+			Net.call_all(world, "fx_text", [spot + Vector3.UP * 1.5, "Pegou a comida!", Color(1, 0.6, 0.3)])
+			Net.call_all(world, "fx_named", ["catador_pega", spot, 1.0, Color(1, 0.6, 0.3, 0.8), 0.4])
+		"faminto":
+			_fed = FOME_TEMPO
+			_start_windup("furia", 0.65)
+			Net.call_all(world, "fx_text", [spot + Vector3.UP * 1.8, "FÚRIA DA FOME!", Color(1, 0.45, 0.1)])
+			Net.call_all(world, "fx_named", ["faminto_come", spot, 1.4, Color(1, 0.5, 0.1, 0.8), 0.65])
+		_:
+			hp = min(max_hp, hp + max_hp * 0.25) # Gladiador ferido se recupera comendo
+			Net.call_all(world, "fx_text", [spot + Vector3.UP * 2.2, "+%d" % int(max_hp * 0.25), Color(0.5, 1, 0.4)])
+			Net.call_all(world, "fx_named", ["faminto_come", spot, 1.6, Color(0.5, 1, 0.3, 0.8), 0.5])
+	return true
+
+## Movimento próprio (procurar comida, fugir com o saco). Devolve null pra seguir o normal.
+func _island_move():
+	var hungry: bool = (kind == "catador" and _sack == "") or (kind == "faminto" and _fed <= 0) \
+		or (kind == "gladiador" and hp < max_hp * 0.5)
+	if hungry:
+		if not is_instance_valid(_food) or _food.is_queued_for_deletion():
+			_food = _foods_near(COMIDA_ALCANCE + (3.0 if kind == "gladiador" else 0.0))
+		if is_instance_valid(_food):
+			# Faminto só larga a luta se a comida estiver mais perto que o jogador
+			if kind != "faminto" or not is_instance_valid(_target) \
+					or _food.position.distance_to(position) < _target.position.distance_to(position):
+				if _try_grab_food():
+					return Vector3.ZERO
+				var to: Vector3 = _food.position - position
+				to.y = 0
+				rotation.y = atan2(-to.x, -to.z)
+				state = State.CHASE
+				return to.normalized()
+	if _sack != "" and _flee > 0:
+		# foge do jogador mais perto com a comida
+		var near: Node3D = null
+		var near_d := 12.0
+		for p in get_tree().get_nodes_in_group("players"):
+			if not p.downed and p.position.distance_to(position) < near_d:
+				near = p
+				near_d = p.position.distance_to(position)
+		if near:
+			var away: Vector3 = position - near.position
+			away.y = 0
+			rotation.y = atan2(-away.x, -away.z)
+			state = State.CHASE
+			return away.normalized()
+		return Vector3.ZERO
+	return null
+
+## Mímico parado fingindo ser baú (com uma maçã de isca na frente).
+func _disguise_tick() -> void:
+	velocity = Vector3.ZERO
+	if not _bait_done:
+		_bait_done = true
+		var spot := position - global_transform.basis.z * 1.5
+		var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
+		if world._cell_at(cell.x, cell.y) != "#":
+			world.spawn_pickup("maca", spot)
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed and not p.invisible and p.position.distance_to(position) <= 3.2:
+			_reveal(p)
+			return
+
+func _reveal(p: Node3D) -> void:
+	disguised = false
+	aggro = true
+	if p:
+		_target = p
+	var to: Vector3 = (p.position if p else position + Vector3.FORWARD) - position
+	to.y = 0
+	if to.length() > 0.1:
+		rotation.y = atan2(-to.x, -to.z)
+	_start_windup("mordida", 0.45)
+	Net.call_all(world, "fx_named", ["mimico_revela", position, 1.8, Color(0.95, 0.3, 0.3, 0.8), 0.45])
+	Net.call_all(world, "fx_text", [position + Vector3.UP * 1.8, "ERA UM MÍMICO!", Color(1, 0.35, 0.3)])
+
+func _hit_guard(damage: float) -> void:
+	_guard -= damage
+	if _guard <= 0:
+		_guard_broken = GUARDA_QUEBRADA * (0.7 if enraged else 1.0)
+		_stun = max(_stun, 0.8 if is_boss() else 1.2)
+		state = State.IDLE
+		Net.call_all(world, "fx_text", [position + Vector3.UP * 2.2, "GUARDA QUEBRADA!", Color(1, 0.85, 0.3)])
+		Net.call_all(world, "fx_named", ["guarda_quebra", position, 1.8, Color(1, 0.8, 0.3, 0.9), 0.5])
+
+## Começa os ataques especiais dos monstros da ilha. Devolve true se começou um.
+func _island_special(dist: float, dir: Vector3) -> bool:
+	match kind:
+		"catador":
+			if _sack == "" and is_instance_valid(_food):
+				var to: Vector3 = _food.position - position
+				to.y = 0
+				if to.length() > 3.0 and to.length() < 8.0 and randf() < 0.06:
+					_dash_dir = to.normalized()
+					_start_windup("investida", 0.33)
+					Net.call_all(self, "_fx_dash_line", [_dash_dir, to.length() + 0.5, 0.6, 0.33])
+					return true
+		"ladrao":
+			if _sack == "" and dist > 2.0 and dist < 5.5 and randf() < 0.05:
+				_dash_dir = dir
+				_start_windup("roubar", 0.4)
+				Net.call_all(self, "_fx_dash_line", [dir, 12.0 * 0.32 + 1.0, 0.7, 0.4])
+				return true
+		"cozinheiro":
+			if dist <= stats["range"] and randf() < 0.35:
+				_start_windup("chuva", 0.82)
+				Net.call_all(world, "fx_named", ["cozinheiro_chuva", position, 1.6, Color(1, 0.9, 0.8, 0.7), _windup])
+				return true
+		"guardiao_despensa", "dono_despensa":
+			if _guard_broken <= 0 and dist > 3.0 and dist < 7.5 and randf() < (0.3 if is_boss() else 0.04):
+				_dash_dir = dir
+				_start_windup("bloquear", 0.75)
+				Net.call_all(self, "_fx_dash_line", [dir, 10.0 * 0.45 + 1.5, 1.6 if is_boss() else 1.0, 0.75])
+				return true
+			if is_boss() and dist > stats["slam_radius"] * 0.85 and randf() < 0.5:
+				_start_windup("chuva", 0.8)
+				Net.call_all(world, "fx_named", ["cozinheiro_chuva", position, 2.2, Color(1, 0.9, 0.8, 0.7), _windup])
+				return true
+		"corredor":
+			if dist > 3.0 and dist < 8.0 and randf() < 0.05:
+				_dash_dir = dir
+				_start_windup("investida", 0.45)
+				Net.call_all(self, "_fx_dash_line", [dir, 14.0 * 0.4 + 1.0, 0.8, 0.45])
+				return true
+		"armadilhador":
+			if _traps.size() < ARMADILHA_MAX and dist <= stats["range"] and randf() < 0.05 and is_instance_valid(_target):
+				_leap_to = Vector3(_target.position.x, 0, _target.position.z)
+				_start_windup("armadilha", 0.66)
+				Net.call_all(world, "fx_named", ["armadilha_aviso", _leap_to, ARMADILHA_RAIO, Color(0.9, 0.5, 0.2, 0.6), _windup])
+				return true
+		"desafiador":
+			if _duel_time <= 0 and dist <= 8.0 and randf() < 0.04 and is_instance_valid(_target) and not _target.is_in_group("allies"):
+				_start_windup("desafio", 0.73)
+				Net.call_all(world, "fx_named", ["desafio_inicio", position, 1.6, Color(1, 0.8, 0.2, 0.8), _windup])
+				return true
+		"apoiador":
+			if _buffed <= 0 and randf() < 0.05:
+				var friends := 0
+				for e in get_tree().get_nodes_in_group("enemies"):
+					if e != self and e.is_alive() and e.position.distance_to(position) <= INCENTIVO_RAIO:
+						friends += 1
+				if friends > 0:
+					_start_windup("incentivo", 0.85)
+					Net.call_all(world, "fx_named", ["apoiador_incentivo_aviso", position, INCENTIVO_RAIO, Color(0.75, 0.35, 1, 0.4), _windup])
+					return true
+		"atirador":
+			if dist <= stats["range"]:
+				_dash_dir = dir
+				_start_windup("flecha", stats["windup"])
+				Net.call_all(self, "_fx_line", [dir, stats["range"], 0.25, _windup, Color(0.6, 1, 0.2, 0.35), false])
+				return true
+		"campeao":
+			var roll := randf()
+			if dist <= SUPREMO_RAIO and roll < (0.45 if enraged else 0.3):
+				_supremos = 2 if enraged else 1
+				_start_windup("supremo", 0.93)
+				Net.call_all(world, "fx_named", ["campeao_supremo_aviso", position, SUPREMO_RAIO, Color(1, 0.2, 0.1, 0.5), _windup])
+				return true
+			if dist > 5.0 and roll < 0.6:
+				_dash_dir = dir
+				_start_windup("investida", 0.8)
+				Net.call_all(self, "_fx_dash_line", [dir, BOSS_CHARGE_SPEED * BOSS_CHARGE_TIME + 1.5, 2.0, _windup])
+				return true
+	return false
+
+## Resolve os ataques dos monstros da ilha. Devolve true se tratou.
+func _island_attack() -> bool:
+	if not (kind in ISLAND_KINDS):
+		return false
+	match attack_name:
+		"investida":
+			if kind == "catador":
+				var length := 8.0
+				if is_instance_valid(_food):
+					length = _food.position.distance_to(position)
+				_start_dash(11.0, clampf(length / 11.0, 0.15, 0.7), stats["damage"])
+			elif kind == "corredor":
+				_start_dash(14.0, 0.4, stats["damage"] + 1.0)
+				_combo = 2 # depois da investida emenda golpes rápidos
+			else:
+				_start_dash(BOSS_CHARGE_SPEED * (1.15 if enraged else 1.0), BOSS_CHARGE_TIME, BOSS_CHARGE_DAMAGE + 2.0)
+			return true
+		"roubar":
+			_start_dash(12.0, 0.32, stats["damage"])
+			_attack_cd = stats["cooldown"] + 1.0
+			return true
+		"bloquear":
+			_start_dash(10.0, 0.45, stats["damage"])
+			return true
+		"furia":
+			return true # o Faminto termina de comer
+		"chuva":
+			_plate_rain()
+			return true
+		"armadilha":
+			_traps.append([_leap_to, ARMADILHA_TEMPO])
+			Net.call_all(world, "add_zone", ["espinhos", _leap_to, ARMADILHA_RAIO, ARMADILHA_TEMPO, 1.0])
+			return true
+		"desafio":
+			if is_instance_valid(_target) and _valid_target(_target) and not _target.is_in_group("allies"):
+				_duel_target = _target
+				_duel_time = DUELO_TEMPO
+				_duel_hp = hp
+				_duel_mark = 0.0
+				Net.call_peer(_target, _target.peer_id, "host_toast", ["O Desafiador te chamou pro DUELO! Ele fica mais forte contra você."])
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 2.2, "DUELO!", Color(1, 0.85, 0.3)])
+			return true
+		"incentivo":
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.is_alive() and e.position.distance_to(position) <= INCENTIVO_RAIO and not e.is_boss():
+					e._buffed = INCENTIVO_TEMPO
+			Net.call_all(world, "fx_named", ["apoiador_incentivo", position, INCENTIVO_RAIO, Color(0.75, 0.35, 1, 0.6), 0.6])
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "INCENTIVO!", Color(0.8, 0.5, 1)])
+			return true
+		"flecha":
+			world.spawn_projectile(position + Vector3(0, 1.2, 0) + _dash_dir * 0.6, _dash_dir, stats["damage"], "veneno")
+			return true
+		"supremo":
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and p.position.distance_to(position) <= SUPREMO_RAIO + 0.4:
+					_hurt(p, stats["damage"] * 1.3)
+			for a in get_tree().get_nodes_in_group("allies"):
+				if a.targetable() and a.position.distance_to(position) <= SUPREMO_RAIO + 0.4:
+					a.take_damage_host(stats["damage"])
+			Net.call_all(world, "fx_named", ["campeao_supremo", position, SUPREMO_RAIO, Color(1, 0.75, 0.2, 0.9), 0.5])
+			_supremos -= 1
+			if _supremos > 0:
+				_start_windup("supremo", 0.5) # fúria: gira de novo
+			else:
+				_stun = CANSADO_TEMPO # cansou: hora de bater!
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 3.0, "CANSADO!", Color(1, 0.9, 0.3)])
+			return true
+		"arremesso":
+			if is_instance_valid(_target):
+				var to: Vector3 = _target.position
+				_add_mark(to, 0.9, PAO_RAIO, stats["damage"], "pao_aviso", "pao_explosao", Color(1, 0.75, 0.35))
+				Net.call_all(world, "lob_fx", [position + Vector3.UP * 1.6, to, 0.9, "pao", Color(0.95, 0.7, 0.35)])
+			return true
+		"mordida":
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and p.position.distance_to(position) <= stats["range"] + 1.3: # bote da tampa
+					_hurt(p, stats["damage"])
+			return true
+		"golpe":
+			if stats.has("arco"):
+				_arc_hit(stats["arco"], stats["damage"])
+				return true
+	# golpe comum (corpo a corpo) ou tiro
+	if stats.has("tiro") or stats.has("keep_distance"):
+		if is_instance_valid(_target):
+			var d := (_target.position - position)
+			d.y = 0
+			d = d.normalized()
+			world.spawn_projectile(position + Vector3(0, 1.1, 0) + d * (radius + 0.3), d, _out(stats["damage"]), stats.get("tiro", "flecha"))
+		return true
+	if stats.has("arco"):
+		_arc_hit(stats["arco"], stats["damage"])
+	elif stats.has("slam_radius") and attack_name == "pisao":
+		return false # pisão normal (_slam)
+	elif is_instance_valid(_target) and _valid_target(_target) \
+			and _target.position.distance_to(position) <= stats["range"] + 0.9:
+		_hurt(_target, stats["damage"])
+	if _combo > 0:
+		_combo -= 1
+		_attack_cd *= 0.35 # Corredor: golpes curtos emendados
+	return true
+
+## Golpe em arco na frente (Gladiador, Campeão).
+func _arc_hit(reach: float, dmg: float) -> void:
+	var forward := -global_transform.basis.z
+	for p in get_tree().get_nodes_in_group("players"):
+		var to: Vector3 = p.position - position
+		to.y = 0
+		if not p.downed and to.length() <= reach + 0.4 and (to.length() < 0.8 or forward.dot(to.normalized()) > -0.2):
+			_hurt(p, dmg)
+	for a in get_tree().get_nodes_in_group("allies"):
+		if a.targetable() and a.position.distance_to(position) <= reach:
+			a.take_damage_host(dmg)
+
+## Chuva de Pratos: marcas em volta dos jogadores, caindo uma depois da outra.
+func _plate_rain() -> void:
+	var spots: Array = []
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed and p.position.distance_to(position) < 16.0:
+			spots.append(Vector3(p.position.x, 0, p.position.z))
+	if spots.is_empty() and is_instance_valid(_target):
+		spots.append(_target.position)
+	var center: Vector3 = spots[0] if not spots.is_empty() else position
+	var extra := (4 if enraged else 3) if is_boss() else 2
+	for i in extra:
+		spots.append(center + Vector3(randf_range(-3.5, 3.5), 0, randf_range(-3.5, 3.5)))
+	for i in spots.size():
+		var delay := 0.7 + 0.22 * i
+		_add_mark(spots[i], delay, PRATO_RAIO, PRATO_DANO, "prato_aviso", "prato_quebra", Color(1, 0.95, 0.85))
+		Net.call_all(world, "lob_fx", [position + Vector3.UP * 2.0, spots[i], delay, "prato", Color(1, 1, 0.95)])
+	# Refeição falsa: às vezes sobra um hambúrguer que machuca quem pegar
+	if randf() < 0.4 and spots.size() > 1:
+		var fake: Vector3 = spots[spots.size() - 1]
+		var cell := Vector2i(floori(fake.x / world.CELL), floori(fake.z / world.CELL))
+		if world._cell_at(cell.x, cell.y) != "#":
+			world.spawn_pickup("falsa", fake)
+
+## Quem a investida acertou (o Ladrão rouba).
+func _on_dash_hit(p: Node3D) -> void:
+	if kind == "ladrao" and _sack == "":
+		_sack = "pizza"
+		_flee = ROUBO_FUGA
+		_dash_time = 0.0
+		Net.call_peer(p, p.peer_id, "get_robbed", [])
+		Net.call_all(world, "fx_named", ["ladrao_rouba", p.position, 1.2, Color(0.3, 1, 0.8, 0.8), 0.4])
+		Net.call_all(world, "fx_text", [p.position + Vector3.UP * 2.0, "ROUBOU!", Color(0.4, 1, 0.8)])
+
+## Brilho por cima do modelo do Codex: golpe (branco), preparando (laranja), aura, frenesi, fúria.
+func _update_overlay(windup: bool, now: float) -> void:
+	if _overlay == null:
+		return
+	var c := Color(0, 0, 0, 0)
+	if _frenzy_visible():
+		c = Color(0.8, 0.05, 0.05, 0.35)
+	if aura > 0:
+		var a: Color = AURA_CORES[aura]
+		c = Color(a.r, a.g, a.b, 0.28 + 0.1 * sin(now * 6.0))
+	if enraged:
+		c = Color(0.7, 0.08, 0.04, 0.22)
+	if windup:
+		c = Color(1, 0.35, 0.1, 0.25 + 0.2 * (0.5 + 0.5 * sin(now * 20.0)))
+	if _flash > 0:
+		c = Color(1, 1, 1, 0.7)
+	_overlay.albedo_color = c

@@ -1,0 +1,316 @@
+extends Node
+## Equipamentos (luva, pulseira, armadura, escudo, bota, colar). Salvo neste computador em user://itens.json.
+## Cada personagem usa até 6 peças (uma por tipo). O que sobra vai pra bolsa, que é de todos os personagens.
+
+signal changed()
+
+const SAVE_PATH := "user://itens.json"
+const BAG_SIZE := 24
+
+## stat: o que a peça melhora. base: valor de uma peça comum no capítulo 1.
+## dano/defesa/velocidade/sorte/vel_ataque são frações (0.06 = 6%); vida é em pontos.
+const TIPOS := {
+	"arma": {"nome": "Arma", "stat": "dano", "base": 0.10, "icone": "⚔"},
+	"luva": {"nome": "Luva", "stat": "dano", "base": 0.06, "icone": "✊"},
+	"pulseira": {"nome": "Pulseira", "stat": "vel_ataque", "base": 0.06, "icone": "◎"},
+	"armadura": {"nome": "Armadura", "stat": "vida", "base": 3.0, "icone": "▣"},
+	"escudo": {"nome": "Escudo", "stat": "defesa", "base": 0.06, "icone": "⬟"},
+	"bota": {"nome": "Bota", "stat": "velocidade", "base": 0.06, "icone": "➶"},
+	"colar": {"nome": "Colar da Sorte", "stat": "sorte", "base": 0.20, "icone": "✦"},
+}
+const ORDEM := ["arma", "luva", "pulseira", "armadura", "escudo", "bota", "colar"]
+
+const STATS := {
+	"dano": {"nome": "dano", "pct": true, "extra": 0.04},
+	"vel_ataque": {"nome": "velocidade de ataque", "pct": true, "extra": 0.04},
+	"vida": {"nome": "vida", "pct": false, "extra": 2.0},
+	"defesa": {"nome": "defesa", "pct": true, "extra": 0.04},
+	"velocidade": {"nome": "velocidade", "pct": true, "extra": 0.04},
+	"sorte": {"nome": "sorte (mais drops)", "pct": true, "extra": 0.12},
+}
+## Limites do total somado de todas as peças.
+const LIMITES := {"dano": 1.5, "vel_ataque": 0.5, "vida": 40.0, "defesa": 0.5, "velocidade": 0.35, "sorte": 2.0}
+
+const RARIDADES := {
+	"comum": {"nome": "Comum", "mult": 1.0, "cor": Color(0.82, 0.84, 0.88), "extras": 0},
+	"raro": {"nome": "Raro", "mult": 1.6, "cor": Color(0.35, 0.65, 1.0), "extras": 1},
+	"epico": {"nome": "Épico", "mult": 2.3, "cor": Color(0.75, 0.4, 1.0), "extras": 1},
+	"lendario": {"nome": "Lendário", "mult": 3.2, "cor": Color(1.0, 0.6, 0.15), "extras": 2},
+	"unico": {"nome": "Único de Chefe", "mult": 3.6, "cor": Color(1.0, 0.3, 0.35), "extras": 2},
+}
+const RARIDADE_ORDEM := ["comum", "raro", "epico", "lendario", "unico"]
+
+## Aparência das armas (o modelo é montado em scripts/arma_visual.gd e aparece na mão).
+const ARMAS := {"espada": "Espada", "machado": "Machado", "martelo": "Martelo", "adaga": "Adaga", "lanca": "Lança"}
+
+## Itens únicos: cada chefe solta o seu, pra todo mundo do grupo, sempre que é derrotado.
+## O efeito especial vale enquanto a peça estiver vestida.
+const UNICOS := {
+	"chefe": {"tipo": "arma", "visual": "martelo", "nome": "Martelo do Guardião", "efeito": "onda",
+		"stats": {"dano": 0.30, "vida": 6.0}, "efeito_desc": "A cada 4 golpes, uma onda de choque em volta do alvo (4 de dano)."},
+	"matriarca": {"tipo": "luva", "nome": "Presas da Matriarca", "efeito": "sangue",
+		"stats": {"dano": 0.22, "vel_ataque": 0.12}, "efeito_desc": "Todo golpe faz o monstro sangrar."},
+	"coroado": {"tipo": "colar", "nome": "Coroa das Cinzas", "efeito": "brasa",
+		"stats": {"sorte": 0.6, "dano": 0.15}, "efeito_desc": "20% de chance do golpe explodir em brasa (5 de dano em 2 m)."},
+	"gigante": {"tipo": "armadura", "nome": "Coração do Gigante", "efeito": "gelo",
+		"stats": {"vida": 16.0, "defesa": 0.12}, "efeito_desc": "Seus golpes deixam os monstros lentos por 2 s."},
+	"sombra": {"tipo": "arma", "visual": "espada", "nome": "Lâmina da Sombra Ancestral", "efeito": "sombra",
+		"stats": {"dano": 0.45, "velocidade": 0.08}, "efeito_desc": "+15% de chance de Golpe Crítico (dano dobrado)."},
+	"coveiro": {"tipo": "arma", "visual": "machado", "nome": "Pá-Machado do Coveiro", "efeito": "vampiro",
+		"stats": {"dano": 0.40, "vida": 8.0}, "efeito_desc": "Cada monstro que o grupo derruba te cura 1."},
+	"dono_despensa": {"tipo": "escudo", "nome": "Tampa de Panela do Dono", "efeito": "banquete",
+		"stats": {"defesa": 0.25, "vida": 10.0}, "efeito_desc": "Comida cura o dobro."},
+	"campeao": {"tipo": "bota", "nome": "Chuteira do Campeão", "efeito": "campeao",
+		"stats": {"velocidade": 0.2, "dano": 0.2}, "efeito_desc": "Rolar dá +40% de dano por 3 s."},
+}
+## Nome pelo material, que melhora a cada capítulo.
+const MATERIAIS := ["de Couro", "de Ferro", "de Prata", "de Ouro", "de Obsidiana", "Ancestral"]
+
+var _equipped := {} # character_id → {tipo: item}
+var _bag: Array = []
+
+func _ready() -> void:
+	_load()
+
+# ---------- Sorteio (anfitrião) ----------
+
+## Sorteia uma peça. tier = capítulo (0, 1, 2...). sorte melhora a raridade. chefe garante pelo menos Raro.
+static func roll(tier: int, sorte := 0.0, chefe := false) -> Dictionary:
+	var tipo: String = ORDEM[randi() % ORDEM.size()]
+	var pesos := [60.0, 28.0, 10.0, 2.0]
+	if chefe:
+		pesos = [0.0, 55.0, 33.0, 12.0]
+	# sorte e capítulos mais difíceis puxam pra raridades melhores
+	var bonus := 1.0 + sorte * 0.5 + tier * 0.15
+	for i in range(1, 4):
+		pesos[i] *= bonus
+	var total := 0.0
+	for w in pesos:
+		total += w
+	var r := randf() * total
+	var raridade := "comum"
+	for i in 4:
+		r -= pesos[i]
+		if r <= 0:
+			raridade = RARIDADE_ORDEM[i]
+			break
+	return make(tipo, raridade, tier)
+
+static func make(tipo: String, raridade: String, tier: int) -> Dictionary:
+	var info: Dictionary = TIPOS[tipo]
+	var rar: Dictionary = RARIDADES[raridade]
+	var escala: float = float(rar["mult"]) * (1.0 + 0.3 * tier) * randf_range(0.9, 1.1)
+	var stats := {info["stat"]: snappedf(float(info["base"]) * escala, 0.01 if STATS[info["stat"]]["pct"] else 1.0)}
+	var outros: Array = STATS.keys().filter(func(s): return s != info["stat"])
+	outros.shuffle()
+	for i in int(rar["extras"]):
+		var s: String = outros[i]
+		var extra: float = float(STATS[s]["extra"]) * (1.0 + 0.3 * tier) * float(rar["mult"]) * 0.6
+		stats[s] = snappedf(extra, 0.01 if STATS[s]["pct"] else 1.0)
+	var material: String = MATERIAIS[clampi(tier, 0, MATERIAIS.size() - 1)]
+	var item := {"tipo": tipo, "raridade": raridade, "tier": tier, "nome": "%s %s" % [info["nome"], material], "stats": stats}
+	if tipo == "arma":
+		var visual: String = ARMAS.keys()[randi() % ARMAS.size()]
+		item["visual"] = visual
+		item["nome"] = "%s %s" % [ARMAS[visual], material]
+	return item
+
+## O item único de um chefe (fica mais forte em capítulos mais difíceis).
+static func make_unique(boss_kind: String, tier: int) -> Dictionary:
+	var u: Dictionary = UNICOS.get(boss_kind, {})
+	if u.is_empty():
+		return {}
+	var stats := {}
+	for st in u["stats"]:
+		stats[st] = snappedf(float(u["stats"][st]) * (1.0 + 0.15 * tier), 0.01 if STATS[st]["pct"] else 1.0)
+	var item := {"tipo": u["tipo"], "raridade": "unico", "tier": tier, "nome": u["nome"], "stats": stats, "efeito": u["efeito"]}
+	if u.has("visual"):
+		item["visual"] = u["visual"]
+	return item
+
+## Efeitos especiais vestidos por um personagem (itens únicos).
+func effects(character_id: String) -> Array:
+	var out := []
+	for tipo in equipped(character_id):
+		var ef := str(equipped(character_id)[tipo].get("efeito", ""))
+		if ef != "":
+			out.append(ef)
+	return out
+
+func has_effect(character_id: String, efeito: String) -> bool:
+	return efeito in effects(character_id)
+
+static func effect_text(efeito: String) -> String:
+	for k in UNICOS:
+		if UNICOS[k]["efeito"] == efeito:
+			return UNICOS[k]["efeito_desc"]
+	return ""
+
+## Aparência da arma vestida ("espada:raro"), ou "" sem arma.
+func weapon_look(character_id: String) -> String:
+	var arma: Dictionary = equipped(character_id).get("arma", {})
+	if arma.is_empty():
+		return ""
+	return "%s:%s" % [arma.get("visual", "espada"), arma.get("raridade", "comum")]
+
+## Item válido vindo da rede ou do save (evita valores absurdos).
+static func sanitize(item) -> Dictionary:
+	if typeof(item) != TYPE_DICTIONARY or not TIPOS.has(item.get("tipo", "")) or not RARIDADES.has(item.get("raridade", "")):
+		return {}
+	var tier: int = clampi(int(item.get("tier", 0)), 0, 10)
+	var clean := {"tipo": item["tipo"], "raridade": item["raridade"], "tier": tier,
+		"nome": str(item.get("nome", TIPOS[item["tipo"]]["nome"])).left(40), "stats": {}}
+	if ARMAS.has(str(item.get("visual", ""))):
+		clean["visual"] = str(item["visual"])
+	elif clean["tipo"] == "arma":
+		clean["visual"] = "espada"
+	var ef := str(item.get("efeito", ""))
+	for k in UNICOS:
+		if UNICOS[k]["efeito"] == ef:
+			clean["efeito"] = ef
+	var raw = item.get("stats", {})
+	if typeof(raw) == TYPE_DICTIONARY:
+		for s in raw:
+			if STATS.has(s):
+				clean["stats"][s] = clampf(float(raw[s]), 0.0, float(LIMITES[s]))
+	return clean
+
+# ---------- Equipar ----------
+
+func equipped(character_id: String) -> Dictionary:
+	if not _equipped.has(character_id):
+		_equipped[character_id] = {}
+	return _equipped[character_id]
+
+func bag() -> Array:
+	return _bag
+
+## Pontuação simples pra comparar peças do mesmo tipo.
+static func score(item: Dictionary) -> float:
+	var total := 8.0 if item.has("efeito") else 0.0 # item único vale mais
+	for s in item.get("stats", {}):
+		var v: float = item["stats"][s]
+		total += v / float(STATS[s]["extra"])
+	return total
+
+## Pega uma peça: veste se o espaço estiver vazio ou se for melhor; senão vai pra bolsa.
+## Devolve "equipou", "bolsa" ou "cheia".
+func receive(character_id: String, item: Dictionary) -> String:
+	item = sanitize(item)
+	if item.is_empty():
+		return "cheia"
+	var eq := equipped(character_id)
+	var tipo: String = item["tipo"]
+	var result := "equipou"
+	if eq.has(tipo):
+		if score(item) > score(eq[tipo]):
+			if not _to_bag(eq[tipo]):
+				result = "cheia"
+			eq[tipo] = item
+		else:
+			result = "bolsa" if _to_bag(item) else "cheia"
+	else:
+		eq[tipo] = item
+	_save()
+	changed.emit()
+	return result
+
+func _to_bag(item: Dictionary) -> bool:
+	if _bag.size() >= BAG_SIZE:
+		return false
+	_bag.append(item)
+	return true
+
+## Veste a peça da bolsa (a que estava vestida volta pra bolsa).
+func equip_from_bag(character_id: String, index: int) -> void:
+	if index < 0 or index >= _bag.size():
+		return
+	var item: Dictionary = _bag[index]
+	_bag.remove_at(index)
+	var eq := equipped(character_id)
+	if eq.has(item["tipo"]):
+		_bag.insert(index, eq[item["tipo"]])
+	eq[item["tipo"]] = item
+	_save()
+	changed.emit()
+
+func unequip(character_id: String, tipo: String) -> void:
+	var eq := equipped(character_id)
+	if eq.has(tipo) and _bag.size() < BAG_SIZE:
+		_bag.append(eq[tipo])
+		eq.erase(tipo)
+		_save()
+		changed.emit()
+
+func discard(index: int) -> void:
+	if index >= 0 and index < _bag.size():
+		_bag.remove_at(index)
+		_save()
+		changed.emit()
+
+# ---------- Efeitos ----------
+
+## Soma de um atributo em todas as peças vestidas (já com o limite).
+func stat(character_id: String, s: String) -> float:
+	var total := 0.0
+	for tipo in equipped(character_id):
+		total += float(equipped(character_id)[tipo]["stats"].get(s, 0.0))
+	return min(total, float(LIMITES.get(s, 1.0)))
+
+static func stat_text(s: String, value: float) -> String:
+	if STATS[s]["pct"]:
+		return "+%d%% %s" % [int(round(value * 100)), STATS[s]["nome"]]
+	return "+%d %s" % [int(value), STATS[s]["nome"]]
+
+static func describe(item: Dictionary) -> String:
+	var parts := []
+	for s in item.get("stats", {}):
+		parts.append(stat_text(s, item["stats"][s]))
+	var text := ", ".join(parts)
+	if item.has("efeito"):
+		text += ". " + effect_text(str(item["efeito"]))
+	return text
+
+static func full_name(item: Dictionary) -> String:
+	return "%s (%s)" % [item.get("nome", "?"), RARIDADES[item["raridade"]]["nome"]]
+
+func has_items() -> bool:
+	if not _bag.is_empty():
+		return true
+	for c in _equipped:
+		if not _equipped[c].is_empty():
+			return true
+	return false
+
+# ---------- Save ----------
+
+func _save() -> void:
+	Data.save_json(SAVE_PATH, {"vestidos": _equipped, "bolsa": _bag})
+
+func _load() -> void:
+	_equipped = {}
+	_bag = []
+	var data = Data.load_json(SAVE_PATH)
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	var vest = data.get("vestidos", {})
+	if typeof(vest) == TYPE_DICTIONARY:
+		for c in vest:
+			if not Data.CHARACTERS.has(c) or typeof(vest[c]) != TYPE_DICTIONARY:
+				continue
+			_equipped[c] = {}
+			for tipo in vest[c]:
+				var item := sanitize(vest[c][tipo])
+				if not item.is_empty() and item["tipo"] == tipo:
+					_equipped[c][tipo] = item
+	var b = data.get("bolsa", [])
+	if typeof(b) == TYPE_ARRAY:
+		for raw in b:
+			var item := sanitize(raw)
+			if not item.is_empty() and _bag.size() < BAG_SIZE:
+				_bag.append(item)
+
+## Só para os testes: começa do zero.
+func reset_for_tests() -> void:
+	_equipped = {}
+	_bag = []

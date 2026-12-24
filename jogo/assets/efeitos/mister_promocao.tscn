@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+[sub_resource type="Shader" id="SChao"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform float prog = 0.0;
+float hash(vec2 q){ return fract(sin(dot(q,vec2(39.9,71.2)))*2843.253); }
+float band(float v,float w){return 1.0-smoothstep(w,w+0.006,abs(v));}
+void fragment(){
+ vec2 p=UV*2.0-1.0;
+ float t=TIME, a=atan(p.y,p.x), h=length(p), alpha=0.0;
+ vec3 c=vec3(0.0);
+ float wave=1.0-pow(1.0-prog,3.0);
+ float fade=1.0-smoothstep(0.52,1.0,prog);
+ float ring=band(h-wave*0.97,0.018);
+ float mask=step(h,wave)*fade;
+
+ float flash=band(h-wave*0.72,0.03)*step(0.0,cos(16.0*a))+band(h-wave*0.42,0.015);
+ float rays=pow(max(0.0,sin(14.0*a+prog)),9.0)*(1.0-h);
+ c=vec3(1.0,0.76,0.12)+vec3(0.0,0.2,0.67)*flash;
+ alpha=(rays+flash)*mask+ring*fade;
+
+ ALBEDO=c; ALPHA=clamp(alpha,0.0,1.0);
+}"
+
+[sub_resource type="ShaderMaterial" id="MChao"]
+resource_local_to_scene = true
+render_priority = 0
+shader = SubResource("SChao")
+shader_parameter/prog = null
+
+[sub_resource type="PlaneMesh" id="GChao"]
+material = SubResource("MChao")
+size = Vector2(6.4, 6.4)
+
+[sub_resource type="Animation" id="Surto"]
+resource_name = "surto"
+length = 0.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Chao:mesh:material:shader_parameter/prog")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+
+[sub_resource type="AnimationLibrary" id="Banco"]
+_data = {
+&"surto": SubResource("Surto")
+}
+
+[sub_resource type="StandardMaterial3D" id="Cor0"]
+shading_mode = 0
+albedo_color = Color(0.3882, 0.9294, 0.5961, 1)
+
+[sub_resource type="BoxMesh" id="Bloco0"]
+material = SubResource("Cor0")
+size = Vector3(0.338, 0.027, 0.162)
+
+[sub_resource type="StandardMaterial3D" id="Cor1"]
+shading_mode = 0
+albedo_color = Color(0.9686, 0.8196, 0.298, 1)
+
+[sub_resource type="BoxMesh" id="Bloco1"]
+material = SubResource("Cor1")
+size = Vector3(0.338, 0.027, 0.162)
+
+[sub_resource type="StandardMaterial3D" id="Cor2"]
+shading_mode = 0
+albedo_color = Color(0.8784, 0.6, 1, 1)
+
+[sub_resource type="BoxMesh" id="Bloco2"]
+material = SubResource("Cor2")
+size = Vector3(0.338, 0.027, 0.162)
+
+[node name="mister_promocao" type="Node3D" unique_id=693544050]
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=127722111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("GChao")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=44457220]
+libraries/ = SubResource("Banco")
+autoplay = &"surto"
+
+[node name="Fim" type="Timer" parent="." unique_id=1550269140]
+wait_time = 0.5
+one_shot = true
+autostart = true
+
+[node name="Faíscas0" type="CPUParticles3D" parent="." unique_id=1558385878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+cast_shadow = 0
+amount = 16
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Bloco0")
+particle_flag_rotate_y = true
+direction = Vector3(0, 1, 0)
+spread = 76.0
+gravity = Vector3(0, -19, 0)
+initial_velocity_min = 2.24
+initial_velocity_max = 6.4
+angular_velocity_min = -512.0
+angular_velocity_max = 512.0
+scale_amount_min = 0.33
+scale_amount_max = 1.1
+
+[node name="Faíscas1" type="CPUParticles3D" parent="." unique_id=775914573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+cast_shadow = 0
+amount = 16
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Bloco1")
+particle_flag_rotate_y = true
+direction = Vector3(0, 1, 0)
+spread = 76.0
+gravity = Vector3(0, -19, 0)
+initial_velocity_min = 2.24
+initial_velocity_max = 6.4
+angular_velocity_min = -512.0
+angular_velocity_max = 512.0
+scale_amount_min = 0.33
+scale_amount_max = 1.1
+
+[node name="Faíscas2" type="CPUParticles3D" parent="." unique_id=1459037152]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, 0)
+cast_shadow = 0
+amount = 16
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("Bloco2")
+particle_flag_rotate_y = true
+direction = Vector3(0, 1, 0)
+spread = 76.0
+gravity = Vector3(0, -19, 0)
+initial_velocity_min = 2.24
+initial_velocity_max = 6.4
+angular_velocity_min = -512.0
+angular_velocity_max = 512.0
+scale_amount_min = 0.33
+scale_amount_max = 1.1
+
+[connection signal="timeout" from="Fim" to="." method="queue_free"]

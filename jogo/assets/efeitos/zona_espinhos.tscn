@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[sub_resource type="Shader" id="S"]
+code = "shader_type spatial; render_mode unshaded; void fragment(){vec2 p=UV*2.0-1.0;float h=length(p);float a=atan(p.y,p.x+0.0001);float light=step(0.91,h)*step(h,1.0)*(0.57+0.43*step(0.0,sin(12.0*a+TIME*3.0)));ALBEDO=mix(vec3(0.09,0.025,0.01),vec3(1.0,0.38,0.03),light);ALPHA=step(h,1.0)*(0.54+0.45*light);}"
+
+[sub_resource type="ShaderMaterial" id="Luz"]
+render_priority = 0
+shader = SubResource("S")
+
+[sub_resource type="PlaneMesh" id="Marca"]
+material = SubResource("Luz")
+
+[sub_resource type="StandardMaterial3D" id="Madeira"]
+albedo_color = Color(0.34, 0.14, 0.055, 1)
+
+[sub_resource type="BoxMesh" id="Tabua"]
+material = SubResource("Madeira")
+size = Vector3(1.29, 0.08, 0.19)
+
+[sub_resource type="StandardMaterial3D" id="Dente"]
+albedo_color = Color(0.93, 0.69, 0.35, 1)
+emission_enabled = true
+emission = Color(0.4, 0.18, 0.06, 1)
+
+[sub_resource type="CylinderMesh" id="Ponta"]
+material = SubResource("Dente")
+top_radius = 0.006
+bottom_radius = 0.099
+height = 0.29
+radial_segments = 5
+rings = 0
+
+[node name="Espinhos" type="Node3D" unique_id=710851848]
+
+[node name="Alerta" type="MeshInstance3D" parent="." unique_id=1839350218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, 0)
+cast_shadow = 0
+mesh = SubResource("Marca")
+
+[node name="Trilho0" type="MeshInstance3D" parent="." unique_id=1225291610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, -0.439)
+mesh = SubResource("Tabua")
+
+[node name="Estaca0_0" type="MeshInstance3D" parent="." unique_id=45141252]
+transform = Transform3D(0.89028656, -0.24762593, 0.38219273, 0.17825325, 0.96176845, 0.2079117, -0.4190652, -0.11697391, 0.9003897, -0.48, 0.218, -0.439)
+mesh = SubResource("Ponta")
+
+[node name="Estaca0_1" type="MeshInstance3D" parent="." unique_id=988619971]
+transform = Transform3D(0.9138285, -0.13728152, 0.38219273, 0.059714485, 0.9763232, 0.2079117, -0.40168604, -0.16717319, 0.9003897, -0.16, 0.218, -0.439)
+mesh = SubResource("Ponta")
+
+[node name="Estaca0_2" type="MeshInstance3D" parent="." unique_id=533519449]
+transform = Transform3D(0.9237474, -0.024890568, 0.38219273, -0.059714485, 0.9763232, 0.2079117, -0.37831864, -0.21488033, 0.9003897, 0.16, 0.218, -0.439)
+mesh = SubResource("Ponta")
+
+[node name="Estaca0_3" type="MeshInstance3D" parent="." unique_id=670839109]
+transform = Transform3D(0.9198953, 0.08787145, 0.38219273, -0.17825325, 0.96176845, 0.2079117, -0.34931138, -0.2593841, 0.9003897, 0.48, 0.218, -0.439)
+mesh = SubResource("Ponta")
+
+[node name="Trilho1" type="MeshInstance3D" parent="." unique_id=848230482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, 0)
+mesh = SubResource("Tabua")
+
+[node name="Estaca1_0" type="MeshInstance3D" parent="." unique_id=1792276527]
+transform = Transform3D(0.9050909, -0.16774869, 0.39073113, 0.18223552, 0.9832549, 0, -0.3841883, 0.071205094, 0.92050487, -0.48, 0.218, 0)
+mesh = SubResource("Ponta")
+
+[node name="Estaca1_1" type="MeshInstance3D" parent="." unique_id=2000456015]
+transform = Transform3D(0.91878796, -0.05619548, 0.39073113, 0.06104854, 0.9981348, 0, -0.39000234, 0.023853565, 0.92050487, -0.16, 0.218, 0)
+mesh = SubResource("Ponta")
+
+[node name="Estaca1_2" type="MeshInstance3D" parent="." unique_id=1498082223]
+transform = Transform3D(0.91878796, 0.05619548, 0.39073113, -0.06104854, 0.9981348, 0, -0.39000234, -0.023853565, 0.92050487, 0.16, 0.218, 0)
+mesh = SubResource("Ponta")
+
+[node name="Estaca1_3" type="MeshInstance3D" parent="." unique_id=1544999847]
+transform = Transform3D(0.9050909, 0.16774869, 0.39073113, -0.18223552, 0.9832549, 0, -0.3841883, -0.071205094, 0.92050487, 0.48, 0.218, 0)
+mesh = SubResource("Ponta")
+
+[node name="Trilho2" type="MeshInstance3D" parent="." unique_id=433510839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.046, 0.439)
+mesh = SubResource("Tabua")
+
+[node name="Estaca2_0" type="MeshInstance3D" parent="." unique_id=1808727792]
+transform = Transform3D(0.9198953, -0.08787145, 0.38219273, 0.17825325, 0.96176845, -0.2079117, -0.34931138, 0.2593841, 0.9003897, -0.48, 0.218, 0.439)
+mesh = SubResource("Ponta")
+
+[node name="Estaca2_1" type="MeshInstance3D" parent="." unique_id=1806005021]
+transform = Transform3D(0.9237474, 0.024890568, 0.38219273, 0.059714485, 0.9763232, -0.2079117, -0.37831864, 0.21488033, 0.9003897, -0.16, 0.218, 0.439)
+mesh = SubResource("Ponta")
+
+[node name="Estaca2_2" type="MeshInstance3D" parent="." unique_id=1188021697]
+transform = Transform3D(0.9138285, 0.13728152, 0.38219273, -0.059714485, 0.9763232, -0.2079117, -0.40168604, 0.16717319, 0.9003897, 0.16, 0.218, 0.439)
+mesh = SubResource("Ponta")
+
+[node name="Estaca2_3" type="MeshInstance3D" parent="." unique_id=1251019943]
+transform = Transform3D(0.89028656, 0.24762593, 0.38219273, -0.17825325, 0.96176845, -0.2079117, -0.4190652, 0.11697391, 0.9003897, 0.48, 0.218, 0.439)
+mesh = SubResource("Ponta")

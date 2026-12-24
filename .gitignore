@@ -1,0 +1,4 @@
+build/
+jogo/.godot/
+__pycache__/
+*.pyc
