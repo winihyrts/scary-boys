@@ -1381,13 +1381,13 @@ func _build_hud() -> void:
 	_pause_panel = _center_panel(root)
 	var pbox := _pause_panel.get_child(0) as VBoxContainer
 	pbox.add_child(main.label("Pausa", 36, main.ACCENT))
-	pbox.add_child(main.label("WASD andar · Mouse mirar · Clique atacar\nEspaço rolar · Q dano · R defesa · E controle\nTab melhorias · I equipamentos · F usar (acampamento)\nPara levantar um amigo caído, fique perto dele.", 18))
+	pbox.add_child(main.label("WASD andar · Mouse mirar · Clique atacar\nEspaço rolar · Q dano · R defesa · E controle\nTab melhorias · I equipamentos · F usar (Santuário da SB)\nPara levantar um amigo caído, fique perto dele.", 18))
 	pbox.add_child(main.volume_row())
 	pbox.add_child(main.button("Continuar", func():
 		_pause_panel.visible = false
 		input_blocked = false))
 	if Net.is_host() and not hub:
-		pbox.add_child(main.button("Voltar ao acampamento", func(): Net.go_to_camp()))
+		pbox.add_child(main.button("Voltar ao Santuário da SB", func(): Net.go_to_camp()))
 	pbox.add_child(main.button("Sair para o menu", _quit_to_title))
 	_pause_panel.visible = false
 	hud.add_child(melhorias_panel) # janela de melhorias por cima do resto do HUD
@@ -1459,7 +1459,7 @@ func _show_end(won: bool) -> void:
 			box.add_child(main.button("Próximo capítulo ▶", func():
 				Net.chapter_index = chapter_index + 1
 				Net.start_game(chapter_index + 1)))
-		box.add_child(main.button("Voltar ao acampamento", func(): Net.go_to_camp()))
+		box.add_child(main.button("Voltar ao Santuário da SB", func(): Net.go_to_camp()))
 	else:
 		box.add_child(main.label("Esperando o anfitrião...", 17, Color(0.7, 0.7, 0.75)))
 	box.add_child(main.button("Sair para o menu", _quit_to_title))

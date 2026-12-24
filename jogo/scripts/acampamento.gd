@@ -30,7 +30,7 @@ var _lots := 0
 
 func build(w: Node3D) -> void:
 	world = w
-	name = "Acampamento"
+	name = "SantuarioSB"
 	_water()
 	for sym in ESTACOES:
 		for cell in w._cells_of(sym):
@@ -217,7 +217,7 @@ func pick_hero(id: String) -> void:
 func open_invite() -> void:
 	var box := _new_panel("Fogueira · Chamar amigos", "Até %d jogadores. Os amigos entram pelo botão Entrar do menu, com o seu IP." % Net.MAX_PLAYERS)
 	if not Net.online:
-		box.add_child(_text("Você está jogando sozinho. Abra a sala para os amigos poderem entrar aqui no acampamento.", 17, Color("fff0ce")))
+		box.add_child(_text("Você está jogando sozinho. Abra a sala para os amigos poderem entrar aqui no Santuário da SB.", 17, Color("fff0ce")))
 		box.add_child(_btn("ABRIR SALA PARA AMIGOS", open_room))
 	elif Net.is_host():
 		box.add_child(_text("Sala aberta! Passe um destes endereços (porta %d):" % Net.PORT, 17, Color("9fe870")))
@@ -226,7 +226,7 @@ func open_invite() -> void:
 		box.add_child(_text("Pela internet: use Radmin VPN, ZeroTier ou Hamachi, ou abra a porta %d no roteador." % Net.PORT, 14, Color("8fb3c9")))
 	else:
 		box.add_child(_text("Você está na sala de um amigo. Só o anfitrião escolhe o mapa.", 17, Color("fff0ce")))
-	box.add_child(_text("No acampamento agora:", 15, Color("acc6dc")))
+	box.add_child(_text("No Santuário da SB agora:", 15, Color("acc6dc")))
 	for pid in Net.players:
 		var info: Dictionary = Net.players[pid]
 		box.add_child(_text("%s  —  %s%s" % [info.get("nome", "?"), Data.character(info.get("personagem", "")).get("nome", "?"), "  (anfitrião)" if pid == 1 else ""], 16, Color("fff0ce")))

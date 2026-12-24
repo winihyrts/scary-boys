@@ -55,7 +55,8 @@ func _ready() -> void:
 	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
 	sub.position = Vector2(46, 78)
 	root.add_child(sub)
-	root.add_child(_steps())
+	if not in_camp:
+		root.add_child(_steps()) # no Santuário da SB não tem "1 herói, 2 mapa"
 
 	canvas = MapCanvas.new()
 	canvas.screen = self
@@ -127,7 +128,7 @@ func _ready() -> void:
 	col.add_child(_tutorial)
 
 	# Rodapé
-	var back: Button = main.button("◀  Acampamento" if in_camp else "◀  Heróis", func():
+	var back: Button = main.button("◀  Santuário da SB" if in_camp else "◀  Heróis", func():
 		if in_camp:
 			closed.emit()
 		else:
@@ -136,7 +137,7 @@ func _ready() -> void:
 	root.add_child(back)
 	_players = main.label("", 16, Color("c9d6e2"))
 	_players.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_players.position = Vector2(200, 848)
+	_players.position = Vector2(300 if in_camp else 200, 848)
 	_players.size = Vector2(840, 30)
 	root.add_child(_players)
 	_start = main.button("COMEÇAR MISSÃO  ▶", func(): Net.start_game(selected))

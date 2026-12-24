@@ -596,7 +596,7 @@ func _view_play(col: VBoxContainer) -> void:
 	name_edit.focus_exited.connect(func(): Data.save_config())
 	a[1].add_child(name_edit)
 	a[1].add_child(_spacer(true))
-	var solo := _button("Jogar sozinho", _solo.bind(-1))
+	var solo := _button("Entrar no Santuário da SB (sozinho)", _solo.bind(-1))
 	a[1].add_child(solo)
 	# próximo capítulo com o chefe girando
 	var b := _card("Próximo capítulo" if nxt > 0 or started else "Primeiro capítulo")
@@ -673,7 +673,7 @@ func _view_heroes(col: VBoxContainer) -> void:
 	var c: Dictionary = Data.character(hero)
 	var cls := Fichas.classe(hero)
 	_header(col, "Escolha seu herói", _hero_name(hero), [[Fichas.CLASSE_NOME[cls], Fichas.CLASSE_COR[cls]], [info["papel"].get_slice(" · ", 1), TEAL], ["Nível %d" % Prog.nivel(hero), ACCENT]], "",
-		[_button("Abrir menu do herói", _open_hero.bind(hero)), _button("Jogar com ele", _solo.bind(-1), true)])
+		[_button("Abrir menu do herói", _open_hero.bind(hero)), _button("Entrar no Santuário da SB", _solo.bind(-1), true)])
 	var row := _row(col)
 	var a := _card("Elenco", "1 clique: ficha · 2 cliques: menu do herói")
 	row.add_child(a[0])
@@ -785,7 +785,7 @@ func _view_hero_menu(col: VBoxContainer) -> void:
 			item_sel = {}
 			_rebuild(), t[0] == hero_sub, 16))
 	top.add_child(subs)
-	top.add_child(_button("Jogar com ele", _solo.bind(-1), true))
+	top.add_child(_button("Entrar no Santuário da SB", _solo.bind(-1), true))
 	_embedded = true
 	match hero_sub:
 		"habilidades": _view_abilities(col)

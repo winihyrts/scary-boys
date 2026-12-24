@@ -186,7 +186,7 @@ func _register(player_name: String, levels: Dictionary = {}) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if in_game and not in_camp:
-		rpc_id(id, "_rejected", "A partida já começou. Espere voltarem para o acampamento.")
+		rpc_id(id, "_rejected", "A partida já começou. Espere voltarem para o Santuário da SB.")
 		return
 	if players.size() >= MAX_PLAYERS:
 		rpc_id(id, "_rejected", "A sala está cheia (máximo %d)." % MAX_PLAYERS)

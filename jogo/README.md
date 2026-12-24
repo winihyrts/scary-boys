@@ -31,9 +31,9 @@ Pela linha de comando: `godot --headless --export-release "Windows Desktop" ../b
 
 Para levantar um amigo caído, fique perto dele por 3 segundos. Se todos caírem, a missão falha.
 
-## Acampamento (ilha entre as missões)
+## Santuário da SB (ilha entre as missões)
 
-Depois de escolher o herói no menu (Jogar ou Criar sala), o grupo vai para o **Acampamento**, uma ilha pequena de dia.
+Depois de escolher o herói no menu (Jogar ou Criar sala), o grupo vai para o **Santuário da SB**, uma ilha pequena de dia (botão "Entrar no Santuário da SB").
 Chegue perto de algo e aperte **[F]**:
 
 | Estação | O que faz |
@@ -41,13 +41,13 @@ Chegue perto de algo e aperte **[F]**:
 | Mesa de Mapas | abre o mapa do mundo; o anfitrião escolhe o capítulo e começa |
 | Vestiário | troca de herói (todo mundo volta para a fogueira com a troca) |
 | Fogueira | chamar amigos: abre a sala (se estava sozinho) e mostra o IP |
-| Totem do Treino | liga/desliga recarga rápida das habilidades (só no acampamento) |
+| Totem do Treino | liga/desliga recarga rápida das habilidades (só no Santuário) |
 | Bonecos de Treino (5) | não andam, não atacam e não morrem; mostram o dano total e por segundo |
 | Espaços Reservados 1 a 5 | cercados vazios para as próximas novidades |
 
-- Amigos podem entrar enquanto o grupo está no acampamento (na missão, não).
-- Ao terminar uma missão, "Voltar ao acampamento".
-- Tempo no acampamento não conta nas Estatísticas.
+- Amigos podem entrar enquanto o grupo está no Santuário (na missão, não).
+- Ao terminar uma missão, "Voltar ao Santuário da SB".
+- Tempo no Santuário não conta nas Estatísticas.
 - Mapa: `Data.ACAMPAMENTO` (scripts/autoload/data.gd), índice -1. Símbolos: S início, 1 mesa, 2 vestiário, 3 fogueira, 4 boneco, 5 espaço reservado, 6 totem.
 - Cenário e estações: scripts/acampamento.gd.
 

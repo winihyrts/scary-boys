@@ -131,11 +131,11 @@ func is_playable(id: String) -> bool:
 ## 5 espaço reservado (novidades futuras), 6 totem do treino.
 const ACAMPAMENTO_INDEX := -1
 const ACAMPAMENTO := {
-	"id": "acampamento", "titulo": "Acampamento", "acampamento": true, "musica": "menu",
+	"id": "acampamento", "titulo": "Santuário da SB", "acampamento": true, "musica": "menu",
 	"ambiente": {"fundo": "8fc9e8", "luz": "fff1d6", "luz_forca": 0.85, "neblina": "cfe6f2", "neblina_densidade": 0.002,
 		"sol": "fff0d0", "sol_forca": 1.25, "tochas": "ffc070"},
-	"objetivo": "Acampamento: chegue perto de algo e aperte [F]",
-	"introducao": ["Bem-vindo ao acampamento!", "Mesa de Mapas: escolha a missão. Vestiário: troque de herói.", "Fogueira: chame os amigos. Bonecos: teste suas habilidades."],
+	"objetivo": "Santuário da SB: chegue perto de algo e aperte [F]",
+	"introducao": ["Bem-vindo ao Santuário da SB!", "Mesa de Mapas: escolha a missão. Vestiário: troque de herói.", "Fogueira: chame os amigos. Bonecos: teste suas habilidades."],
 	"mapa": [
 		"################################################",
 		"################################################",
