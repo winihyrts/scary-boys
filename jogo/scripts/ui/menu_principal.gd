@@ -1478,7 +1478,9 @@ func _close_join() -> void:
 
 # ---------- CONFIGURAÇÕES (engrenagem) ----------
 
-const SECOES := [["audio", "Áudio"], ["video", "Vídeo"], ["jogo", "Jogo"], ["controles", "Controles"], ["atualizacao", "Atualização"]]
+const SECOES := [["audio", "Áudio"], ["video", "Vídeo"], ["jogo", "Jogo"], ["controles", "Controles"], ["atualizacao", "Atualização"], ["sobre", "Sobre"]]
+## Site oficial do jogo (aba Sobre das Configurações).
+const SITE := "https://scary-boys.brainy-prawn-3046.chatgpt.site/#inicio"
 
 func open_settings(section := "audio") -> void:
 	_waiting_key = ""
@@ -1565,6 +1567,29 @@ func _show_section(section: String) -> void:
 			_settings_body.add_child(_wrap("Atalho de testes na partida: F1 (deus, recarga, nivel N, item NOME, habs, hab q 3…).", 14, MUTED, 560))
 		"controles":
 			_view_controls()
+		"sobre":
+			_settings_body.add_child(_label("SOBRE", 18, ACCENT, true))
+			_settings_body.add_child(_title("Scary Boys", 34))
+			var vr := HBoxContainer.new()
+			vr.add_theme_constant_override("separation", 10)
+			vr.add_child(_chip("v" + Atualizador.VERSAO, ACCENT))
+			vr.add_child(_chip("PC · 1 a 4 jogadores", TEAL))
+			_settings_body.add_child(vr)
+			_settings_body.add_child(_wrap("Dungeon crawler cooperativo com os heróis da turma: escolha seu herói, monte o grupo no Santuário da SB e atravesse as ilhas até o chefe.", 15, MUTED, 560))
+			_settings_body.add_child(_label("SITE OFICIAL", 14, DIM, true))
+			var link := LinkButton.new()
+			link.text = SITE
+			link.uri = SITE
+			link.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
+			link.add_theme_color_override("font_color", TEAL)
+			link.add_theme_color_override("font_hover_color", TEAL.lightened(0.3))
+			link.add_theme_font_size_override("font_size", 15)
+			link.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			_settings_body.add_child(link)
+			var open := _button("Abrir o site  ↗", func(): OS.shell_open(SITE), true, 18)
+			open.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			_settings_body.add_child(open)
+			_settings_body.add_child(_label("Abre no seu navegador.", 13, DIM))
 		"atualizacao":
 			_settings_body.add_child(_label("ATUALIZAÇÃO", 18, ACCENT, true))
 			var latest: Dictionary = Atualizador._latest

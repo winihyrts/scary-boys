@@ -3177,6 +3177,7 @@ func _run_camp() -> void:
 	Data.moedas = mo0
 	Data._save_progress()
 	Net.dificuldade = 0
+	check(preload("res://scripts/ui/menu_principal.gd").SITE.begins_with("https://scary-boys."), "configurações: aba Sobre com o site")
 	# Teclas configuráveis
 	check(Data.key_name("tecnica") == "Q" and Data.key_name("habilidade2") == "R" and Data.key_name("especial") == "E" and Data.key_name("rolar") == "ESPAÇO", "teclas: padrão Q, R, E e Espaço")
 	check(Data.set_key("tecnica", KEY_1) == "" and Data.key_name("tecnica") == "1" and InputMap.event_is_action(_key_ev(KEY_1), "tecnica") and not InputMap.event_is_action(_key_ev(KEY_Q), "tecnica"), "teclas: trocar a de Dano para 1")
@@ -4030,6 +4031,11 @@ func _run_poderes_photos() -> void:
 		menu.show_tab("loja")
 		await frames(10)
 		await _shot(dir + "/14_loja.png")
+		menu.open_settings("sobre")
+		await frames(10)
+		await _shot(dir + "/17_sobre.png")
+		menu._settings.queue_free()
+		await frames(2)
 		Data.set_key("especial", KEY_G)
 		menu.open_settings("controles")
 		menu._waiting_key = "rolar"
