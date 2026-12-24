@@ -46,7 +46,7 @@ func damage_taken_mult() -> float:
 	return 0.0 if _orbital_t >= 0 else DEFESA
 
 func speed_mult() -> float:
-	return 0.0 if _orbital_t >= 0 else 1.0
+	return 0.0 if _orbital_t >= 0 else 0.95 # tanque: anda um pouco mais devagar
 
 func tick(delta: float) -> void:
 	super.tick(delta)
