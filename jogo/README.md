@@ -31,7 +31,20 @@ Pela linha de comando: `godot --headless --export-release "Windows Desktop" ../b
 
 Para levantar um amigo caído, fique perto dele por 3 segundos. Se todos caírem, a missão falha.
 
-## Menu (v10)
+## Menu principal (v15)
+
+A tela inicial tem abas no topo; à direita ficam a versão, **Criar sala**, **Entrar** e a engrenagem de configurações.
+- **Jogar:** seu nome, herói atual, próximo capítulo (com o chefe em 3D), progresso e o botão **Continuar**.
+- **Heróis:** escolha o herói (fica salvo), veja o modelo girando, a ficha e a passiva.
+- **Mapa:** lista de capítulos e mapa do mundo; clique para ver e jogue os liberados.
+- **Equipamento:** vista, tire ou jogue fora itens da bolsa.
+- **Habilidades:** troque o Q, R e E, com filtros (do personagem, universais, expansão).
+- **Engrenagem:** áudio, tela cheia, guia do Capítulo 1, controles e atualização.
+- **Faixa laranja:** aparece embaixo do topo só quando sai versão nova (botão Atualizar).
+
+Jogar sozinho vai direto ao mapa com o herói escolhido. Criar sala e Entrar levam à escolha de heróis do grupo.
+
+## Menu da sala (v10)
 
 1. **Título:** digite seu nome e escolha:
    - Jogar sozinho;

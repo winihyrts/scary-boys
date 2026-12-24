@@ -26,8 +26,8 @@ const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["equipamento", "Equipamento"], ["habilidades", "Habilidades"]]
-const NOVIDADES := ["Menu novo com abas e configurações na engrenagem", "Botão Atualizar: o jogo se atualiza sozinho",
-	"Golpes com rastro, piscar e micro-pausa", "90 habilidades novas para testar"]
+const NOVIDADES := ["Menu novo com abas e configurações na engrenagem", "Quem entra na sala de um amigo já vai para os heróis",
+	"Equipamento e habilidades direto no menu", "Último herói escolhido fica salvo"]
 
 var main: Node
 var message := ""
