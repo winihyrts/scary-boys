@@ -80,6 +80,7 @@ var last_ip := "127.0.0.1"
 var vol_efeitos := 1.0
 var vol_musica := 0.7
 var tutorial := true ## guia do Capítulo 1 (liga/desliga no mapa)
+var last_hero := "palito" ## último herói escolhido no menu
 var chapters: Array = []
 var completed: Array = []
 
@@ -148,6 +149,7 @@ func _load_config() -> void:
 		vol_efeitos = float(cfg.get_value("som", "efeitos", vol_efeitos))
 		vol_musica = float(cfg.get_value("som", "musica", vol_musica))
 		tutorial = bool(cfg.get_value("jogo", "tutorial", tutorial))
+		last_hero = str(cfg.get_value("jogador", "heroi", last_hero))
 
 func save_config() -> void:
 	var cfg := ConfigFile.new()
@@ -156,6 +158,7 @@ func save_config() -> void:
 	cfg.set_value("som", "efeitos", vol_efeitos)
 	cfg.set_value("som", "musica", vol_musica)
 	cfg.set_value("jogo", "tutorial", tutorial)
+	cfg.set_value("jogador", "heroi", last_hero)
 	if not testing():
 		cfg.save(CONFIG_PATH)
 

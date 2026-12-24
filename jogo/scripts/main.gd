@@ -169,95 +169,13 @@ var updater: Control
 func show_title(message := "") -> void:
 	Som.music("menu")
 	Som.ambience("")
-	if screen: screen.queue_free()
-	screen=Control.new()
-	ui.add_child(screen)
-	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen.theme=theme_ui
-	var bg := TextureRect.new()
-	bg.texture=preload("res://assets/ui/portal.png")
-	bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	screen.add_child(bg)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	screen.add_child(center)
-	center.anchor_left=0.048
-	center.anchor_right=0.369
-	center.anchor_bottom=1.0
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x=454
-	box.add_theme_constant_override("separation",12)
-	center.add_child(box)
-	var brand := Control.new()
-	brand.custom_minimum_size.y=243
-	box.add_child(brand)
-	for i in 2:
-		var word := Label.new()
-		word.text=["SCARY","BOYS"][i]
-		word.add_theme_font_override("font",DISPLAY_FONT)
-		word.add_theme_font_size_override("font_size",[109,129][i])
-		word.add_theme_color_override("font_color",[Color("fff0ce"),ACCENT][i])
-		word.add_theme_color_override("font_shadow_color",[Color("297483"),Color("ab461d")][i])
-		word.add_theme_constant_override("shadow_offset_y",8)
-		word.add_theme_constant_override("shadow_offset_x",0)
-		brand.add_child(word)
-		word.position=Vector2((454-word.get_minimum_size().x)/2,55+103*i-word.get_minimum_size().y/2)
-	var tag := label("A   M A S M O R R A   E S Q U E C I D A",17,Color("79e6e8"))
-	box.add_child(tag)
-	var space := Control.new()
-	space.custom_minimum_size.y=22
-	box.add_child(space)
-	var cap := label("NOME DO JOGADOR",15,Color("acc6dc"))
-	cap.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
-	box.add_child(cap)
-	var name_edit := LineEdit.new()
-	name_edit.text=Data.player_name
-	name_edit.placeholder_text="Jogador"
-	name_edit.max_length=16
-	name_edit.text_changed.connect(func(t): Data.player_name = t.strip_edges() if not t.strip_edges().is_empty() else "Jogador")
-	box.add_child(name_edit)
-	var solo := button("Jogar sozinho",func():
-		Data.save_config()
-		Net.start_solo()
-		show_lobby())
-	_primary(solo)
-	box.add_child(solo)
-	var group := HBoxContainer.new()
-	group.add_theme_constant_override("separation",12)
-	box.add_child(group)
-	var host := button("Criar sala",_host)
-	host.tooltip_text="Até quatro jogadores"
-	var join := button("Entrar na sala",func():
-		Data.save_config()
-		show_join())
-	for b in [host,join]:
-		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		group.add_child(b)
-	var leave := button("Sair do jogo",func(): get_tree().quit())
-	leave.flat=true
-	leave.add_theme_color_override("font_color",Color("aac6d7"))
-	leave.add_theme_font_size_override("font_size",18)
-	box.add_child(leave)
-	status_label=label(message,16,Color("ffa08c"))
-	status_label.custom_minimum_size.y=42
-	box.add_child(status_label)
-	var saved := label("Progresso salvo neste computador\n" + Data.save_summary(), 14, Color("8fb3c9"))
-	saved.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(saved)
-	# versão + botão de atualizar (canto de baixo à direita)
-	updater = preload("res://scripts/atualizador.gd").new()
-	screen.add_child(updater)
-	updater.anchor_left = 1.0
-	updater.anchor_right = 1.0
-	updater.anchor_top = 1.0
-	updater.anchor_bottom = 1.0
-	updater.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	updater.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	updater.offset_right = -24
-	updater.offset_bottom = -20
-	updater.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	_primary(updater._button)
+	_clear_screen()
+	var menu: Control = preload("res://scripts/ui/menu_principal.gd").new()
+	menu.main = self
+	menu.message = message
+	menu.theme = theme_ui
+	screen = menu
+	ui.add_child(menu)
 
 func _host() -> void:
 	Data.save_config()
