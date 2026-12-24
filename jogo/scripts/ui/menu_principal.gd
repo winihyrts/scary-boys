@@ -35,6 +35,7 @@ var hero := "palito"
 var tab := ""
 var chapter_sel := -1
 var item_sel := {} # {"onde": "vestido"/"bolsa", "chave": tipo ou índice}
+var gear_filter := "" # mochila: tipo escolhido na esquerda ("" = tudo)
 var hab_slot := "r"
 var hab_filter := "personagem"
 var updater: Control
@@ -796,9 +797,15 @@ func _view_map(col: VBoxContainer) -> void:
 func _rar_color(item: Dictionary) -> Color:
 	return Itens.RARIDADES.get(item.get("raridade", "comum"), Itens.RARIDADES["comum"])["cor"]
 
+## Mochila: personagem no meio dos espaços (esquerda), bolsa (meio) e o item escolhido (direita, só depois de clicar).
+## Clicar num espaço filtra a bolsa por aquele tipo, da raridade menor pra maior. Arma e luva: só uma das duas.
+const GEAR_LEFT := ["arma", "armadura", "escudo", "colar"]
+const GEAR_RIGHT := ["luva", "bota", "pulseira"]
+
 func _view_gear(col: VBoxContainer) -> void:
 	var eq := Itens.equipped(hero)
 	var bag := Itens.bag()
+	var c: Dictionary = Data.character(hero)
 	var chips := []
 	for s in Itens.STATS:
 		var v := Itens.stat(hero, s)
@@ -807,28 +814,53 @@ func _view_gear(col: VBoxContainer) -> void:
 	if chips.is_empty():
 		chips.append(["Nada vestido ainda", DIM])
 	_header(col, "Equipamento", "Mochila: " + (_hero_name(hero).get_slice(" ", 0) if hero != "devorador" else "Devorador"), chips,
-		"Clique num item para ver; vista ou tire pelo botão", [_button("Trocar herói", show_tab.bind("herois"))])
+		"Clique num espaço pra filtrar a bolsa; clique num item pra ver", [_button("Trocar herói", show_tab.bind("herois"))])
 	var row := _row(col)
-	var a := _card("Vestindo", "%d espaços" % Itens.ORDEM.size())
-	a[0].custom_minimum_size.x = 500
+	# ----- esquerda: personagem e espaços -----
+	var a := _card("Vestindo", "arma ou luva: só uma")
+	a[0].custom_minimum_size.x = 520
 	row.add_child(a[0])
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	a[1].add_child(grid)
-	for tipo in Itens.ORDEM:
-		var item: Dictionary = eq.get(tipo, {})
-		var sel: bool = item_sel.get("onde", "") == "vestido" and item_sel.get("chave", "") == tipo
-		var slot := _item_slot(Itens.TIPOS[tipo]["nome"], Itens.full_name(item) if not item.is_empty() else "Vazio", _rar_color(item) if not item.is_empty() else DIM, sel)
-		if not item.is_empty():
-			_clickable(slot, func():
-				item_sel = {"onde": "vestido", "chave": tipo}
-				_rebuild())
-		grid.add_child(slot)
-	var b := _card("Bolsa", "%d de %d" % [bag.size(), Itens.BAG_SIZE])
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 10)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	a[1].add_child(body)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 12)
+	body.add_child(left)
+	var preview: Control = Preview.new()
+	preview.custom_minimum_size = Vector2(230, 470)
+	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(preview)
+	preview.show_model("personagens", hero, c["cor"])
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 12)
+	body.add_child(right)
+	for tipo in GEAR_LEFT:
+		left.add_child(_gear_slot(tipo, eq))
+	for tipo in GEAR_RIGHT:
+		right.add_child(_gear_slot(tipo, eq))
+	# ----- meio: bolsa -----
+	var list := []
+	for i in bag.size():
+		if gear_filter == "" or bag[i]["tipo"] == gear_filter:
+			list.append(i)
+	if gear_filter != "":
+		list.sort_custom(func(x, y):
+			var rx: int = Itens.RARIDADE_ORDEM.find(bag[x]["raridade"])
+			var ry: int = Itens.RARIDADE_ORDEM.find(bag[y]["raridade"])
+			return rx < ry if rx != ry else Itens.score(bag[x]) < Itens.score(bag[y]))
+	var sub := "%d de %d" % [bag.size(), Itens.BAG_SIZE]
+	if gear_filter != "":
+		sub = "%s · %d" % [Itens.TIPOS[gear_filter]["nome"], list.size()]
+	var b := _card("Bolsa", sub)
 	_grow(b[0])
 	row.add_child(b[0])
+	if gear_filter != "":
+		b[1].add_child(_button("Mostrar tudo", func():
+			gear_filter = ""
+			item_sel = {}
+			_rebuild(), false, 13))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -838,10 +870,12 @@ func _view_gear(col: VBoxContainer) -> void:
 	cells.add_theme_constant_override("h_separation", 8)
 	cells.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(cells)
-	for i in Itens.BAG_SIZE:
+	var total: int = Itens.BAG_SIZE if gear_filter == "" else maxi(list.size(), 6)
+	for k in total:
 		var cell := PanelContainer.new()
-		cell.custom_minimum_size = Vector2(80, 80)
-		if i < bag.size():
+		cell.custom_minimum_size = Vector2(78, 78)
+		if k < list.size():
+			var i: int = list[k]
 			var item: Dictionary = bag[i]
 			var cor := _rar_color(item)
 			var sel: bool = item_sel.get("onde", "") == "bolsa" and item_sel.get("chave", -1) == i
@@ -850,10 +884,11 @@ func _view_gear(col: VBoxContainer) -> void:
 			v.alignment = BoxContainer.ALIGNMENT_CENTER
 			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cell.add_child(v)
-			var ic := _label(str(Itens.TIPOS[item["tipo"]]["icone"]), 22, cor)
+			var ic := _label(str(Itens.TIPOS[item["tipo"]]["icone"]), 26, cor)
 			ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(ic)
-			var better := not eq.has(item["tipo"]) or Itens.score(item) > Itens.score(eq[item["tipo"]])
+			var cur := Itens.occupant(hero, item["tipo"])
+			var better := cur.is_empty() or Itens.score(item) > Itens.score(cur)
 			var tag := _label(("▲ " if better else "") + Itens.RARIDADES[item["raridade"]]["nome"].to_upper(), 9, cor, true)
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(tag)
@@ -863,41 +898,82 @@ func _view_gear(col: VBoxContainer) -> void:
 		else:
 			cell.add_theme_stylebox_override("panel", panel_style(Color(1, 1, 1, 0.02), NAVY_LINE, 6, 1))
 		cells.add_child(cell)
-	var c := _card("Item", "selecionado")
-	c[0].custom_minimum_size.x = 370
-	row.add_child(c[0])
+	if gear_filter != "" and list.is_empty():
+		b[1].add_child(_wrap("Nenhum(a) %s na bolsa. Derrote monstros e abra baús pra achar." % Itens.TIPOS[gear_filter]["nome"].to_lower(), 14, MUTED, 480))
+	# ----- direita: só aparece com um item escolhido -----
 	var item := _selected_item(eq, bag)
 	if item.is_empty():
-		c[1].add_child(_wrap("Escolha um item vestido ou da bolsa. Itens aparecem derrotando monstros e abrindo baús; cada chefe solta um item único.", 15, MUTED, 330))
 		return
+	var ic_card := _card("Item", "selecionado")
+	ic_card[0].custom_minimum_size.x = 320
+	row.add_child(ic_card[0])
+	var box: VBoxContainer = ic_card[1]
 	var cor := _rar_color(item)
-	c[1].add_child(_wrap(Itens.full_name(item).to_upper(), 19, cor, 330))
-	c[1].get_child(-1).add_theme_font_override("font", FONT)
-	c[1].add_child(_chip("%s · %s" % [Itens.RARIDADES[item["raridade"]]["nome"], Itens.TIPOS[item["tipo"]]["nome"]], cor))
-	c[1].add_child(_wrap(Itens.describe(item), 15, CREAM, 330))
+	var big := _label(str(Itens.TIPOS[item["tipo"]]["icone"]), 64, cor)
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(big)
+	box.add_child(_wrap(Itens.full_name(item).to_upper(), 18, cor, 285))
+	box.get_child(-1).add_theme_font_override("font", FONT)
+	box.add_child(_chip("%s · %s" % [Itens.RARIDADES[item["raridade"]]["nome"], Itens.TIPOS[item["tipo"]]["nome"]], cor))
+	box.add_child(_wrap(Itens.describe(item), 15, CREAM, 285))
 	if item_sel["onde"] == "bolsa":
-		var cur: Dictionary = eq.get(item["tipo"], {})
+		var cur := Itens.occupant(hero, item["tipo"])
 		var cmp := "Espaço vazio: vestir só melhora." if cur.is_empty() else ("Melhor que o vestido (%s)." % Itens.full_name(cur) if Itens.score(item) > Itens.score(cur) else "Pior ou igual ao vestido (%s)." % Itens.full_name(cur))
-		c[1].add_child(_wrap(cmp, 13, DIM, 330))
-		var acts := HBoxContainer.new()
-		acts.add_theme_constant_override("separation", 10)
+		if not cur.is_empty() and cur["tipo"] != item["tipo"]:
+			cmp += " Arma e luva não vão juntas: a %s volta pra bolsa." % Itens.TIPOS[cur["tipo"]]["nome"].to_lower()
+		box.add_child(_wrap(cmp, 13, DIM, 285))
 		var idx: int = item_sel["chave"]
-		acts.add_child(_button("Vestir", func():
+		box.add_child(_button("EQUIPAR", func():
 			Itens.equip_from_bag(hero, idx)
 			item_sel = {"onde": "vestido", "chave": item["tipo"]}
-			_rebuild(), true, 15))
-		acts.add_child(_button("Jogar fora", func():
+			_rebuild(), true, 18))
+		box.add_child(_button("Jogar fora", func():
 			Itens.discard(idx)
 			item_sel = {}
-			_rebuild(), false, 15))
-		c[1].add_child(acts)
+			_rebuild(), false, 14))
 	else:
-		c[1].add_child(_label("Vestido agora.", 13, DIM))
+		box.add_child(_label("Vestido agora.", 13, DIM))
 		var tipo: String = item_sel["chave"]
-		c[1].add_child(_button("Tirar (vai para a bolsa)", func():
+		box.add_child(_button("Tirar (vai para a bolsa)", func():
 			Itens.unequip(hero, tipo)
 			item_sel = {}
 			_rebuild(), false, 15))
+
+## Espaço de equipamento ao lado do personagem. Clicar filtra a bolsa (e mostra a peça vestida, se tiver).
+func _gear_slot(tipo: String, eq: Dictionary) -> Control:
+	var item: Dictionary = eq.get(tipo, {})
+	var on: bool = gear_filter == tipo
+	var cor: Color = _rar_color(item) if not item.is_empty() else DIM
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(104, 104)
+	p.add_theme_stylebox_override("panel", panel_style(Color(cor, 0.12) if not item.is_empty() else Color(1, 1, 1, 0.03), ACCENT if on else cor.darkened(0.2), 8, 3 if on else 2))
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	var t := _label(Itens.TIPOS[tipo]["nome"].get_slice(" ", 0).to_upper(), 12, ACCENT if on else CREAM, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var ic := _label(str(Itens.TIPOS[tipo]["icone"]), 34, cor if not item.is_empty() else Color(1, 1, 1, 0.25))
+	ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(ic)
+	var hint := ""
+	if not item.is_empty():
+		hint = Itens.RARIDADES[item["raridade"]]["nome"]
+	elif Itens.rival(tipo) != "" and eq.has(Itens.rival(tipo)):
+		hint = "usando %s" % Itens.TIPOS[Itens.rival(tipo)]["nome"].to_lower()
+	var h := _label(hint, 10, cor if not item.is_empty() else DIM)
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(h)
+	return _clickable(p, func():
+		if gear_filter == tipo:
+			gear_filter = ""
+			item_sel = {}
+		else:
+			gear_filter = tipo
+			item_sel = {"onde": "vestido", "chave": tipo} if not item.is_empty() else {}
+		_rebuild())
 
 func _selected_item(eq: Dictionary, bag: Array) -> Dictionary:
 	if item_sel.get("onde", "") == "vestido":
@@ -907,22 +983,6 @@ func _selected_item(eq: Dictionary, bag: Array) -> Dictionary:
 		if i >= 0 and i < bag.size():
 			return bag[i]
 	return {}
-
-func _item_slot(tipo_nome: String, nome: String, cor: Color, selected := false) -> PanelContainer:
-	var p := PanelContainer.new()
-	var filled := nome != "Vazio"
-	p.add_theme_stylebox_override("panel", panel_style(Color(cor, 0.1) if filled else Color(1, 1, 1, 0.02), ACCENT if selected else cor.darkened(0.25), 6, 3 if selected else 1))
-	p.custom_minimum_size = Vector2(225, 70)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(v)
-	v.add_child(_label(tipo_nome.to_upper(), 12, DIM, true))
-	var n := _label(nome, 15, cor)
-	n.clip_text = true
-	n.custom_minimum_size.x = 190
-	v.add_child(n)
-	return p
 
 # ---------- HABILIDADES ----------
 

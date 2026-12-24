@@ -2621,8 +2621,17 @@ func _run_v11() -> void:
 	check(p.weapon_look == "martelo:unico" and is_instance_valid(p._weapon_node), "a arma aparece na mão")
 	var arma := Itens.make("arma", "raro", 2)
 	check(arma.has("visual") and Itens.ARMAS.has(arma["visual"]), "armas sorteadas têm aparência (%s)" % arma["nome"])
+	check(Itens.has_effect("devorador", "onda"), "efeito do item vestido (onda do Martelo)")
 	Itens.receive("devorador", Itens.make_unique("matriarca", 1))
-	check(Itens.has_effect("devorador", "sangue") and Itens.has_effect("devorador", "onda"), "efeitos dos itens vestidos")
+	check(not (Itens.equipped("devorador").has("arma") and Itens.equipped("devorador").has("luva")), "arma e luva não vão juntas (espaço de dano)")
+	var bi := Itens.bag().find_custom(func(x): return x.get("efeito", "") == "sangue")
+	if bi < 0:
+		bi = Itens.bag().find_custom(func(x): return x.get("efeito", "") == "onda")
+		Itens.equip_from_bag("devorador", bi)
+		Itens.equip_from_bag("devorador", Itens.bag().find_custom(func(x): return x.get("efeito", "") == "onda"))
+	else:
+		Itens.equip_from_bag("devorador", bi)
+	check(Itens.has_effect("devorador", "sangue") and not Itens.equipped("devorador").has("arma") and Itens.bag().any(func(x): return x.get("efeito", "") == "onda"), "vestir a luva manda a arma pra bolsa")
 	p.hit_enemy(target, 1.0, Vector3.RIGHT, 0.0)
 	await frames(3)
 	check(target._bleed_hits > 0, "Presas da Matriarca: golpe faz sangrar")
@@ -3495,6 +3504,23 @@ func _run_poderes_photos() -> void:
 	await frames(15)
 	await _shot(dir + "/01_menu_habilidades.png")
 	if "menu_only" in OS.get_cmdline_user_args():
+		Itens.reset_for_tests()
+		for t in ["arma", "armadura", "luva", "bota", "colar", "arma", "pulseira", "escudo", "arma"]:
+			Itens.receive("tatame", Itens.make(t, ["comum", "raro", "epico", "lendario"][randi() % 4], 2))
+		Itens.receive("tatame", Itens.make_unique("chefe", 2))
+		Data.last_hero = "raquetador"
+		menu.hero = "raquetador"
+		menu.gear_filter = ""
+		menu.item_sel = {}
+		menu.show_tab("equipamento")
+		await frames(20)
+		await _shot(dir + "/02_mochila.png")
+		menu.gear_filter = "arma"
+		menu.item_sel = {"onde": "bolsa", "chave": Itens.bag().find_custom(func(x): return x["tipo"] == "arma")}
+		menu._rebuild()
+		await frames(20)
+		await _shot(dir + "/03_mochila_armas.png")
+		Itens.reset_for_tests()
 		_finish()
 		return
 	Net.start_solo()

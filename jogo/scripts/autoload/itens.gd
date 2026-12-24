@@ -19,6 +19,24 @@ const TIPOS := {
 	"colar": {"nome": "Colar da Sorte", "stat": "sorte", "base": 0.20, "icone": "✦"},
 }
 const ORDEM := ["arma", "luva", "pulseira", "armadura", "escudo", "bota", "colar"]
+## Arma e luva são o equipamento de dano: o personagem veste só uma das duas.
+const DANO := ["arma", "luva"]
+
+## O outro tipo que disputa o mesmo espaço ("luva" pra "arma" e vice-versa; "" pros outros).
+static func rival(tipo: String) -> String:
+	if tipo == "arma":
+		return "luva"
+	if tipo == "luva":
+		return "arma"
+	return ""
+
+## Peça que ocupa o espaço desse tipo (pra arma/luva, a que estiver vestida das duas).
+func occupant(character_id: String, tipo: String) -> Dictionary:
+	var eq := equipped(character_id)
+	if eq.has(tipo):
+		return eq[tipo]
+	var r := rival(tipo)
+	return eq.get(r, {}) if r != "" else {}
 
 const STATS := {
 	"dano": {"nome": "dano", "pct": true, "extra": 0.04},
@@ -202,10 +220,12 @@ func receive(character_id: String, item: Dictionary) -> String:
 	var eq := equipped(character_id)
 	var tipo: String = item["tipo"]
 	var result := "equipou"
-	if eq.has(tipo):
-		if score(item) > score(eq[tipo]):
-			if not _to_bag(eq[tipo]):
+	var cur := occupant(character_id, tipo)
+	if not cur.is_empty():
+		if score(item) > score(cur):
+			if not _to_bag(cur):
 				result = "cheia"
+			eq.erase(cur["tipo"])
 			eq[tipo] = item
 		else:
 			result = "bolsa" if _to_bag(item) else "cheia"
@@ -228,8 +248,10 @@ func equip_from_bag(character_id: String, index: int) -> void:
 	var item: Dictionary = _bag[index]
 	_bag.remove_at(index)
 	var eq := equipped(character_id)
-	if eq.has(item["tipo"]):
-		_bag.insert(index, eq[item["tipo"]])
+	var cur := occupant(character_id, item["tipo"])
+	if not cur.is_empty():
+		_bag.insert(index, cur) # a que estava vestida (ou a arma/luva rival) volta pra bolsa
+		eq.erase(cur["tipo"])
 	eq[item["tipo"]] = item
 	_save()
 	changed.emit()
@@ -303,6 +325,11 @@ func _load() -> void:
 				var item := sanitize(vest[c][tipo])
 				if not item.is_empty() and item["tipo"] == tipo:
 					_equipped[c][tipo] = item
+			# saves antigos podiam ter arma E luva: fica a melhor, a outra vai pra bolsa
+			if _equipped[c].has("arma") and _equipped[c].has("luva"):
+				var worse := "luva" if score(_equipped[c]["arma"]) >= score(_equipped[c]["luva"]) else "arma"
+				_bag.append(_equipped[c][worse])
+				_equipped[c].erase(worse)
 	var b = data.get("bolsa", [])
 	if typeof(b) == TYPE_ARRAY:
 		for raw in b:
