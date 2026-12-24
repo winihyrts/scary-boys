@@ -26,8 +26,8 @@ const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["equipamento", "Equipamento"], ["habilidades", "Habilidades"]]
-const NOVIDADES := ["Teclas por categoria: Q Dano, R Defesa, E Controle", "Sem limite de especial: equipe qualquer uma na tecla dela",
-	"15 defesas novas pro Devorador, Joelho e Tatame", "Barrigada empurra 4 m e atordoa quem bate na parede"]
+const NOVIDADES := ["Classes: Tanque, Dano e Controlador", "Tela de heróis agrupada por classe, com selo em cada um",
+	"Habilidades mostram a categoria (Dano, Defesa, Controle)", "Ficha de cada herói começa pela classe"]
 
 var main: Node
 var message := ""
