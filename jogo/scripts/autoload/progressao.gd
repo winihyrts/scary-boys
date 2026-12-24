@@ -19,9 +19,9 @@ const XP_POR_MONSTRO := {"zumbi": 10, "arqueiro": 12, "aranha": 6, "bruto": 25, 
 
 ## Vida de cada personagem: quanto começa e quanto ganha a cada nível.
 ## O grandão aguenta muito mais que o magrelo (mas o magrelo é rápido e tem esquiva dupla).
-const VIDA_BASE := {"devorador": 30.0, "tatame": 28.0, "joelho": 28.0, "mister": 22.0, "elimar": 22.0,
+const VIDA_BASE := {"devorador": 30.0, "tatame": 28.0, "joelho": 28.0, "mister": 22.0, "elimar": 22.0, "ceo": 20.0,
 	"eclipse": 18.0, "raquetador": 18.0, "prompt": 17.0, "palito": 14.0}
-const VIDA_POR_NIVEL := {"devorador": 1.2, "tatame": 1.1, "joelho": 1.1, "mister": 0.9, "elimar": 0.9,
+const VIDA_POR_NIVEL := {"devorador": 1.2, "tatame": 1.1, "joelho": 1.1, "mister": 0.9, "elimar": 0.9, "ceo": 0.85,
 	"eclipse": 0.8, "raquetador": 0.8, "prompt": 0.7, "palito": 0.6}
 ## Todo nível também dá um pouquinho de dano sozinho (+1,5% por nível).
 const DANO_POR_NIVEL := 0.015

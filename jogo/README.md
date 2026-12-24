@@ -422,6 +422,28 @@ Todo chefe fica **FURIOSO** com metade da vida: mais rápido e com ataques mais 
 | **Elimar Gonzalez** | **Garçom:** quando pega comida, **cura os amigos** a até 6 m também. As receitas giram: maçã → melancia → amarga. | **Shake:** joga o copo da receita da vez (até 7 m, área 2,6 m). **Maçã** cura 6 os amigos; **Melancia** dá velocidade +30% e dano +15% por 5 s; **Amarga** dá 7 de dano + veneno + lentidão nos monstros. Recarga 5 s. | **Open Bar:** um bar de 5 m por 8 s. Cura 4 na hora e solta **um drink aleatório por segundo** (cura, velocidade ou amarga nos monstros). Recarga 50 s. |
 | **Mister do Sexo** | **Seguidores:** monstro que morre até 2,5 s depois de você bater vira **seguidor** (máx. 10, cada um +3% de dano). Caindo, perde metade. | **Aula Grátis:** finca uma **placa** que **puxa os monstros** por 5 s e depois explode em promoção (6 + seguidores de dano, tonto). Recarga 12 s. | **Arrasta Pra Cima:** joga os monstros num raio de 6 m **pro alto** (flutuam 1,4 s) e transforma os seguidores em **escudo** (2 por seguidor, mín. 3) por 8 s. Zera os seguidores. Recarga 40 s. |
 
+### CEO das Apostas (Vitor) — Dano
+
+**Passiva A Casa Sempre Ganha:** começa cada fase com **3 Moedas de Capital** (máximo **12**; o que passar disso se perde). A cada **3 ataques básicos que acertam**, +1. Monstro derrotado até 2,5 s depois do seu golpe sorteia **nada, 1, 2 ou 3 moedas** (sem itens de sorte: nada 32,5% · 1 40% · 2 18% · 3 9,5%; o Colar da Sorte empurra pra cima). Todo ganho tem **20% de chance de +1**. **Toda habilidade custa moedas** (o ícone mostra o custo e fica apagado sem moedas; sem moedas aparece "Precisa de X moedas (você tem Y)"). O HUD mostra "$ Moedas 7/12". O CEO usa só as 13 habilidades dele (sem universais).
+
+| Tecla | Habilidade | Custo | Recarga | O que faz |
+|---|---|---|---|---|
+| Q | **Aposta Alta** (padrão) | 4 | 10 s | Ficha (9 m): 7 de dano; acertou de novo em até 3 s, +4. |
+| Q | Lucro em Cascata | 5 | 16 s | 3 pulsos de 2,5 m (3 cada); o 3º acertando dá 1 ficha (até 3, +1 no próximo básico). |
+| Q | Cotação Turbinada | 2 | 8 s | Ficha reta (8 m): 6, +2 em marcado. |
+| Q | Ficha Premiada | 3 | 12 s | 6,5 de dano; se o alvo morrer em 4 s, tira 2 s da recarga de outra habilidade. |
+| Q | Margem de Lucro | 2 | 10 s | Maleta (2 m): 5; acertou 2+, próximo básico +1,5. |
+| Q | **A Casa Sempre Lucra** | 8 | 30 s | Mesa (7 m, raio 4) por 8 s: lentos e marcados, cada golpe seu vale ficha (até 5); no fim explode 2 + 1,5/ficha; escudo 8 por 6 s. Habilidade normal (não é ultimate). |
+| R | **Seguro da Casa** (padrão) | 4 | 18 s | Escudo 10 por 4 s; se segurar dano, a próxima ficha dá +2. |
+| R | Caixa-Forte | 3 | 14 s | 1,2 s com 60% menos dano de frente e firme; onda de 3 no fim. |
+| R | Hedge de Emergência | 2 | 20 s | Passo de 3 m e 25% menos dano por 2 s. |
+| E | **Mesa de Cotação** (padrão) | 4 | 18 s | Mesa (6 m) de 3 m por 5 s: lentidão. |
+| E | Contrato de Dívida | 2 | 13 s | Marca 4 s: todos batem mais forte, seu próximo golpe +3. |
+| E | Leilão de Alvos | 4 | 22 s | Monstros a 4 m vêm atrás de você por 1,5 s. |
+| E | Saldo Congelado | 3 | 16 s | Zona de 2,5 m por 3,5 s: lentidão de 2 s (uma vez por uso). |
+
+Os números do PDF foram trazidos pra escala do jogo (~1/3, como os outros heróis); as recargas são as do PDF. Retrato: `assets/ui/retratos/ceo.png`. Modelo: `assets/personagens/ceo/ceo.glb` (o do ChatGPT ajustado: cabelo cacheado, barba cheia, gravata/sola/relógio dourados, colete verde, pele menos laranja).
+
 **Escudo:** a bolha azul absorve dano antes da vida (aparece "(n)" quando ela segura). **Bônus temporários** (velocidade, dano) aparecem com um brilho e um som.
 
 O dano base do soco subiu de 4 para 5 nesta versão.
@@ -564,6 +586,7 @@ Para trocar, coloque um arquivo **com o mesmo nome** (`.ogg`, `.wav` ou `.mp3`):
 ## Arte
 
 Toda a arte atual é provisória (formas simples feitas no código).
+Retratos novos (substituem o recorte do `elenco.png`): `assets/ui/retratos/<id>.png` (512×512). Já tem: CEO, Palito e Tatame.
 O guia completo para quem produz a arte (câmera, escala, animações, efeitos, onde colocar cada arquivo) está em
 [`PARA_CODEX.md`](../PARA_CODEX.md). Para conferir o que já foi entregue:
 

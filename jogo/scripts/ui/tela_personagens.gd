@@ -24,7 +24,7 @@ var _players: VBoxContainer
 var _wait: Label
 var _demo_buttons: Dictionary = {}
 const SHORT := {"devorador": "Devorador", "palito": "Palito", "tatame": "Tatame", "eclipse": "Eclipse", "raquetador": "Raquetador",
-	"joelho": "Joelho", "prompt": "Prompt", "elimar": "Elimar", "mister": "Mister"}
+	"joelho": "Joelho", "prompt": "Prompt", "elimar": "Elimar", "mister": "Mister", "ceo": "CEO"}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

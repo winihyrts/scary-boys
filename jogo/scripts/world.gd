@@ -1564,6 +1564,8 @@ func _update_ability_icons(p: Node3D) -> void:
 			_ability_icons[slot].set_icon(info[0], info[1], info[2])
 	for slot in ["q", "r", "e"]:
 		_ability_icons[slot].set_cooldown(p.kit.slot_cooldown(slot), H.cd_total(p.character_id, lo[slot]))
+		if p.kit.has_method("custo_de"): # CEO das Apostas: custo em moedas no canto
+			_ability_icons[slot].set_cost(p.kit.custo_de(lo[slot]), not p.kit.pode_pagar(lo[slot]))
 	var most: int = p.kit.roll_charges()
 	var blocked: bool = most <= 1 or p.rolls_left <= 0
 	_ability_icons["rolar"].set_cooldown(p.roll_cd if blocked else 0.0, 0.0)

@@ -9,6 +9,7 @@ const Expansao := preload("res://scripts/kits/expansao.gd")
 const Poderes := preload("res://scripts/kits/poderes.gd")
 const Categorias := preload("res://scripts/kits/categorias.gd")
 const Defesas := preload("res://scripts/kits/defesas.gd")
+const CeoDados := preload("res://scripts/kits/ceo_dados.gd")
 const SLOTS := ["q", "r", "e"]
 const FORTES := ["especial", "meteoro", "furia"] # as fortes usam a animação de especial
 
@@ -28,16 +29,19 @@ const ICONES_TECNICA := {
 	"devorador": ["onda", Color(1, 0.6, 0.25)], "palito": ["sombra", Color(0.4, 0.9, 0.95)], "tatame": ["onda", Color(0.95, 0.95, 1)],
 	"eclipse": ["sombra", Color(0.65, 0.45, 1)], "raquetador": ["bola", Color(0.75, 1, 0.3)], "joelho": ["seta", Color(0.8, 0.85, 1)],
 	"prompt": ["rabisco", Color(1, 0.55, 0.85)], "elimar": ["copo", Color(1, 0.5, 0.6)], "mister": ["buff", Color(1, 0.85, 0.3)],
+	"ceo": ["moeda", Color(1, 0.82, 0.2)],
 }
 const ICONES_ESPECIAL := {
 	"devorador": ["estrela", Color(1, 0.35, 0.2)], "palito": ["garra", Color(0.75, 0.45, 1)], "tatame": ["estrela", Color(0.95, 0.95, 1)],
 	"eclipse": ["sombra", Color(0.45, 0.3, 0.9)], "raquetador": ["bola", Color(1, 0.9, 0.3)], "joelho": ["meteoro", Color(0.6, 0.75, 1)],
 	"prompt": ["rabisco", Color(1, 0.45, 0.6)], "elimar": ["copo", Color(1, 0.8, 0.3)], "mister": ["buff", Color(1, 0.6, 0.25)],
+	"ceo": ["estrela", Color(1, 0.85, 0.2)],
 }
 const ICONES_EXTRA := {
 	"devorador": ["onda", Color(0.6, 1, 0.4)], "palito": ["garra", Color(0.8, 0.45, 1)], "tatame": ["onda", Color(1, 0.95, 0.6)],
 	"eclipse": ["sombra", Color(0.75, 0.55, 1)], "raquetador": ["bola", Color(0.85, 1, 0.3)], "joelho": ["onda", Color(0.75, 0.85, 1)],
 	"prompt": ["rabisco", Color(1, 0.65, 0.3)], "elimar": ["gelo", Color(0.6, 0.9, 1)], "mister": ["buff", Color(1, 0.85, 0.3)],
+	"ceo": ["moeda", Color(0.4, 1, 0.5)],
 }
 const ICONES := {
 	"grito": ["onda", Color(1, 0.6, 0.2)], "granada": ["bomba", Color(1, 0.55, 0.2)], "lanche": ["cura", Color(0.5, 1, 0.45)],
@@ -46,6 +50,8 @@ const ICONES := {
 
 ## [desenho, cor, nome da imagem opcional em assets/ui/habilidades/].
 static func icone(char_id: String, id: String) -> Array:
+	if CeoDados.is_ceo(id):
+		return CeoDados.icone(id)
 	if Expansao.is_expansion(id):
 		return Expansao.icone(id)
 	if Poderes.is_poder(id):
@@ -89,6 +95,8 @@ static func categoria_do_slot(slot: String) -> String:
 
 ## Todas as habilidades do personagem (originais, extra, SB-Poderes e expansão) + universais.
 static func todas(character_id: String) -> Array:
+	if character_id == CeoDados.PERSONAGEM:
+		return CeoDados.ids() # o CEO só usa as 13 dele (todas custam Moedas de Capital)
 	var out := ["tecnica", "especial", "extra"]
 	out.append_array(Poderes.ids(character_id, "t") + Poderes.ids(character_id, "e"))
 	out.append_array(Defesas.ids(character_id))
@@ -122,6 +130,8 @@ static func choose(character_id: String, slot: String, id: String) -> bool:
 	return true
 
 static func nome(character_id: String, id: String) -> String:
+	if CeoDados.is_ceo(id):
+		return CeoDados.nome(id)
 	if Expansao.is_expansion(id):
 		return Expansao.nome(id)
 	if Poderes.is_poder(id):
@@ -136,6 +146,8 @@ static func nome(character_id: String, id: String) -> String:
 	return str(UNIVERSAIS.get(id, {}).get("nome", id))
 
 static func desc(character_id: String, id: String) -> String:
+	if CeoDados.is_ceo(id):
+		return CeoDados.desc(id)
 	if Expansao.is_expansion(id):
 		return Expansao.desc(id)
 	if Poderes.is_poder(id):
@@ -155,6 +167,8 @@ static func aba(id: String) -> String:
 
 ## De onde a habilidade veio (só pra organizar o código e os testes; o menu não mostra).
 static func origem(id: String) -> String:
+	if CeoDados.is_ceo(id):
+		return "CEO das Apostas"
 	if Expansao.is_expansion(id):
 		return "expansão"
 	if Poderes.is_poder(id):
@@ -167,6 +181,8 @@ static func origem(id: String) -> String:
 	return "universal"
 
 static func cd_total(character_id: String, id: String) -> float:
+	if CeoDados.is_ceo(id):
+		return CeoDados.cd_total(id)
 	if Expansao.is_expansion(id):
 		return Expansao.cd_total(id)
 	if Poderes.is_poder(id):
@@ -200,6 +216,8 @@ static func use(kit, id: String) -> void:
 		ok = Poderes.char_of(id) == str(p.character_id) and Poderes.use(kit, id)
 	elif Defesas.is_defesa(id):
 		ok = Defesas.char_of(id) == str(p.character_id) and Defesas.use(kit, id)
+	elif CeoDados.is_ceo(id):
+		ok = str(p.character_id) == CeoDados.PERSONAGEM and kit.has_method("use_ceo") and kit.use_ceo(id)
 	match id:
 		"extra": ok = _extra(kit)
 		"grito":
@@ -235,7 +253,7 @@ static func use(kit, id: String) -> void:
 	if not ok:
 		return
 	kit.slot_cd[id] = cd_total(p.character_id, id)
-	if id in FORTES or Expansao.is_special(id) or Poderes.is_special(id):
+	if id in FORTES or Expansao.is_special(id) or Poderes.is_special(id) or CeoDados.forte(id):
 		kit.announce_special()
 	else:
 		kit.announce_technique()

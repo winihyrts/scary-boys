@@ -123,6 +123,7 @@ const CORES := {
 	"devorador": Color(1, 0.55, 0.25), "palito": Color(0.4, 0.9, 0.95), "eclipse": Color(0.65, 0.45, 1),
 	"joelho": Color(0.95, 0.85, 0.3), "prompt": Color(1, 0.5, 0.85), "raquetador": Color(0.8, 1, 0.3),
 	"tatame": Color(0.95, 0.95, 1), "elimar": Color(0.45, 0.95, 0.75), "mister": Color(1, 0.8, 0.3),
+	"ceo": Color(1, 0.82, 0.2),
 }
 
 # ---------- Consultas ----------

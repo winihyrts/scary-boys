@@ -9,6 +9,8 @@ var forte := false
 var cd_left := 0.0
 var cd_total := 1.0
 var texture: Texture2D
+var custo := 0 # moedas que a habilidade custa (CEO das Apostas); 0 = não mostra
+var sem_moedas := false # sem moedas suficientes: ícone apagado
 var _peak := 0.1 # maior recarga vista (quando o total não é conhecido)
 var _font: Font = preload("res://assets/ui/Bungee.ttf")
 
@@ -29,6 +31,12 @@ func set_cooldown(left: float, total: float) -> void:
 	if absf(left - cd_left) > 0.04 or (left <= 0.0) != (cd_left <= 0.0):
 		cd_left = left
 		cd_total = total if total > 0.0 else max(_peak, 0.1)
+		queue_redraw()
+
+func set_cost(new_cost: int, poor: bool) -> void:
+	if new_cost != custo or poor != sem_moedas:
+		custo = new_cost
+		sem_moedas = poor
 		queue_redraw()
 
 func _draw() -> void:
@@ -59,6 +67,16 @@ func _draw() -> void:
 		var w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string_outline(_font, Vector2((s - w) * 0.5, s * 0.62), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color.BLACK)
 		draw_string(_font, Vector2((s - w) * 0.5, s * 0.62), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	if sem_moedas and cd_left <= 0.0:
+		draw_rect(r, Color(0, 0, 0, 0.55))
+	if custo > 0:
+		var cfs := int(s * 0.24)
+		var ctxt := str(custo)
+		var cw := _font.get_string_size(ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x
+		var cc := Vector2(s - cfs * 0.75, cfs * 0.75)
+		draw_circle(cc, cfs * 0.72, Color(0.35, 0.25, 0.05) if sem_moedas else Color(1, 0.78, 0.15))
+		draw_arc(cc, cfs * 0.72, 0, TAU, 20, Color(0.25, 0.15, 0.02), 2.0)
+		draw_string(_font, cc + Vector2(-cw * 0.5, cfs * 0.36), ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color(1, 0.4, 0.35) if sem_moedas else Color(0.2, 0.1, 0.0))
 	if key != "":
 		var kfs := int(s * 0.22)
 		var kw := _font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, kfs).x
@@ -78,6 +96,13 @@ func _glyph() -> void:
 	var c := color.lightened(0.25)
 	var hot := Color(1, 0.95, 0.75)
 	match kind:
+		"moeda":
+			draw_circle(Vector2.ZERO, 20.0, Color(0.55, 0.4, 0.05))
+			draw_circle(Vector2.ZERO, 17.0, c)
+			draw_arc(Vector2.ZERO, 12.0, 0, TAU, 20, color.darkened(0.35), 2.5)
+			draw_line(Vector2(0, -10), Vector2(0, 10), color.darkened(0.45), 3.0)
+			draw_arc(Vector2(0, -3), 5.0, PI * 0.1, PI * 1.5, 10, color.darkened(0.45), 3.0)
+			draw_arc(Vector2(0, 3), 5.0, -PI * 0.9, PI * 0.5, 10, color.darkened(0.45), 3.0)
 		"onda":
 			for i in 3:
 				draw_arc(Vector2(0, 8), 8.0 + i * 8.0, PI * 1.1, PI * 1.9, 16, c if i != 1 else hot, 4.0)

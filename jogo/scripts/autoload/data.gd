@@ -71,9 +71,16 @@ const CHARACTERS := {
 		"tecnica": "Aula Grátis", "tecnica_desc": "Finca uma placa que atrai os monstros por 5 s e explode em Promoção Relâmpago no fim.",
 		"especial": "Arrasta Pra Cima", "especial_desc": "Ergue os monstros em volta (ficam presos no ar) e transforma os seguidores em escudo.",
 	},
+	"ceo": {
+		"nome": "CEO das Apostas", "cor": Color(1.0, 0.82, 0.2), "cor2": Color(0.12, 0.48, 0.23), "jogavel": true,
+		"passiva": "A Casa Sempre Ganha",
+		"passiva_desc": "Começa a fase com 3 Moedas de Capital (máx. 12). A cada 3 ataques básicos que acertam, +1. Monstro derrotado dá nada, 1, 2 ou 3 moedas (a sorte ajuda). Todo ganho tem 20% de chance de +1. Toda habilidade custa moedas.",
+		"tecnica": "Aposta Alta", "tecnica_desc": "Lança uma ficha dourada (até 9 m): 7 de dano. Acertou de novo em até 3 s? A aposta fecha: +4.",
+		"especial": "A Casa Sempre Lucra", "especial_desc": "Mesa da casa por 8 s: monstros lentos e marcados, cada golpe seu vale ficha e no fim as marcas explodem.",
+	},
 }
 
-const CHARACTER_ORDER := ["devorador", "palito", "tatame", "eclipse", "raquetador", "joelho", "prompt", "elimar", "mister"]
+const CHARACTER_ORDER := ["devorador", "palito", "tatame", "eclipse", "raquetador", "joelho", "prompt", "elimar", "mister", "ceo"]
 
 var player_name := "Jogador"
 var last_ip := "127.0.0.1"

@@ -4,6 +4,7 @@ extends RefCounted
 ## Base: o PDF "90 Habilidades - Dano, Defesa e Controle" do grupo. Mudaram só 2 (Raspagem de Tornozelo e Bolha Fermentada: Dano → Controle).
 ## O resto (técnica/especial/extra originais, SB-Poderes e universais) foi classificado pela função principal.
 
+const CeoDados := preload("res://scripts/kits/ceo_dados.gd")
 const NOMES := {"dano": "Dano", "defesa": "Defesa", "controle": "Controle"}
 const SLOT := {"q": "dano", "r": "defesa", "e": "controle"}
 const CORES := {"dano": Color(0.85, 0.35, 0.25), "defesa": Color(0.25, 0.6, 0.8), "controle": Color(0.6, 0.4, 0.85)}
@@ -192,6 +193,8 @@ const PERSONAGENS := {
 }
 
 static func of(character_id: String, id: String) -> String:
+	if CeoDados.is_ceo(id):
+		return CeoDados.categoria(id) if character_id == CeoDados.PERSONAGEM else ""
 	if UNIVERSAIS.has(id):
 		return UNIVERSAIS[id]
 	if id.begins_with("d_") and id.split("_").size() == 3 and id.split("_")[1] == character_id:

@@ -39,6 +39,8 @@ func _ready() -> void:
 		"expansao": _run_expansao()
 		"poderes": _run_poderes()
 		"defesas": _run_defesas()
+		"ceo": _run_ceo()
+		"fotos_ceo": _run_ceo_photos()
 		"acampamento": _run_camp()
 		"fotos_acampamento": _run_camp_photos()
 		"fotos_tab": _run_tab_photos()
@@ -2511,7 +2513,7 @@ func _run_menu_tests() -> void:
 	main.show_lobby()
 	await frames(5)
 	var heroes: Control = main._heroes
-	check(heroes != null and heroes._cards.size() == 9, "tela de heróis com 9 retratos")
+	check(heroes != null and heroes._cards.size() == Data.CHARACTER_ORDER.size(), "tela de heróis com %d retratos" % Data.CHARACTER_ORDER.size())
 	check(heroes.preview.slot != null and heroes.preview.slot.has_model(), "vitrine 3D mostra o modelo do personagem")
 	heroes._cards["palito"].pressed.emit()
 	await frames(3)
@@ -2666,7 +2668,7 @@ func _run_v11() -> void:
 			if Hab.categoria(c, id) == "":
 				check(false, "%s: %s sem categoria" % [c, id])
 	check(Hab.nome("palito", "extra") == "Garras Gigantes" and Hab.nome("devorador", "extra") == "Arroto Trovão", "cada personagem tem a sua habilidade nova")
-	for c in Data.CHARACTER_ORDER:
+	for c in _herois_base():
 		check(Hab.EXTRAS.has(c), "%s tem habilidade nova" % c)
 	Hab.choose("devorador", "q", "granada")
 	Hab.choose("devorador", "r", "escudo")
@@ -2795,7 +2797,7 @@ func _run_v11() -> void:
 	w.lob_fx(p.position, p.position + Vector3(3, 0, 0), 0.4, "bomba", Color.WHITE)
 	await frames(2)
 	# a habilidade nova de cada personagem funciona
-	for c in Data.CHARACTER_ORDER:
+	for c in _herois_base():
 		Net.return_to_lobby()
 		await frames(2)
 		Net.choose_character(c)
@@ -2886,7 +2888,7 @@ func _run_expansao() -> void:
 	Itens.reset_for_tests()
 	Dev.reset()
 	var total := 0
-	for c in Data.CHARACTER_ORDER:
+	for c in _herois_base():
 		check(EX.LISTA.has(c) and EX.LISTA[c].size() == 10, "%s tem 10 habilidades da expansão" % c)
 		check(EX.ids(c, "t").size() == 7 and EX.ids(c, "e").size() == 3, "%s: 7 técnicas e 3 especiais" % c)
 		var n_opts: int = Hab.options("q", c).size() + Hab.options("r", c).size() + Hab.options("e", c).size()
@@ -2902,7 +2904,7 @@ func _run_expansao() -> void:
 	Net.start_solo()
 	var used := 0
 	var failed := []
-	for c in Data.CHARACTER_ORDER:
+	for c in _herois_base():
 		Net.return_to_lobby()
 		await frames(2)
 		Prog._data.erase(c)
@@ -3615,7 +3617,7 @@ func _run_poderes() -> void:
 	Itens.reset_for_tests()
 	Dev.reset()
 	var total := 0
-	for c in Data.CHARACTER_ORDER:
+	for c in _herois_base():
 		check(PO.LISTA.has(c) and PO.LISTA[c].size() == 4, "%s tem 4 poderes novos do SB-Poderes" % c)
 		check(PO.ids(c, "t").size() == 3 and PO.ids(c, "e").size() == 1, "%s: 3 técnicas e 1 especial" % c)
 		for id in PO.ids(c, "t") + PO.ids(c, "e"):
@@ -3629,14 +3631,14 @@ func _run_poderes() -> void:
 	# nenhum nome repetido com o que já existia
 	var antigos := []
 	var EX := preload("res://scripts/kits/expansao.gd")
-	for c in Data.CHARACTER_ORDER:
+	for c in _herois_base():
 		for e in EX.LISTA[c]:
 			antigos.append(e[0])
 		antigos.append(str(Data.character(c).get("tecnica", "")))
 		antigos.append(str(Data.character(c).get("especial", "")))
 		antigos.append(str(Hab.EXTRAS.get(c, {}).get("nome", "")))
 	var repetidos := []
-	for c in Data.CHARACTER_ORDER:
+	for c in _herois_base():
 		for e in PO.LISTA[c]:
 			if e[0] in antigos:
 				repetidos.append(e[0])
@@ -3644,7 +3646,7 @@ func _run_poderes() -> void:
 	Net.start_solo()
 	var used := 0
 	var failed := []
-	for c in Data.CHARACTER_ORDER:
+	for c in _herois_base():
 		Net.return_to_lobby()
 		await frames(2)
 		Prog._data.erase(c)
@@ -4131,4 +4133,130 @@ func _run_title_photo() -> void:
 	await frames(10)
 	await _shot(dir + "/titulo_atualizar.png")
 	U._latest = {}
+	_finish()
+
+
+## Heróis com o kit padrão (técnica, especial, extra, SB-Poderes, expansão). O CEO tem kit próprio de 13 habilidades.
+func _herois_base() -> Array:
+	return Data.CHARACTER_ORDER.filter(func(c): return c != "ceo")
+
+
+# ---------- CEO das Apostas: moedas, custos e as 13 habilidades ----------
+func _run_ceo() -> void:
+	var CD := preload("res://scripts/kits/ceo_dados.gd")
+	Itens.reset_for_tests()
+	Dev.reset()
+	Prog._data.erase("ceo")
+	check("ceo" in Data.CHARACTER_ORDER and Data.is_playable("ceo"), "CEO jogável")
+	check(Fichas.classe("ceo") == "dano" and Fichas.portrait("ceo") != null, "CEO é Dano e tem retrato da foto")
+	check(ModelSlot.find_path("personagens", "ceo") != "", "CEO tem modelo 3D")
+	check(CD.ids().size() == 13 and Hab.todas("ceo").size() == 13, "13 habilidades")
+	var cats := {"dano": 0, "defesa": 0, "controle": 0}
+	for id in CD.ids():
+		cats[Hab.categoria("ceo", id)] += 1
+		check(Hab.nome("ceo", id) != id and Hab.desc("ceo", id).begins_with("Custa") and Hab.cd_total("ceo", id) > 0 and Hab.icone("ceo", id).size() == 3, "%s completa" % CD.nome(id))
+	check(cats["dano"] == 6 and cats["defesa"] == 3 and cats["controle"] == 4, "6 de dano, 3 de defesa, 4 de controle (%s)" % str(cats))
+	check(CD.nome("c_ceo_06") == "A Casa Sempre Lucra" and not "ltimate" in Hab.desc("ceo", "c_ceo_06") and Hab.cd_total("ceo", "c_ceo_06") == 30.0, "A Casa Sempre Lucra é normal, com recarga")
+	var lo := Hab.loadout("ceo")
+	check(lo["q"] == "c_ceo_01" and lo["r"] == "c_ceo_07" and lo["e"] == "c_ceo_10", "padrão: Aposta Alta, Seguro da Casa, Mesa de Cotação")
+	check(not Hab.choose("palito", "q", "c_ceo_01") and not Hab.choose("ceo", "q", "granada"), "habilidades do CEO são só dele")
+	# sorteio de moedas por monstro
+	var tally := [0, 0, 0, 0]
+	for i in 1000:
+		tally[CD.drop_roll(0.0, i / 1000.0)] += 1
+	check(tally[0] > tally[3] and tally[1] > tally[2] and tally[2] > tally[3] and tally[3] > 0, "monstro dá 0-3 moedas, 3 é o mais raro (%s)" % str(tally))
+	var lucky := 0
+	for i in 1000:
+		lucky += CD.drop_roll(0.3, i / 1000.0)
+	var plain: int = tally[1] + tally[2] * 2 + tally[3] * 3
+	check(lucky > plain, "sorte dá mais moedas (%d > %d)" % [lucky, plain])
+	# no jogo
+	Net.start_solo()
+	Net.choose_character("ceo")
+	Net.start_game(0)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	if w.tutorial:
+		w.tutorial.visible = false
+	var p: Node3D = w.local_player
+	check(p.kit.moedas == 3, "começa com 3 moedas")
+	check(w._status.text.contains("Moedas 3/12"), "HUD mostra as moedas (%s)" % w._status.text)
+	await frames(2)
+	check(w._ability_icons["q"].custo == 4 and w._ability_icons["q"].sem_moedas, "ícone mostra o custo e apaga sem moedas")
+	await _poderes_arena(w, p, 3)
+	p.kit.use_slot("q")
+	await frames(2)
+	check(p.kit.moedas == 3 and float(p.kit.slot_cd.get("c_ceo_01", 0.0)) == 0.0, "sem moedas não usa")
+	# 3 ataques básicos que acertam = +1
+	seed(5)
+	var before: int = p.kit.moedas
+	for k in 3:
+		p._attack_cd = 0.0
+		p.attack()
+		await frames(2)
+	check(p.kit.moedas >= before + 1, "3 ataques básicos dão moeda (%d → %d)" % [before, p.kit.moedas])
+	p.kit.moedas = 2
+	var got: int = p.kit.ganhar(20)
+	check(p.kit.moedas == 12 and got == 10, "teto de 12 moedas (sem excesso)")
+	# todas as 13 funcionam e cobram
+	for id in CD.ids():
+		await _poderes_arena(w, p, 3)
+		p.downed = false
+		p.hp = p.max_hp
+		var slot: String = Hab.Categorias.slot_of("ceo", id)
+		Hab.choose("ceo", slot, id)
+		p.kit.slot_cd.erase(id)
+		p.kit.moedas = 12
+		p.kit.use_slot(slot)
+		await frames(3)
+		check(float(p.kit.slot_cd.get(id, 0.0)) > 0.0 and p.kit.moedas == 12 - CD.custo(id), "%s usou e custou %d" % [CD.nome(id), CD.custo(id)])
+	await get_tree().create_timer(1.0).timeout
+	# matar monstro dá moedas (sorteio)
+	p.kit.moedas = 0
+	var spot: Vector3 = await _poderes_arena(w, p, 1)
+	var total := 0
+	for k in 6:
+		spot = await _poderes_arena(w, p, 1)
+		var e: Node = null
+		for x in get_tree().get_nodes_in_group("enemies"):
+			if x.position.distance_to(spot) < 2.5:
+				e = x
+		if e:
+			p.hit_enemy(e, 999.0, Vector3.FORWARD, 0.0, {})
+			await frames(4)
+	check(p.kit.moedas > 0, "derrotar monstros dá moedas (%d em 6)" % p.kit.moedas)
+	Dev.reset()
+	Prog._data.erase("ceo")
+	Prog._save()
+	_finish()
+
+func _run_ceo_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Net.start_solo()
+	Net.choose_character("ceo")
+	Net.start_game(0)
+	await frames(15)
+	var w := _world()
+	w._story_panel.visible = false
+	if w.tutorial:
+		w.tutorial.visible = false
+	var p: Node3D = w.local_player
+	p.kit.moedas = 7
+	await _poderes_arena(w, p, 3)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(true)
+	await get_tree().create_timer(0.6).timeout
+	p.kit.use_slot("e")
+	await get_tree().create_timer(0.5).timeout
+	p.kit.use_slot("q")
+	await get_tree().create_timer(0.25).timeout
+	get_viewport().get_texture().get_image().save_png(dir + "/01_ceo_jogo.png")
+	Hab.choose("ceo", "q", "c_ceo_06")
+	p.kit.moedas = 12
+	p.kit.slot_cd.erase("c_ceo_06")
+	p.kit.use_slot("q")
+	await get_tree().create_timer(0.8).timeout
+	get_viewport().get_texture().get_image().save_png(dir + "/02_ceo_casa.png")
+	Prog._data.erase("ceo")
 	_finish()

@@ -33,6 +33,8 @@ const HEROIS := {
 		"historia": "O garçom do grupo: a comida que ele pega cura os amigos, e cada shake tem um efeito diferente."},
 	"mister": {"classe": "controlador", "papel": "Controlador · Seguidores", "dano": 3, "velocidade": 3, "alcance": 2, "dificuldade": 3,
 		"historia": "Monstro que ele derrota vira fã e passa a seguir ele. Com a galera toda junta, vira escudo."},
+	"ceo": {"classe": "dano", "papel": "Dano · Apostador", "dano": 4, "velocidade": 3, "alcance": 4, "dificuldade": 4,
+		"historia": "Vitor, o CEO das Apostas: de terno, maleta e relógio dourado, transforma cada acerto em lucro. Junta Moedas de Capital derrotando monstros e gasta em fichas, marcas e na mesa da casa."},
 }
 
 ## Retrato no elenco.png (3 x 3).

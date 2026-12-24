@@ -14,6 +14,7 @@ const KITS := {
 	"prompt": preload("res://scripts/kits/prompt.gd"),
 	"elimar": preload("res://scripts/kits/elimar.gd"),
 	"mister": preload("res://scripts/kits/mister.gd"),
+	"ceo": preload("res://scripts/kits/ceo.gd"),
 }
 
 const SPEED := 6.0
@@ -268,7 +269,7 @@ func _build_body() -> void:
 
 	# Silhuetas provisórias até a arte chegar: Devorador largo, Palito fino e alto.
 	const SILHUETAS := {"devorador": [0.55, 1.3], "palito": [0.28, 1.5], "tatame": [0.42, 1.35], "raquetador": [0.32, 1.4],
-		"eclipse": [0.3, 1.45], "joelho": [0.4, 1.4], "prompt": [0.33, 1.35], "elimar": [0.38, 1.35], "mister": [0.36, 1.42]}
+		"eclipse": [0.3, 1.45], "joelho": [0.4, 1.4], "prompt": [0.33, 1.35], "elimar": [0.38, 1.35], "mister": [0.36, 1.42], "ceo": [0.36, 1.42]}
 	var sil: Array = SILHUETAS.get(character_id, [0.35, 1.4])
 	var body_radius: float = sil[0]
 	var body_height: float = sil[1]
@@ -850,6 +851,8 @@ func hit_enemy(enemy: Node, damage: float, dir: Vector3, knockback: float, flags
 	_hitstop(flags.get("critico", false) or damage >= 10.0)
 	if hab_on_hit_t > 0 and hab_on_hit.is_valid():
 		hab_on_hit.call(enemy)
+	if kit:
+		kit.on_hit(enemy, damage, flags)
 
 ## Explosão de item único em volta do alvo (não conta de novo como golpe).
 func _item_blast(center: Vector3, radius: float, dmg: float, effect: String, color: Color, skip: Node) -> void:

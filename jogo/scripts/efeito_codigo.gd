@@ -389,6 +389,9 @@ static func prop(look: String, color: Color) -> Node3D:
 				_solid(root, Vector3(0.09, 0.09, 0.09), Vector3(randf_range(-0.06, 0.06), 0.12 + i * 0.03, randf_range(-0.06, 0.06)), Color(0.9, 1, 1), 0.8)
 		else:
 			_solid(root, Vector3(0.03, 0.22, 0.03), Vector3(0.06, 0.24, 0), Color(1, 0.4, 0.5))
+	elif look == "ficha":
+		_solid(root, Vector3(0.3, 0.06, 0.3), Vector3.ZERO, Color(1.0, 0.8, 0.15), 1.2)
+		_solid(root, Vector3(0.14, 0.07, 0.14), Vector3.ZERO, Color(0.15, 0.5, 0.25))
 	elif look == "pao":
 		_solid(root, Vector3(0.42, 0.22, 0.26), Vector3.ZERO, Color(0.85, 0.6, 0.3))
 		_solid(root, Vector3(0.36, 0.06, 0.2), Vector3(0, 0.12, 0), Color(0.65, 0.4, 0.18))

@@ -325,4 +325,8 @@ wah = lambda f: lpf(mix(tone(f, 0.3, 'saw') if False else vib(f, 0.3, 6, 0.03, '
 golpe('golpe_mister',
       mix(whoosh(0.1, 800, 4000, 0.35), at(clap(), 0.08), at(wah(233), 0.1)),
       mix(whoosh(0.1, 900, 4500, 0.35), at(clap(), 0.07), at(wah(262), 0.09)))
+# CEO das Apostas: pancada de maleta + fichas tilintando
+golpe('golpe_ceo',
+      mix(whoosh(0.1, 600, 3000, 0.35), at(thump(150, 0.16, 0.7), 0.08), at(metal(0.22, 2100)*0.45, 0.1), at(metal(0.18, 2500)*0.3, 0.15)),
+      mix(whoosh(0.1, 700, 3500, 0.35), at(thump(135, 0.16, 0.7), 0.07), at(metal(0.22, 2350)*0.45, 0.09), at(metal(0.18, 2800)*0.3, 0.14)))
 print('ok')

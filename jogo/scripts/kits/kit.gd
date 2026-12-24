@@ -96,6 +96,10 @@ func hit_flags() -> Dictionary:
 func on_attack() -> void:
 	pass
 
+## Chamado a cada golpe que você dá (ataque básico, habilidade ou efeito), no seu computador.
+func on_hit(_enemy: Node, _damage: float, _flags: Dictionary) -> void:
+	pass
+
 func on_damaged(_amount: float) -> void:
 	pass
 
