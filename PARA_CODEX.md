@@ -752,8 +752,8 @@ com os nomes que aparecem em `expansao.gd` (ex.: `constelacao_aura`, `mare_onda`
 
 ## 9k. Os 36 poderes novos do SB-Poderes
 
-Do PDF "SB-Poderes" (Oficina de Poderes) entraram os 4 poderes "IDEIA" de cada personagem (3 técnicas para [Q]/[R] e
-1 especial para [E]). Lista e números em `jogo/HABILIDADES_SB_PODERES.md`; código em `jogo/scripts/kits/poderes.gd`
+Do PDF "SB-Poderes" (Oficina de Poderes) entraram os 4 poderes "IDEIA" de cada personagem (hoje cada um vai na tecla da
+sua categoria, ver 9l). Lista e números em `jogo/HABILIDADES_SB_PODERES.md`; código em `jogo/scripts/kits/poderes.gd`
 (id `p_<personagem>_<nº>`). No menu F1: `habs` lista e `hab q p1` / `hab e p4` equipa.
 
 Peças novas que vieram junto:
@@ -766,6 +766,22 @@ Peças novas que vieram junto:
 
 Arte opcional: ícones em `assets/ui/habilidades/p_<personagem>_<nº>.png` (64×64) e efeitos com os nomes de `poderes.gd`
 (ex.: `prato_feito`, `lua_minguante`, `britadeira_onda`, `ultima_fatia_impacto`). Sem arquivo, o código desenha.
+
+## 9l. Teclas por categoria e as 15 defesas novas
+
+Cada tecla tem uma categoria: **[Q] Dano, [R] Defesa, [E] Controle**. Toda habilidade (técnica, especial, extra, SB-Poderes,
+expansão, defesas novas e universais) tem a sua em `jogo/scripts/kits/categorias.gd` e só pode ser equipada na tecla dela.
+Acabou a regra de "1 especial": vale qualquer uma, desde que na tecla certa. As universais continuam valendo pra todos.
+
+As 15 defesas novas (5 para Devorador, Joelho de Titânio e Mestre do Tatame) estão em `jogo/scripts/kits/defesas.gd`
+(id `d_<personagem>_<nº>`). No menu F1: `habs` lista e `hab r d1` equipa. Teste: `--teste defesas`.
+
+Peças novas: reação ao dano (`hab_damage_fn`), provocação por jogador (`request_taunt`: os monstros só atacam ele;
+com honra batem 50% mais fraco), guarda-costas entre jogadores (`request_guardian` / `take_shared`), rolada mais longa
+(`hab_oil_t`) e zonas `parede` (segura monstros e projéteis) e `dojo` (projétil perde metade da força).
+
+Arte opcional: ícones em `assets/ui/habilidades/d_<personagem>_<nº>.png` (64×64) e efeitos com os nomes de `defesas.gd`
+(ex.: `marmita_cura`, `placas_escudo`, `dojo_aura`). Sem arquivo, o código desenha.
 
 ## 10. Estrutura de pastas do projeto
 

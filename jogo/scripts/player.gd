@@ -77,6 +77,13 @@ var hab_guard_fn: Callable # guarda com reação própria: fn(from_pos)
 var _guard_front := false # só segura golpes que vêm pela frente
 var hab_on_shield_break: Callable # chamado uma vez quando o escudo acaba de quebrar
 var hab_on_shield_break_t := 0.0
+## Defesas novas: muda o dano que chega (depois da defesa, antes do escudo). fn(dano, de_onde, dano_cru) -> dano.
+var hab_dmg_fn: Callable
+var hab_dmg_t := 0.0
+var hab_oil_t := 0.0 # Óleo de Junta: rolada dura 30% mais
+var _guardian := "" # Professor da Turma: nome do jogador que leva parte do seu dano
+var _guardian_v := 0.0
+var _guardian_t := 0.0
 var hits_taken := 0 # golpes recebidos (Lixa de Bolso confere se apanhou)
 var attack_tick := 0
 var tech_tick := 0 # sobe a cada técnica usada (para animação/efeito em todos)
@@ -608,7 +615,7 @@ func start_roll(move: Vector3) -> void:
 	if Itens.has_effect(character_id, "campeao"):
 		_buffs["dano"] = [max(0.4, buff("dano")), 3.0]
 	_roll_dir = move.normalized() if move.length() > 0.1 else aim_dir
-	_roll_time = ROLL_TIME
+	_roll_time = ROLL_TIME * (1.3 if hab_oil_t > 0 else 1.0)
 	rolling = true
 
 ## Ataque corpo a corpo: quem bate calcula quem acertou e avisa o anfitrião.
@@ -683,6 +690,34 @@ func _from_front(from_pos: Vector3) -> bool:
 	to.y = 0
 	return to.length() < 0.05 or aim_dir.dot(to.normalized()) > 0.2
 
+## Defesa nova com reação ao dano (Blindagem, Recarga Hidráulica, Soneca, Bater no Tatame...).
+func hab_damage_fn(time: float, fn: Callable) -> void:
+	hab_dmg_fn = fn
+	hab_dmg_t = time
+
+## Professor da Turma: o anfitrião liga este jogador a um guarda-costas.
+@rpc("any_peer", "reliable")
+func set_guardian(guard_name: String, value: float, time: float) -> void:
+	if not is_multiplayer_authority() or Net.sender_id() != 1:
+		return
+	_guardian = guard_name
+	_guardian_v = clampf(value, 0.0, 0.5)
+	_guardian_t = clampf(time, 0.0, 8.0)
+	toast("Protegido pelo Mestre por %d s" % int(_guardian_t))
+
+## Dano que o protegido mandou pra cá (ainda passa pela defesa e pelos 15% da faixa).
+@rpc("any_peer", "reliable")
+func take_shared(amount: float, from_pos: Vector3) -> void:
+	if not is_multiplayer_authority() or Net.sender_id() != 1 or downed:
+		return
+	var keep := _invuln
+	var g := _guardian_t
+	_invuln = 0.0
+	_guardian_t = 0.0 # o dano dividido não volta a ser dividido
+	take_damage(amount, from_pos)
+	_invuln = keep
+	_guardian_t = g
+
 ## Resposta do anfitrião a um poder (reembolso do Cupom, Ctrl + Z...).
 @rpc("any_peer", "reliable")
 func hab_feedback(kind: String, value: float) -> void:
@@ -724,6 +759,9 @@ func _tick_hab(delta: float) -> void:
 	hab_on_hit_t = max(0.0, hab_on_hit_t - delta)
 	hab_on_kill_t = max(0.0, hab_on_kill_t - delta)
 	hab_on_shield_break_t = max(0.0, hab_on_shield_break_t - delta)
+	hab_dmg_t = max(0.0, hab_dmg_t - delta)
+	hab_oil_t = max(0.0, hab_oil_t - delta)
+	_guardian_t = max(0.0, _guardian_t - delta)
 	if not _next.is_empty():
 		_next["t"] = float(_next["t"]) - delta
 		if float(_next["t"]) <= 0:
@@ -872,6 +910,11 @@ func take_damage(amount: float, from_pos: Vector3) -> void:
 		return
 	_invuln = HIT_INVULNERABILITY
 	hits_taken += 1
+	var raw: float = amount * world.enemy_damage_scale()
+	if _guardian_t > 0 and _guardian != "":
+		var share := amount * _guardian_v
+		amount -= share
+		Net.call_host(world, "request_share", [_guardian, share, from_pos])
 	amount *= world.enemy_damage_scale()
 	amount *= 1.0 - buff("defesa")
 	if _guard_n > 0 and _guard_t > 0 and _guard_mode == "pacto":
@@ -884,6 +927,8 @@ func take_damage(amount: float, from_pos: Vector3) -> void:
 	amount *= Prog.damage_taken_mult(character_id) * (1.0 - Itens.stat(character_id, "defesa")) # Proteção e equipamentos
 	if kit:
 		amount *= kit.damage_taken_mult()
+	if hab_dmg_t > 0 and hab_dmg_fn.is_valid():
+		amount = float(hab_dmg_fn.call(amount, from_pos, raw))
 	if amount <= 0.0:
 		return
 	if escudo > 0.0:

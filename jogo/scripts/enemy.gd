@@ -310,6 +310,9 @@ var _buffed := 0.0
 # Expansão de habilidades (marcas dos jogadores)
 var _vuln_t := 0.0 # vulnerável: leva +30% de dano
 var _weak_t := 0.0 # fraco: bate 35% mais fraco
+var _honor_t := 0.0 # Saudação Respeitosa: bate 50% mais fraco
+var _taunt_target: Node3D # provocado por um jogador (Cheiro de Churrasco, Saudação Respeitosa)
+var _taunt_t := 0.0
 var _legend_t := 0.0 # Legenda de Fraqueza: o próximo efeito dura o dobro
 var _rec_t := 0.0 # Revisão Final: guarda o dano pra repetir no fim
 var _rec := 0.0
@@ -706,11 +709,13 @@ func _physics_process(delta: float) -> void:
 
 ## Dano que o monstro causa (menor se estiver "fraco").
 func _out(amount: float) -> float:
-	return amount * (0.65 if _weak_t > 0 else 1.0)
+	return amount * (0.5 if _honor_t > 0 else (0.65 if _weak_t > 0 else 1.0))
 
 func _tick_marks(delta: float) -> void:
 	_vuln_t = max(0.0, _vuln_t - delta)
 	_weak_t = max(0.0, _weak_t - delta)
+	_honor_t = max(0.0, _honor_t - delta)
+	_taunt_t = max(0.0, _taunt_t - delta)
 	_legend_t = max(0.0, _legend_t - delta)
 	_link_t = max(0.0, _link_t - delta)
 	_pin_t = max(0.0, _pin_t - delta)
@@ -860,6 +865,8 @@ func _think(delta: float) -> void:
 		speed *= 0.6 # no escuro do Eclipse os monstros tateiam
 	velocity = move * speed + _knock
 	velocity.y = 0
+	if world.zones.size() > 0 and not world.in_zone("parede", position) and world.in_zone("parede", position + velocity * 0.12):
+		velocity = Vector3.ZERO # Joelheira de Barricada: parede segura os monstros
 	move_and_slide()
 	position.y = 0
 
@@ -867,6 +874,10 @@ func _target_radius() -> float:
 	return 0.4
 
 func _pick_target() -> void:
+	if _taunt_t > 0 and is_instance_valid(_taunt_target) and _valid_target(_taunt_target):
+		_target = _taunt_target
+		aggro = true
+		return
 	if _duel_time > 0 and is_instance_valid(_duel_target) and _valid_target(_duel_target):
 		_target = _duel_target
 		aggro = true

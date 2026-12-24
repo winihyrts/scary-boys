@@ -194,6 +194,8 @@ const PERSONAGENS := {
 static func of(character_id: String, id: String) -> String:
 	if UNIVERSAIS.has(id):
 		return UNIVERSAIS[id]
+	if id.begins_with("d_") and id.split("_").size() == 3 and id.split("_")[1] == character_id:
+		return "defesa" # Defesas novas (scripts/kits/defesas.gd)
 	return str(PERSONAGENS.get(character_id, {}).get(id, ""))
 
 static func slot_of(character_id: String, id: String) -> String:

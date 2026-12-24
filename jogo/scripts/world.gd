@@ -623,6 +623,62 @@ func request_support(kind: String, pos: Vector3, radius: float, value: float, du
 		else:
 			Net.call_peer(p, p.peer_id, "apply_buff", [kind, value, duration])
 
+## Provocação de um jogador (Cheiro de Churrasco, Saudação Respeitosa): os monstros só atacam ele por um tempo.
+## strongest = só o monstro mais forte do raio (vale chefe). honor = esses monstros batem 50% mais fraco.
+@rpc("any_peer", "reliable")
+func request_taunt(pos: Vector3, radius: float, time: float, strongest: bool, honor: bool) -> int:
+	if not Net.is_host():
+		return 0
+	var who: Node3D = player_of(Net.sender_id())
+	if who == null or who.downed:
+		return 0
+	radius = clampf(radius, 0.0, 9.0)
+	time = clampf(time, 0.0, 6.0)
+	var list := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_alive() and e.position.distance_to(pos) <= radius + e.radius:
+			list.append(e)
+	if strongest and not list.is_empty():
+		list.sort_custom(func(a, b): return a.max_hp > b.max_hp)
+		list = [list[0]]
+	for e in list:
+		e._taunt_target = who
+		e._taunt_t = max(e._taunt_t, time)
+		e.aggro = true
+		if honor:
+			e._honor_t = time
+		Net.call_all(self, "fx_named", ["desafio_marca", e.position, 1.0, Color(1, 0.8, 0.2, 0.8), 0.8])
+	return list.size()
+
+## Professor da Turma: liga o jogador "ally_name" ao jogador que pediu (parte do dano vai pra ele).
+@rpc("any_peer", "reliable")
+func request_guardian(ally_name: String, value: float, time: float) -> void:
+	if not Net.is_host():
+		return
+	var who: Node3D = player_of(Net.sender_id())
+	var ally: Node3D = null
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.name == ally_name:
+			ally = p
+	if who == null or ally == null or ally == who or ally.position.distance_to(who.position) > 9.0:
+		return
+	Net.call_peer(ally, ally.peer_id, "set_guardian", [String(who.name), clampf(value, 0.0, 0.5), clampf(time, 0.0, 8.0)])
+
+## O dano que o protegido mandou pro guarda-costas.
+@rpc("any_peer", "reliable")
+func request_share(guard_name: String, amount: float, from_pos: Vector3) -> void:
+	if not Net.is_host():
+		return
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.name == guard_name and not p.downed:
+			Net.call_peer(p, p.peer_id, "take_shared", [clampf(amount, 0.0, 60.0), from_pos])
+
+func player_of(peer: int) -> Node3D:
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.peer_id == peer:
+			return p
+	return null
+
 # ---------- Zonas no chão (Apagão do Eclipse, Open Bar do Elimar...) ----------
 ## Todo mundo guarda a lista (pra ver e pra saber se está dentro); o anfitrião aplica o que é dos monstros.
 ## Arte do Codex: res://assets/efeitos/zona_<tipo>.tscn (disco de raio 1 m; o jogo estica).
@@ -646,6 +702,9 @@ const ZONE_LOOK := {
 	"gelo": {"cor": Color(0.7, 0.9, 1.0, 0.35), "borda": Color(0.85, 0.97, 1.0, 0.95), "cupula": false},
 	"vip": {"cor": Color(0.95, 0.75, 0.2, 0.25), "borda": Color(1.0, 0.85, 0.35, 0.95), "cupula": false},
 	"brasas": {"cor": Color(0.9, 0.3, 0.05, 0.4), "borda": Color(1.0, 0.55, 0.1, 0.9), "cupula": false},
+	# Defesas novas
+	"parede": {"cor": Color(0.6, 0.65, 0.72, 0.55), "borda": Color(0.85, 0.9, 0.95, 0.95), "cupula": true},
+	"dojo": {"cor": Color(0.25, 0.55, 0.75, 0.25), "borda": Color(0.95, 0.9, 0.75, 0.95), "cupula": false},
 }
 var zones: Array = [] # {id, tipo, pos, raio, tempo, mult, tick, node}
 var _zone_next := 0

@@ -1,7 +1,7 @@
 extends RefCounted
 ## SB-Poderes (PDF "Oficina de Poderes"): as 36 ideias novas, 4 por personagem (3 técnicas e 1 especial).
 ## Os 18 poderes "V9" do PDF já existiam (a técnica e o especial de cada um).
-## Entram como opções no menu de habilidades: técnicas no [Q]/[R], especiais no [E].
+## Entram como opções no menu de habilidades, cada uma na tecla da sua categoria (scripts/kits/categorias.gd).
 ## id = "p_<personagem>_<número>", por exemplo "p_palito_3". O número 4 é sempre o especial.
 ## Poderes de "aperte de novo" (Última Fatia, Troca de Sombra, Match Point, Pedido Especial) entram em
 ## recarga no 1º toque e guardam uma janela curta em que o 2º toque faz a segunda parte.

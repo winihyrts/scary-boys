@@ -8,6 +8,7 @@ extends RefCounted
 const Expansao := preload("res://scripts/kits/expansao.gd")
 const Poderes := preload("res://scripts/kits/poderes.gd")
 const Categorias := preload("res://scripts/kits/categorias.gd")
+const Defesas := preload("res://scripts/kits/defesas.gd")
 const SLOTS := ["q", "r", "e"]
 const FORTES := ["especial", "meteoro", "furia"] # as fortes usam a animação de especial
 
@@ -49,6 +50,8 @@ static func icone(char_id: String, id: String) -> Array:
 		return Expansao.icone(id)
 	if Poderes.is_poder(id):
 		return Poderes.icone(id)
+	if Defesas.is_defesa(id):
+		return Defesas.icone(id)
 	match id:
 		"tecnica": return ICONES_TECNICA.get(char_id, ["estrela", Color.WHITE]) + ["tecnica_" + char_id]
 		"especial": return ICONES_ESPECIAL.get(char_id, ["estrela", Color.WHITE]) + ["especial_" + char_id]
@@ -88,6 +91,7 @@ static func categoria_do_slot(slot: String) -> String:
 static func todas(character_id: String) -> Array:
 	var out := ["tecnica", "especial", "extra"]
 	out.append_array(Poderes.ids(character_id, "t") + Poderes.ids(character_id, "e"))
+	out.append_array(Defesas.ids(character_id))
 	out.append_array(Expansao.ids(character_id, "t") + Expansao.ids(character_id, "e"))
 	out.append_array(UNIVERSAIS.keys())
 	return out
@@ -122,6 +126,8 @@ static func nome(character_id: String, id: String) -> String:
 		return Expansao.nome(id)
 	if Poderes.is_poder(id):
 		return Poderes.nome(id)
+	if Defesas.is_defesa(id):
+		return Defesas.nome(id)
 	var c: Dictionary = Data.character(character_id)
 	match id:
 		"tecnica": return str(c.get("tecnica", "Técnica"))
@@ -134,6 +140,8 @@ static func desc(character_id: String, id: String) -> String:
 		return Expansao.desc(id)
 	if Poderes.is_poder(id):
 		return Poderes.desc(id)
+	if Defesas.is_defesa(id):
+		return Defesas.desc(id)
 	var c: Dictionary = Data.character(character_id)
 	match id:
 		"tecnica": return str(c.get("tecnica_desc", ""))
@@ -147,6 +155,8 @@ static func origem(id: String) -> String:
 		return "expansão"
 	if Poderes.is_poder(id):
 		return "SB-Poderes"
+	if Defesas.is_defesa(id):
+		return "Defesas novas"
 	match id:
 		"tecnica", "especial": return "do personagem"
 		"extra": return "nova do personagem"
@@ -157,6 +167,8 @@ static func cd_total(character_id: String, id: String) -> float:
 		return Expansao.cd_total(id)
 	if Poderes.is_poder(id):
 		return Poderes.cd_total(id)
+	if Defesas.is_defesa(id):
+		return Defesas.cd_total(id)
 	if id == "extra":
 		return float(EXTRAS.get(character_id, {}).get("cd", 10.0))
 	return float(UNIVERSAIS.get(id, {}).get("cd", 0.0))
@@ -182,6 +194,8 @@ static func use(kit, id: String) -> void:
 		ok = Expansao.char_of(id) == str(p.character_id) and Expansao.use(kit, id)
 	elif Poderes.is_poder(id):
 		ok = Poderes.char_of(id) == str(p.character_id) and Poderes.use(kit, id)
+	elif Defesas.is_defesa(id):
+		ok = Defesas.char_of(id) == str(p.character_id) and Defesas.use(kit, id)
 	match id:
 		"extra": ok = _extra(kit)
 		"grito":

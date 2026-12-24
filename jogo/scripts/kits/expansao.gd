@@ -1,6 +1,6 @@
 extends RefCounted
 ## Expansão "90 Habilidades Inéditas" (PDF da Oficina de Poderes): 10 por personagem, 7 técnicas e 3 especiais.
-## Elas entram como opções no menu de habilidades da tela de heróis: técnicas no [Q]/[R], especiais no [E].
+## Elas entram como opções no menu de habilidades, cada uma na tecla da sua categoria (scripts/kits/categorias.gd).
 ## id = "x_<personagem>_<número>", por exemplo "x_palito_08".
 ## Recargas: técnicas como no PDF; especiais 25% mais curtas que no PDF (o grupo achou que demoravam demais).
 ## "desc" diz exatamente o que a habilidade faz no jogo (os números valem antes da Força e dos equipamentos).
@@ -100,7 +100,7 @@ const LISTA := {
 		["Xarope Viscoso", "t", 17, "Faixa de xarope de 6 m na mira por 6 s: monstros que passam ficam lentos.", "copo"],
 		["Brinde Sincronizado", "t", 20, "Por 6 s, cada golpe seu dá aos amigos a até 8 m +20% de velocidade de ataque (2 s).", "buff"],
 		["Espuma Antichama", "t", 19, "Espuma em você e nos amigos a até 5 m: tira veneno e lentidão e dá -25% de dano recebido por 6 s.", "escudo"],
-		["Dosagem Perfeita", "t", 18, "Corta pela metade a recarga das suas outras habilidades normais ([Q]/[R]).", "copo"],
+		["Dosagem Perfeita", "t", 18, "Corta pela metade a recarga das suas outras duas habilidades equipadas.", "copo"],
 		["Cascata de Espuma", "e", 38, "Onda de espuma larga (8 m): 4 de dano, empurra e cancela golpes; você e os amigos perdem lentidão.", "onda"],
 		["Fermentação Selvagem", "e", 40, "5 focos borbulhantes na mira (8 s). Monstro que pisar estoura o foco (5 de dano, lento) e outro foco estoura junto.", "copo"],
 		["Coquetel de Contraste", "e", 42, "Alterna a cada uso. Clara: amigos a até 6 m +25% de dano e +20% de velocidade por 6 s. Amarga: monstros a até 6 m fracos 6 s, lentos e 3 de dano.", "copo"],

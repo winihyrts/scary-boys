@@ -967,7 +967,7 @@ func _view_abilities(col: VBoxContainer) -> void:
 	row.add_child(b[0])
 	var filters := HBoxContainer.new()
 	filters.add_theme_constant_override("separation", 8)
-	for f in [["todas", "Todas"], ["personagem", "Do personagem"], ["universal", "Universais"], ["SB-Poderes", "SB-Poderes"], ["expansão", "Expansão"]]:
+	for f in [["todas", "Todas"], ["personagem", "Do personagem"], ["universal", "Universais"], ["SB-Poderes", "SB-Poderes"], ["Defesas novas", "Defesas novas"], ["expansão", "Expansão"]]:
 		filters.add_child(_button(f[1], func():
 			hab_filter = f[0]
 			_rebuild(), f[0] == hab_filter, 13))
@@ -984,9 +984,9 @@ func _view_abilities(col: VBoxContainer) -> void:
 		var origem := Habilidades.origem(id)
 		if hab_filter == "universal" and origem != "universal":
 			continue
-		if hab_filter in ["expansão", "SB-Poderes"] and origem != hab_filter:
+		if hab_filter in ["expansão", "SB-Poderes", "Defesas novas"] and origem != hab_filter:
 			continue
-		if hab_filter == "personagem" and origem in ["universal", "expansão", "SB-Poderes"]:
+		if hab_filter == "personagem" and origem in ["universal", "expansão", "SB-Poderes", "Defesas novas"]:
 			continue
 		var sel: bool = id == lo[hab_slot]
 		var p := PanelContainer.new()
@@ -1009,7 +1009,7 @@ func _view_abilities(col: VBoxContainer) -> void:
 		for other in lo:
 			if lo[other] == id:
 				tag += " · no [%s]" % other.to_upper()
-		h.add_child(_chip(tag, TEAL if origem in ["expansão", "SB-Poderes"] else DIM))
+		h.add_child(_chip(tag, TEAL if origem in ["expansão", "SB-Poderes", "Defesas novas"] else DIM))
 		var cdl := Habilidades.cd_total(hero, id)
 		var cdlab := _label("%d s" % int(cdl) if cdl > 0 else "kit", 14, DIM)
 		cdlab.custom_minimum_size.x = 40

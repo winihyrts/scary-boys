@@ -36,6 +36,7 @@ func _ready() -> void:
 		"fotos_fx": _run_fx_photos()
 		"expansao": _run_expansao()
 		"poderes": _run_poderes()
+		"defesas": _run_defesas()
 		"fotos_v13": _run_v13_photos()
 		"fotos_impacto": _run_impact_photos()
 		"atualizador": _run_updater()
@@ -2787,7 +2788,7 @@ func _run_expansao() -> void:
 		check(EX.LISTA.has(c) and EX.LISTA[c].size() == 10, "%s tem 10 habilidades da expansão" % c)
 		check(EX.ids(c, "t").size() == 7 and EX.ids(c, "e").size() == 3, "%s: 7 técnicas e 3 especiais" % c)
 		var n_opts: int = Hab.options("q", c).size() + Hab.options("r", c).size() + Hab.options("e", c).size()
-		check(n_opts == 17 + Hab.UNIVERSAIS.size(), "%s: todas aparecem no menu, cada uma numa tecla (%d)" % [c, n_opts])
+		check(n_opts == 17 + Hab.Defesas.ids(c).size() + Hab.UNIVERSAIS.size(), "%s: todas aparecem no menu, cada uma numa tecla (%d)" % [c, n_opts])
 		for id in EX.ids(c, "t") + EX.ids(c, "e"):
 			check(id in Hab.options(Hab.Categorias.slot_of(c, id), c), "%s fica na tecla da categoria" % EX.nome(id))
 		total += EX.LISTA[c].size()
@@ -2900,6 +2901,171 @@ func _poderes_arena(w: Node, p: Node3D, n: int) -> Vector3:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.set_physics_process(false)
 	return spot
+
+## Defesas novas: 5 por tanque, todas no [R].
+func _def_use(p: Node3D, id: String) -> void:
+	Hab.choose(p.character_id, "r", id)
+	p.kit.slot_cd.erase(id)
+	p.kit.use_slot("r")
+	await frames(3)
+
+func _def_hit(p: Node3D, amount: float) -> float:
+	p._invuln = 0.0
+	var before: float = p.hp
+	p.take_damage(amount, p.position + Vector3(0, 0, -1.5))
+	await frames(2)
+	return before - p.hp
+
+func _run_defesas() -> void:
+	var DF := preload("res://scripts/kits/defesas.gd")
+	Itens.reset_for_tests()
+	Dev.reset()
+	for c in ["devorador", "joelho", "tatame"]:
+		Prog._data.erase(c)
+		check(DF.ids(c).size() == 5, "%s tem 5 defesas novas" % c)
+		for id in DF.ids(c):
+			check(Hab.categoria(c, id) == "defesa" and id in Hab.options("r", c) and not id in Hab.options("q", c) and not id in Hab.options("e", c), "%s só no [R]" % DF.nome(id))
+			check(Hab.origem(id) == "Defesas novas" and Hab.desc(c, id) != "" and Hab.cd_total(c, id) > 0, "%s tem nome, descrição e recarga" % DF.nome(id))
+	check(not Hab.choose("palito", "r", "d_devorador_1"), "não dá pra pegar defesa de outro personagem")
+	var names := {}
+	for c in DF.LISTA:
+		for e in DF.LISTA[c]:
+			names[e[0]] = true
+	check(names.size() == 15, "15 nomes diferentes")
+	# ----- Devorador -----
+	Net.start_solo()
+	Net.choose_character("devorador")
+	Net.start_game(0)
+	await frames(10)
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	await _poderes_arena(w, p, 3)
+	p.kit.charges = 0
+	await _def_use(p, "d_devorador_1")
+	check(p.kit.slot_cd.get("d_devorador_1", 0.0) == 0.0, "Marmita sem cargas não funciona")
+	p.kit.charges = 5
+	p.hp = p.max_hp - 20.0
+	var hp0: float = p.hp
+	await _def_use(p, "d_devorador_1")
+	check(p.kit.charges == 0 and p.hp >= hp0 + 14.5, "Marmita: 5 cargas viram 15 de vida (%.1f → %.1f)" % [hp0, p.hp])
+	p.hp = p.max_hp
+	await _def_use(p, "d_devorador_2")
+	var spot0: Vector3 = p.position
+	check(w.in_zone("barreira", p.position + p.aim_dir * 1.2), "Barriga de Muralha segura projéteis na frente")
+	p.dash_velocity = p.dash_velocity # (parado pelo próprio poder)
+	await get_tree().create_timer(0.6).timeout
+	check(p.position.distance_to(spot0) < 0.3, "Barriga de Muralha: não anda")
+	await get_tree().create_timer(3.6).timeout
+	await _def_use(p, "d_devorador_3")
+	var taunted := get_tree().get_nodes_in_group("enemies").filter(func(e): return e._taunt_t > 0 and e._taunt_target == p)
+	check(taunted.size() == 3 and p.buff("defesa") >= 0.39, "Cheiro de Churrasco: os 3 monstros vão atrás dele e ele leva 40% menos")
+	p._buffs.erase("defesa")
+	p.kit.charges = 10
+	await _def_use(p, "d_devorador_4")
+	check(absf(p.buff("defesa") - 0.3) < 0.01 and p.kit.charges == 10, "Pele de Torresmo: 10 cargas = -30%% de dano, sem gastar (%.2f)" % p.buff("defesa"))
+	p._buffs.erase("defesa")
+	p.kit.charges = 4
+	await _def_use(p, "d_devorador_5")
+	check(p.kit.charges == 0 and p.hab_dmg_t > 9.0, "Soneca: gasta 4 cargas e fica pronta por 10 s")
+	p.hp = p.max_hp * 0.3
+	var lost := await _def_hit(p, 30.0)
+	check(lost <= 0.01 and p._invuln > 1.5, "Soneca: o golpe que derrubaria vira cochilo sem dano")
+	await get_tree().create_timer(2.3).timeout
+	check(p.hp >= p.max_hp * 0.3 - 0.5 and not p.downed, "Soneca: acorda com 30%% da vida (%.1f)" % p.hp)
+	# ----- Joelho -----
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("joelho")
+	Net.start_game(0)
+	await frames(8)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	await _poderes_arena(w, p, 1)
+	await _def_use(p, "d_joelho_1")
+	check(p.escudo >= 14.9, "Blindagem de Placas: escudo de 15")
+	lost = await _def_hit(p, 40.0)
+	check(lost <= 0.01 and absf(p.escudo - 10.0) < 0.01, "Blindagem: golpe forte só arranca 5 (escudo %.1f)" % p.escudo)
+	p.escudo = 0.0
+	p.hab_dmg_t = 0.0
+	await _def_use(p, "d_joelho_2")
+	var wall_spot: Vector3 = p.kit.aim_spot(4.0)
+	check(w.in_zone("parede", wall_spot), "Joelheira de Barricada: parede na mira")
+	var foe: Node = get_tree().get_nodes_in_group("enemies")[0]
+	p._slow_time = 3.0
+	await _def_use(p, "d_joelho_3")
+	check(p._slow_time <= 0.0 and p.hab_oil_t > 4.0 and p._resist_t > 4.0, "Óleo de Junta: tira a lentidão e fica imune")
+	p.rolls_left = 1
+	p.start_roll(Vector3.RIGHT)
+	check(p._roll_time > p.ROLL_TIME * 1.25, "Óleo de Junta: rolada dura 30% mais")
+	await get_tree().create_timer(0.6).timeout
+	p.hp = p.max_hp
+	var full := await _def_hit(p, 10.0)
+	p.hp = p.max_hp - 10.0
+	p.kit._spring = 0.0
+	await _def_use(p, "d_joelho_4")
+	lost = await _def_hit(p, 10.0)
+	check(absf(lost - full * 0.5) < 0.3, "Recarga Hidráulica: metade do dano vai pro pistão (%.1f de %.1f)" % [lost, full])
+	var hp_mid: float = p.hp
+	await get_tree().create_timer(4.2).timeout
+	check(p.hp > hp_mid and p.kit._spring > 0.0, "Recarga Hidráulica: no fim cura e carrega a mola")
+	p.hp = p.max_hp
+	foe.position = p.position + Vector3(0, 0, -1.5)
+	await _def_use(p, "d_joelho_5")
+	lost = await _def_hit(p, 30.0)
+	lost += await _def_hit(p, 30.0)
+	check(lost <= 0.01 and p._attack_cd >= 2.0, "Modo Cofre: nada machuca e não ataca")
+	await get_tree().create_timer(2.6).timeout
+	# ----- Tatame -----
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("tatame")
+	Net.start_game(0)
+	await frames(8)
+	w = _world()
+	w._story_panel.visible = false
+	p = w.local_player
+	await _poderes_arena(w, p, 3)
+	p.hp = p.max_hp
+	var big := await _def_hit(p, 12.0)
+	var small := await _def_hit(p, 4.0)
+	p.hp = p.max_hp
+	await _def_use(p, "d_tatame_1")
+	var big2 := await _def_hit(p, 12.0)
+	check(absf(big2 - big * 0.5) < 0.3 and p._invuln >= 0.4, "Bater no Tatame: golpe forte pela metade (%.1f de %.1f)" % [big2, big])
+	var small2 := await _def_hit(p, 4.0)
+	check(absf(small2 - small) < 0.05, "Bater no Tatame: golpe fraco não muda")
+	p.hab_dmg_t = 0.0
+	await _def_use(p, "d_tatame_2")
+	check(p.kit.slot_cd.get("d_tatame_2", 0.0) == 0.0, "Professor da Turma: sozinho não funciona")
+	p.set_guardian(String(p.name), 0.4, 6.0)
+	p.hp = p.max_hp
+	var shared := await _def_hit(p, 10.0)
+	check(p._guardian_t > 0 and shared > 0.0, "Professor da Turma: o dano dividido chega e não fica dividindo pra sempre")
+	p._guardian_t = 0.0
+	p.hp = p.max_hp * 0.5
+	hp0 = p.hp
+	await _def_use(p, "d_tatame_3")
+	await get_tree().create_timer(1.7).timeout
+	check(p.hp > hp0 + 5.0 and p.buff("defesa") >= 0.19, "Respiração de Faixa: cura e ganha +20% de defesa")
+	p._buffs.erase("defesa")
+	await _def_use(p, "d_tatame_4")
+	check(w.in_zone("dojo", p.position) and p.buff("defesa") >= 0.24, "Dojo Sagrado: tatame no chão e amigos dentro levam 25% menos")
+	var list: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.is_alive() and e.position.distance_to(p.position) <= 8.0)
+	check(list.size() >= 2, "Saudação: monstros perto (%d)" % list.size())
+	list[1].max_hp = 200.0
+	list[1].hp = 200.0
+	await _def_use(p, "d_tatame_5")
+	var duel := list.filter(func(e): return e._taunt_t > 0)
+	check(duel.size() == 1 and duel[0] == list[1] and duel[0]._taunt_target == p, "Saudação Respeitosa: só o monstro mais forte, preso no Mestre")
+	check(absf(list[1]._out(10.0) - 5.0) < 0.01, "Saudação Respeitosa: os golpes dele saem 50% mais fracos")
+	Net.return_to_lobby()
+	await frames(2)
+	for c in ["devorador", "joelho", "tatame"]:
+		Prog._data.erase(c)
+	Prog._save()
+	_finish()
 
 func _run_poderes() -> void:
 	var PO := preload("res://scripts/kits/poderes.gd")

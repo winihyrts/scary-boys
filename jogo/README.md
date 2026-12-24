@@ -38,7 +38,7 @@ A tela inicial tem abas no topo; à direita ficam a versão, **Criar sala**, **E
 - **Heróis:** escolha o herói (fica salvo), veja o modelo girando, a ficha e a passiva.
 - **Mapa:** lista de capítulos e mapa do mundo; clique para ver e jogue os liberados.
 - **Equipamento:** vista, tire ou jogue fora itens da bolsa.
-- **Habilidades:** troque o Q, R e E, com filtros (do personagem, universais, SB-Poderes, expansão).
+- **Habilidades:** troque o Q (Dano), R (Defesa) e E (Controle), com filtros (do personagem, universais, SB-Poderes, defesas novas, expansão).
 - **Engrenagem:** áudio, tela cheia, guia do Capítulo 1, controles e atualização.
 - **Faixa laranja:** aparece embaixo do topo só quando sai versão nova (botão Atualizar).
 
@@ -79,10 +79,27 @@ A tela de título mostra a versão no canto. Quando sai uma versão nova no GitH
 (https://github.com/winihyrts/scary-boys), aparece o botão **Atualizar**: o jogo baixa, troca o `.exe` e abre de novo.
 O progresso salvo não é tocado. Detalhes e como publicar: `ATUALIZACOES.md` na raiz do projeto.
 
+## Teclas por categoria: Q Dano, R Defesa, E Controle
+
+Cada tecla aceita só habilidades da sua categoria. Não existe mais limite de especial: qualquer habilidade do personagem
+(ou universal) pode ser equipada, desde que na tecla certa. A tabela fica em `scripts/kits/categorias.gd`.
+
+## 15 defesas novas (tecla R)
+
+| Devorador | Joelho de Titânio | Mestre do Tatame |
+|---|---|---|
+| Marmita de Emergência | Blindagem de Placas | Bater no Tatame |
+| Barriga de Muralha | Joelheira de Barricada | Professor da Turma |
+| Cheiro de Churrasco | Óleo de Junta | Respiração de Faixa |
+| Pele de Torresmo | Recarga Hidráulica | Dojo Sagrado |
+| Soneca Pós-Almoço | Modo Cofre | Saudação Respeitosa |
+
+O que cada uma faz está na descrição do menu (código em `scripts/kits/defesas.gd`). No F1: `hab r d1`.
+
 ## 36 poderes novos do SB-Poderes
 
 O PDF "SB-Poderes" (Oficina de Poderes) tem 6 poderes por personagem: os 2 "V9" já existiam; os **4 "IDEIA"** entraram agora.
-**3 técnicas** viram opção no [Q]/[R] e **1 especial** no [E] (no menu, origem "SB-Poderes").
+Cada um entra na tecla da sua categoria (no menu, origem "SB-Poderes").
 Lista completa com o que cada um faz: [`HABILIDADES_SB_PODERES.md`](HABILIDADES_SB_PODERES.md).
 - Poderes de "aperte de novo" (Última Fatia, Troca de Sombra, Match Point, Pedido Especial): aperte a mesma tecla de novo na janela.
 - Teste rápido: **F1** → `habs` lista tudo (os novos aparecem como p1 a p4), `hab q p1` / `hab e p4` equipa.
@@ -542,6 +559,7 @@ godot --headless -- --teste menu
 godot --headless -- --teste v11     # habilidades Q/R/E, armas, itens de chefe, comandos do F1
 godot --headless -- --teste expansao # as 90 habilidades da expansão, uma por uma
 godot --headless -- --teste poderes  # os 36 poderes novos do SB-Poderes, um por um, e as combinações
+godot --headless -- --teste defesas  # as 15 defesas novas dos tanques
 godot --headless -- --teste atualizador # botão de atualizar: versões, zip, troca do .exe
 ```
 

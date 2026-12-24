@@ -232,7 +232,10 @@ func run(line: String) -> String:
 			var novos: Array = Habilidades.Poderes.LISTA.get(id, [])
 			for i in novos.size():
 				lines.append("p%d %s [%s]" % [i + 1, novos[i][0], Habilidades.Categorias.slot_of(id, "p_%s_%d" % [id, i + 1]).to_upper()])
-			reply = "  ·  ".join(lines) + "\nUse: hab q 3 · hab r p2  (cada uma só na tecla dela: Q Dano, R Defesa, E Controle)"
+			var defs: Array = Habilidades.Defesas.LISTA.get(id, [])
+			for i in defs.size():
+				lines.append("d%d %s [R]" % [i + 1, defs[i][0]])
+			reply = "  ·  ".join(lines) + "\nUse: hab q 3 · hab r p2 · hab r d1  (cada uma só na tecla dela: Q Dano, R Defesa, E Controle)"
 		"hab":
 			var slot := arg
 			var what := parts[2] if parts.size() > 2 else ""
@@ -244,6 +247,8 @@ func run(line: String) -> String:
 					hid = "x_%s_%02d" % [id, int(what)]
 				elif what.begins_with("p") and what.substr(1).is_valid_int():
 					hid = "p_%s_%d" % [id, int(what.substr(1))]
+				elif what.begins_with("d") and what.substr(1).is_valid_int():
+					hid = "d_%s_%d" % [id, int(what.substr(1))]
 				if Habilidades.choose(id, slot, hid):
 					if p and p.kit:
 						p.kit.slot_cd.erase(hid)

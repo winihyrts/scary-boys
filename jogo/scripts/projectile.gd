@@ -12,6 +12,7 @@ var kind := "flecha" # flecha | teia | gelo | sombra
 var speed := SPEED
 var _life := LIFETIME
 var _hit_radius := HIT_RADIUS
+var _dojo := false
 
 ## Projéteis redondos: teia (Matriarca), gelo (Golem/Gigante), sombra (Cultista/Eco). lento = segundos de lentidão.
 const BALLS := {
@@ -73,7 +74,10 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 			return
 		var w := get_tree().get_first_node_in_group("world_root")
-		if w and w.in_zone("barreira", position):
+		if w and not _dojo and w.in_zone("dojo", position):
+			_dojo = true
+			damage *= 0.5 # Dojo Sagrado: projétil perde metade da força
+		if w and (w.in_zone("barreira", position) or w.in_zone("parede", position)):
 			Net.call_all(w, "fx_named", ["barreira_quebra", position, 0.6, Color(0.7, 0.9, 1, 0.9), 0.25])
 			queue_free()
 			return
