@@ -25,7 +25,7 @@ const BG := Color(0.07, 0.06, 0.09)
 const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
-const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["equipamento", "Equipamento"], ["habilidades", "Habilidades"]]
+const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"]] # habilidades e inventário ficam dentro do herói
 const NOVIDADES := ["Classes: Tanque, Dano e Controlador", "Tela de heróis agrupada por classe, com selo em cada um",
 	"Habilidades mostram a categoria (Dano, Defesa, Controle)", "Ficha de cada herói começa pela classe"]
 
@@ -390,7 +390,19 @@ func _build_update_strip() -> void:
 # ---------- troca de aba ----------
 
 func show_tab(name: String) -> void:
-	if name == "herois" and hero_open:
+	var redirect := false
+	if name in ["habilidades", "equipamento"]:
+		redirect = true
+		# viraram abas do menu do herói
+		hero_sub = "habilidades" if name == "habilidades" else "inventario"
+		hero_open = true
+		item_sel = {}
+		if tab == "herois":
+			_rebuild(true)
+			return
+		name = "herois"
+		tab = ""
+	if name == "herois" and hero_open and not redirect:
 		hero_open = false # clicar em Heróis de novo volta pro elenco
 		if tab == "herois":
 			_rebuild(true)

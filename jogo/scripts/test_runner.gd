@@ -42,6 +42,7 @@ func _ready() -> void:
 		"atualizador": _run_updater()
 		"fotos_titulo": _run_title_photo()
 		"fotos_poderes": _run_poderes_photos()
+		"video_menu": _run_menu_video()
 		"v11": _run_v11()
 		"fotos_v7": _run_v7_photos()
 		"fotos_v6": _run_v6_photos()
@@ -3121,6 +3122,63 @@ func _run_defesas() -> void:
 	Prog._save()
 	_finish()
 
+## Vídeo de demonstração do menu do herói (rodar com --write-movie).
+func _run_menu_video() -> void:
+	var wait := func(t: float): await get_tree().create_timer(t).timeout
+	Itens.reset_for_tests()
+	for t in ["arma", "armadura", "luva", "bota", "colar", "arma", "pulseira", "escudo", "arma", "luva"]:
+		Itens.receive("palito", Itens.make(t, ["comum", "raro", "epico", "lendario"][randi() % 4], 2))
+	Itens.receive("palito", Itens.make_unique("chefe", 2))
+	Data.last_hero = "devorador"
+	get_parent().show_title()
+	await frames(10)
+	var menu: Node = null
+	for n in get_parent().find_children("*", "Control", true, false):
+		if n.get_script() == preload("res://scripts/ui/menu_principal.gd"):
+			menu = n
+	menu.hero = "devorador"
+	await wait.call(1.5)
+	menu.show_tab("herois")
+	await wait.call(2.0)
+	for h in ["devorador", "raquetador"]:
+		menu.hero_sub = "habilidades"
+		menu._open_hero(h)
+		await wait.call(2.5)
+		menu.hab_slot = "r"
+		menu._rebuild()
+		await wait.call(2.0)
+		menu.hero_sub = "inventario"
+		menu.item_sel = {}
+		menu._rebuild()
+		await wait.call(2.0)
+		menu.gear_filter = "arma"
+		menu._rebuild()
+		await wait.call(1.5)
+		var idx: int = Itens.bag().find_custom(func(x): return x["tipo"] == "arma")
+		if idx >= 0:
+			menu.item_sel = {"onde": "bolsa", "chave": idx}
+			menu._rebuild()
+			await wait.call(2.0)
+			Itens.equip_from_bag(h, idx)
+			menu.item_sel = {"onde": "vestido", "chave": "arma"}
+			menu._rebuild()
+			await wait.call(2.0)
+		menu.gear_filter = "luva"
+		menu.item_sel = {}
+		menu._rebuild()
+		await wait.call(1.8)
+		menu.gear_filter = ""
+		menu._rebuild()
+		await wait.call(1.2)
+		menu.hero_sub = "descricao"
+		menu._rebuild()
+		await wait.call(2.5)
+		menu.hero_open = false
+		menu._rebuild()
+		await wait.call(1.5)
+	Itens.reset_for_tests()
+	_finish()
+
 func _run_poderes() -> void:
 	var PO := preload("res://scripts/kits/poderes.gd")
 	Itens.reset_for_tests()
@@ -3502,6 +3560,8 @@ func _run_poderes_photos() -> void:
 	menu.hab_slot = "e"
 	menu.show_tab("habilidades")
 	await frames(15)
+	check(menu.tab == "herois" and menu.hero_open and menu.hero_sub == "habilidades", "Habilidades abre dentro do menu do herói")
+	check(not menu._tab_buttons.has("equipamento") and not menu._tab_buttons.has("habilidades"), "abas Equipamento e Habilidades saíram do topo")
 	await _shot(dir + "/01_menu_habilidades.png")
 	if "menu_only" in OS.get_cmdline_user_args():
 		Itens.reset_for_tests()
