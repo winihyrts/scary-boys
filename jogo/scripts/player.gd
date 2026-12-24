@@ -1142,7 +1142,7 @@ func _attach_weapon() -> void:
 	if is_instance_valid(_weapon_node):
 		_weapon_node.queue_free()
 	_weapon_node = null
-	if weapon_look == "":
+	if weapon_look == "" or character_id == "raquetador": # ele só usa a raquete: nada de arma na outra mão
 		return
 	var w: Node3D = preload("res://scripts/arma_visual.gd").build(weapon_look)
 	var holder: Node3D = null
@@ -1229,7 +1229,8 @@ func _update_visuals(delta: float) -> void:
 
 	if attack_tick != _shown_attack_tick:
 		_shown_attack_tick = attack_tick
-		_swing_time = TRAIL_TIME
+		if character_id != "raquetador": # ele não dá golpe corpo a corpo: só rebate a bolinha
+			_swing_time = TRAIL_TIME
 		_trail_side = -_trail_side
 		if character_id != "raquetador": # a raquete toca o som da bolinha
 			Som.play(attack_sound(), position, 0.8, 0.1)

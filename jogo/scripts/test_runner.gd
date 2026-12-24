@@ -3120,6 +3120,21 @@ func _run_defesas() -> void:
 	for c in ["devorador", "joelho", "tatame"]:
 		Prog._data.erase(c)
 	Prog._save()
+	# Raquetador: sem arco de golpe e sem arma na mão, só a raquetada com a bolinha
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("raquetador")
+	Net.start_game(0)
+	await frames(8)
+	w = _world()
+	w._story_panel.visible = false
+	var rq: Node = w.local_player
+	await frames(3)
+	rq.weapon_look = "espada:raro"
+	rq.attack()
+	await frames(3)
+	check(rq._swing_time <= 0.0, "Raquetador: sem arco de golpe corpo a corpo")
+	check(not is_instance_valid(rq._weapon_node), "Raquetador: arma não aparece na mão")
 	_finish()
 
 ## Vídeo de demonstração do menu do herói (rodar com --write-movie).
