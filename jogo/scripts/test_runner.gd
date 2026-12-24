@@ -52,6 +52,11 @@ func _ready() -> void:
 		"fotos_v6": _run_v6_photos()
 		_: _finish()
 
+func _key_ev(k: int) -> InputEventKey:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = k
+	return ev
+
 func check(cond: bool, what: String) -> void:
 	if cond:
 		print("  ok   ", what)
@@ -3103,6 +3108,14 @@ func _run_camp() -> void:
 	Data.moedas = m0
 	Data.completed = old_done
 	Data._save_progress()
+	# Teclas configuráveis
+	check(Data.key_name("tecnica") == "Q" and Data.key_name("habilidade2") == "R" and Data.key_name("especial") == "E" and Data.key_name("rolar") == "ESPAÇO", "teclas: padrão Q, R, E e Espaço")
+	check(Data.set_key("tecnica", KEY_1) == "" and Data.key_name("tecnica") == "1" and InputMap.event_is_action(_key_ev(KEY_1), "tecnica") and not InputMap.event_is_action(_key_ev(KEY_Q), "tecnica"), "teclas: trocar a de Dano para 1")
+	check(Data.slot_key("q") == "1", "teclas: o ícone da habilidade mostra a tecla nova")
+	check(Data.set_key("especial", KEY_1) == "" and Data.key_name("especial") == "1" and Data.key_name("tecnica") == "E", "teclas: tecla repetida troca de lugar")
+	check(Data.set_key("rolar", KEY_ESCAPE) != "" and Data.key_name("rolar") == "ESPAÇO", "teclas: Esc é fixa")
+	Data.reset_keys()
+	check(Data.teclas.is_empty() and Data.key_name("tecnica") == "Q" and Data.key_name("especial") == "E" and InputMap.event_is_action(_key_ev(KEY_U), "melhorias"), "teclas: restaurar padrão")
 	# Drop de item dos monstros: no máximo 10%
 	var WS := preload("res://scripts/world.gd")
 	check(WS.ITEM_DROP.values().all(func(v): return v > 0.0 and v <= 0.10) and WS.ITEM_DROP_MAX == 0.10, "drop de item: chance base de todo monstro no máximo 10%")
@@ -3889,6 +3902,14 @@ func _run_poderes_photos() -> void:
 		menu.show_tab("loja")
 		await frames(10)
 		await _shot(dir + "/14_loja.png")
+		Data.set_key("especial", KEY_G)
+		menu.open_settings("controles")
+		menu._waiting_key = "rolar"
+		menu._show_section("controles")
+		await frames(10)
+		await _shot(dir + "/16_controles.png")
+		menu._settings.queue_free()
+		Data.reset_keys()
 
 		Data.moedas = m_old
 		Data.moedas_changed.emit()

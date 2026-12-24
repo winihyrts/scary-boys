@@ -91,7 +91,7 @@ func tick() -> void:
 			near = st
 	_prompt.visible = not near.is_empty()
 	if not near.is_empty():
-		_prompt.text = "[F] %s · %s" % [near["nome"], DICA.get(near["id"], "")]
+		_prompt.text = "[%s] %s · %s" % [Data.key_name("interagir"), near["nome"], DICA.get(near["id"], "")]
 
 func interact() -> void:
 	if near.is_empty() or panel_open():

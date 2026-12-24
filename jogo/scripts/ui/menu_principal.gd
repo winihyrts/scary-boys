@@ -587,7 +587,7 @@ func _view_play(col: VBoxContainer) -> void:
 	icons.add_theme_constant_override("separation", 8)
 	var lo := Habilidades.loadout(hero)
 	for k in ["q", "r", "e"]:
-		icons.add_child(_icon(lo[k], k.to_upper(), 50))
+		icons.add_child(_icon(lo[k], Data.slot_key(k), 50))
 	hv.add_child(icons)
 	hv.add_child(_label(" · ".join([Habilidades.nome(hero, lo["q"]), Habilidades.nome(hero, lo["r"]), Habilidades.nome(hero, lo["e"])]), 13, DIM))
 	a[1].add_child(_label("NOME DO JOGADOR", 14, ACCENT, true))
@@ -742,7 +742,7 @@ func _view_heroes(col: VBoxContainer) -> void:
 	icons.add_theme_constant_override("separation", 8)
 	var lo := Habilidades.loadout(hero)
 	for k in ["q", "r", "e"]:
-		icons.add_child(_icon(lo[k], k.to_upper(), 48))
+		icons.add_child(_icon(lo[k], Data.slot_key(k), 48))
 	f[1].add_child(icons)
 
 # ---------- MENU DO HERÓI ----------
@@ -1346,7 +1346,7 @@ func _view_abilities(col: VBoxContainer) -> void:
 		h.add_theme_constant_override("separation", 14)
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_child(h)
-		h.add_child(_icon(id, k.to_upper(), 70))
+		h.add_child(_icon(id, Data.slot_key(k), 70))
 		var v := VBoxContainer.new()
 		_grow(v)
 		v.add_theme_constant_override("separation", 3)
@@ -1362,7 +1362,7 @@ func _view_abilities(col: VBoxContainer) -> void:
 		a[1].add_child(_clickable(p, func():
 			hab_slot = k
 			_rebuild()))
-	var b := _card("Trocar o [%s] · %s" % [hab_slot.to_upper(), _cat_name(hab_slot)], "só habilidades de %s" % _cat_name(hab_slot))
+	var b := _card("Trocar o [%s] · %s" % [Data.slot_key(hab_slot), _cat_name(hab_slot)], "só habilidades de %s" % _cat_name(hab_slot))
 	_grow(b[0])
 	row.add_child(b[0])
 	var filters := HBoxContainer.new()
@@ -1481,6 +1481,8 @@ func _close_join() -> void:
 const SECOES := [["audio", "Áudio"], ["video", "Vídeo"], ["jogo", "Jogo"], ["controles", "Controles"], ["atualizacao", "Atualização"]]
 
 func open_settings(section := "audio") -> void:
+	_waiting_key = ""
+	_key_msg = ""
 	if is_instance_valid(_settings):
 		_settings.queue_free()
 	_settings = Control.new()
@@ -1562,14 +1564,7 @@ func _show_section(section: String) -> void:
 				Data.save_config(), "Dicas na tela durante o primeiro capítulo.")
 			_settings_body.add_child(_wrap("Atalho de testes na partida: F1 (deus, recarga, nivel N, item NOME, habs, hab q 3…).", 14, MUTED, 560))
 		"controles":
-			_settings_body.add_child(_label("CONTROLES", 18, ACCENT, true))
-			for k in [["Andar", "W A S D"], ["Golpe", "Botão esquerdo"], ["Mirar", "Mouse"], ["Habilidades", "Q · R · E"], ["Rolar", "Espaço"], ["Itens", "I"], ["Pausa", "Esc"], ["Menu de testes", "F1"]]:
-				var r := HBoxContainer.new()
-				var l := _label(k[0], 17, CREAM)
-				l.custom_minimum_size.x = 260
-				r.add_child(l)
-				r.add_child(_chip(k[1], TEAL))
-				_settings_body.add_child(r)
+			_view_controls()
 		"atualizacao":
 			_settings_body.add_child(_label("ATUALIZAÇÃO", 18, ACCENT, true))
 			var latest: Dictionary = Atualizador._latest
@@ -1590,6 +1585,62 @@ func _show_section(section: String) -> void:
 			else:
 				_settings_body.add_child(_wrap("A atualização automática só funciona no jogo exportado para Windows.", 14, MUTED, 560))
 			_settings_body.add_child(_label("Seu progresso (níveis, itens, capítulos) continua salvo.", 13, DIM))
+
+## Controles: cada habilidade pode trocar de tecla (o padrão continua o de sempre).
+var _waiting_key := "" # ação esperando a nova tecla
+var _key_msg := ""
+
+func _view_controls() -> void:
+	_settings_body.add_child(_label("CONTROLES", 18, ACCENT, true))
+	_settings_body.add_child(_label("Clique em Trocar e aperte a nova tecla (Esc cancela).", 13, DIM))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 6)
+	_settings_body.add_child(grid)
+	for t in Data.TECLAS_TROCAVEIS:
+		var action: String = t[0]
+		var l := _label(t[1], 16, CREAM)
+		l.custom_minimum_size.x = 250
+		grid.add_child(l)
+		var waiting := _waiting_key == action
+		var changed := Data.teclas.has(action)
+		var chip := _chip("aperte uma tecla…" if waiting else Data.key_name(action), ACCENT if waiting else (PURPLE if changed else TEAL))
+		chip.custom_minimum_size.x = 170
+		grid.add_child(chip)
+		grid.add_child(_button("Cancelar" if waiting else "Trocar", func():
+			_waiting_key = "" if waiting else action
+			_key_msg = ""
+			_show_section("controles"), waiting, 14))
+	if _key_msg != "":
+		_settings_body.add_child(_label(_key_msg, 14, ACCENT))
+	var fixed := HBoxContainer.new()
+	fixed.add_theme_constant_override("separation", 8)
+	fixed.add_child(_label("Fixas:", 14, DIM))
+	for k in ["Andar W A S D", "Golpe: botão esquerdo", "Mirar: mouse", "Pausa: Esc", "Testes: F1"]:
+		fixed.add_child(_chip(k, DIM))
+	_settings_body.add_child(fixed)
+	var reset := _button("Restaurar padrão", func():
+		Data.reset_keys()
+		_waiting_key = ""
+		_key_msg = "Teclas de volta ao padrão."
+		_show_section("controles"), false, 14)
+	reset.disabled = Data.teclas.is_empty()
+	_settings_body.add_child(reset)
+
+func _input(event: InputEvent) -> void:
+	if _waiting_key == "" or not is_instance_valid(_settings):
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()
+		var action := _waiting_key
+		_waiting_key = ""
+		if event.physical_keycode == KEY_ESCAPE:
+			_key_msg = ""
+		else:
+			var why := Data.set_key(action, event.physical_keycode)
+			_key_msg = why if why != "" else "Pronto: agora é %s." % Data.key_name(action)
+		_show_section("controles")
 
 func _volume_row(name: String, value: float, set_fn: Callable) -> void:
 	var r := HBoxContainer.new()

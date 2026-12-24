@@ -403,7 +403,7 @@ func _fill_abilities(info: Dictionary) -> void:
 		inner.offset_left = 6
 		inner.offset_right = -6
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inner.add_child(_icon(id, slot.to_upper(), slot == "e"))
+		inner.add_child(_icon(id, Data.slot_key(slot), slot == "e"))
 		var cd := Habilidades.cd_total(shown, id)
 		var cat_n := str(Habilidades.Categorias.NOMES.get(Habilidades.categoria_do_slot(slot), ""))
 		var tag := cat_n + ("  ·  recarga %d s" % int(cd) if cd > 0 else "")
@@ -437,7 +437,7 @@ func _open_picker(slot: String) -> void:
 	col.add_theme_constant_override("separation", 8)
 	_picker.add_child(col)
 	var cat_name := str(Habilidades.Categorias.NOMES.get(Habilidades.categoria_do_slot(slot), ""))
-	var title := _display("HABILIDADE [%s] · %s" % [slot.to_upper(), cat_name.to_upper()], 24, SLOT_COLORS[slot])
+	var title := _display("HABILIDADE [%s] · %s" % [Data.slot_key(slot), cat_name.to_upper()], 24, SLOT_COLORS[slot])
 	col.add_child(title)
 	var sub: Label = main.label("Cada tecla tem uma categoria: [Q] Dano, [R] Defesa, [E] Controle. Aqui só aparecem as de %s." % cat_name, 14, Color("acc6dc"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT

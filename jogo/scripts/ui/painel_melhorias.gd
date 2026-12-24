@@ -130,7 +130,7 @@ func _build_window() -> void:
 			Prog.reset_points(id))
 	bottom.add_child(_reset)
 	var close := Button.new()
-	close.text = "Fechar [Tab]"
+	close.text = "Fechar [%s]" % Data.key_name("melhorias")
 	close.pressed.connect(func(): _window.visible = false)
 	bottom.add_child(close)
 
@@ -175,7 +175,7 @@ func _process(_delta: float) -> void:
 	_xp_bar.value = need if maxed else int(d["xp"])
 	_xp_text.text = "Nível %d   %s" % [lvl, "MÁXIMO" if maxed else "%d/%d XP" % [int(d["xp"]), need]]
 	if int(d["pontos"]) > 0:
-		_xp_text.text += "   ★ %d ponto%s — [Tab]" % [int(d["pontos"]), "" if int(d["pontos"]) == 1 else "s"]
+		_xp_text.text += "   ★ %d ponto%s — [%s]" % [int(d["pontos"]), "" if int(d["pontos"]) == 1 else "s", Data.key_name("melhorias")]
 	_title.text = "Melhorias — %s · Nível %d" % [Data.character(id)["nome"], lvl]
 	_points.text = "Pontos para gastar: %d" % int(d["pontos"])
 	var spent := 0

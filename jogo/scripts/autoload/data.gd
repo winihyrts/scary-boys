@@ -111,6 +111,80 @@ func _setup_inputs() -> void:
 		mouse.button_index = MOUSE_BUTTON_LEFT
 		InputMap.action_add_event("atacar", mouse)
 
+## Teclas que o jogador pode trocar nas Configurações › Controles. O padrão é o de sempre.
+const TECLAS_TROCAVEIS := [["tecnica", "Habilidade de Dano"], ["habilidade2", "Habilidade de Defesa"],
+	["especial", "Habilidade de Controle"], ["rolar", "Rolar"], ["interagir", "Usar (Santuário)"],
+	["equipamentos", "Itens"], ["melhorias", "Melhorias"]]
+const TECLAS_PADRAO := {"tecnica": [KEY_Q], "habilidade2": [KEY_R], "especial": [KEY_E], "rolar": [KEY_SPACE],
+	"interagir": [KEY_F], "equipamentos": [KEY_I], "melhorias": [KEY_TAB, KEY_U]}
+## Teclas que não podem ser usadas (fixas do jogo).
+const TECLAS_FIXAS := [KEY_ESCAPE, KEY_F1, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]
+const SLOT_ACAO := {"q": "tecnica", "r": "habilidade2", "e": "especial", "rolar": "rolar"}
+var teclas := {} ## só as que o jogador trocou: ação -> tecla física
+
+func _apply_key(action: String, keys: Array) -> void:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			InputMap.action_erase_event(action, ev)
+	for k in keys:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = k
+		InputMap.action_add_event(action, ev)
+
+func _apply_custom_keys() -> void:
+	for a in TECLAS_PADRAO:
+		_apply_key(a, [int(teclas[a])] if teclas.has(a) else TECLAS_PADRAO[a])
+
+## Troca a tecla de uma ação. Se outra ação usava essa tecla, elas trocam de lugar.
+## Devolve "" se deu certo ou o motivo se não deu.
+func set_key(action: String, keycode: int) -> String:
+	if not TECLAS_PADRAO.has(action):
+		return "ação desconhecida"
+	if keycode in TECLAS_FIXAS:
+		return "Essa tecla é fixa do jogo."
+	var old := key_code(action)
+	for a in TECLAS_PADRAO:
+		if a != action and key_code(a) == keycode:
+			teclas[a] = old
+	teclas[action] = keycode
+	for a in teclas.keys():
+		if TECLAS_PADRAO[a] == [int(teclas[a])]:
+			teclas.erase(a) # voltou ao padrão
+	_apply_custom_keys()
+	save_config()
+	return ""
+
+func reset_keys() -> void:
+	teclas = {}
+	_apply_custom_keys()
+	save_config()
+
+func key_code(action: String) -> int:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			return int(ev.physical_keycode)
+	return 0
+
+## Nome curto da tecla de uma ação, pra mostrar na tela ("Q", "ESPAÇO", "F"...).
+func key_name(action: String) -> String:
+	return key_label(key_code(action))
+
+func slot_key(slot: String) -> String:
+	return key_name(SLOT_ACAO.get(slot, slot))
+
+static func key_label(k: int) -> String:
+	match k:
+		KEY_SPACE: return "ESPAÇO"
+		KEY_TAB: return "TAB"
+		KEY_SHIFT: return "SHIFT"
+		KEY_CTRL: return "CTRL"
+		KEY_ALT: return "ALT"
+		KEY_ENTER: return "ENTER"
+		KEY_BACKSPACE: return "APAGAR"
+		KEY_CAPSLOCK: return "CAPS"
+		0: return "?"
+	return OS.get_keycode_string(k).to_upper()
+
 func _key(action: String, keys: Array) -> void:
 	if InputMap.has_action(action):
 		return
@@ -197,6 +271,13 @@ func _load_config() -> void:
 		vol_musica = float(cfg.get_value("som", "musica", vol_musica))
 		tutorial = bool(cfg.get_value("jogo", "tutorial", tutorial))
 		last_hero = str(cfg.get_value("jogador", "heroi", last_hero))
+		teclas = {}
+		var t = cfg.get_value("controles", "teclas", {})
+		if t is Dictionary:
+			for a in t:
+				if TECLAS_PADRAO.has(str(a)) and int(t[a]) > 0:
+					teclas[str(a)] = int(t[a])
+		_apply_custom_keys()
 
 func save_config() -> void:
 	var cfg := ConfigFile.new()
@@ -206,6 +287,7 @@ func save_config() -> void:
 	cfg.set_value("som", "musica", vol_musica)
 	cfg.set_value("jogo", "tutorial", tutorial)
 	cfg.set_value("jogador", "heroi", last_hero)
+	cfg.set_value("controles", "teclas", teclas)
 	if not testing():
 		cfg.save(CONFIG_PATH)
 

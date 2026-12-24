@@ -1013,7 +1013,7 @@ func gain_xp(amount: int, my_kill := "", boss := false) -> void:
 		level_tick += 1
 		if not downed:
 			hp = max_hp # subir de nível cura tudo
-		toast("Subiu para o nível %d! [Tab] para melhorar" % nivel)
+		toast("Subiu para o nível %d! [%s] para melhorar" % [nivel, Data.key_name("melhorias")])
 		Net.call_all(world, "fx_named", ["subir_nivel", position, 1.6, Color(1, 0.85, 0.3, 0.9), 0.9])
 
 ## Puxão da Sombra Ancestral: arrasta pra perto dela.
@@ -1096,9 +1096,9 @@ func receive_item(item: Dictionary) -> void:
 	Som.play("item")
 	var text := Itens.full_name(item) + ": " + Itens.describe(item)
 	match result:
-		"equipou": toast("Equipou %s  [I] equipamentos" % text)
-		"bolsa": toast("Guardou na bolsa: %s  [I]" % text)
-		_: toast("Bolsa cheia! Abra [I] e jogue algo fora.")
+		"equipou": toast("Equipou %s  [%s] equipamentos" % [text, Data.key_name("equipamentos")])
+		"bolsa": toast("Guardou na bolsa: %s  [%s]" % [text, Data.key_name("equipamentos")])
+		_: toast("Bolsa cheia! Abra [%s] e jogue algo fora." % Data.key_name("equipamentos"))
 	world.fx_text(position + Vector3.UP, Itens.RARIDADES[item["raridade"]]["nome"], Itens.RARIDADES[item["raridade"]]["cor"])
 
 @rpc("any_peer", "reliable")

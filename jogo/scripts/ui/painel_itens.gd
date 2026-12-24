@@ -90,7 +90,7 @@ func _build() -> void:
 	scroll.add_child(_bag)
 
 	var close := Button.new()
-	close.text = "Fechar [I]"
+	close.text = "Fechar [%s]" % Data.key_name("equipamentos")
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close.pressed.connect(func(): _window.visible = false)
 	col.add_child(close)

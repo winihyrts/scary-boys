@@ -1377,7 +1377,7 @@ func _build_hud() -> void:
 		var ic: Control = preload("res://scripts/ui/icone_habilidade.gd").new()
 		ic.custom_minimum_size = Vector2(58, 58)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.key = "ESPAÇO" if slot == "rolar" else slot.to_upper()
+		ic.key = Data.slot_key(slot)
 		ic.forte = slot == "e"
 		icon_row.add_child(ic)
 		_ability_icons[slot] = ic
@@ -1524,10 +1524,10 @@ func _update_hud(delta: float) -> void:
 		_status.text = p.kit.hud_status()
 	if p.kit:
 		_update_ability_icons(p)
-		_abilities.text = "[Q] %s   [R] %s   [E] %s   [Espaço] %s" % [
-			_cd_text(p.kit.slot_name("q"), p.kit.slot_cooldown("q")),
-			_cd_text(p.kit.slot_name("r"), p.kit.slot_cooldown("r")),
-			_cd_text(p.kit.slot_name("e"), p.kit.slot_cooldown("e")),
+		_abilities.text = "[%s] %s   [%s] %s   [%s] %s   [%s] %s" % [Data.slot_key("q"),
+			_cd_text(p.kit.slot_name("q"), p.kit.slot_cooldown("q")), Data.slot_key("r"),
+			_cd_text(p.kit.slot_name("r"), p.kit.slot_cooldown("r")), Data.slot_key("e"),
+			_cd_text(p.kit.slot_name("e"), p.kit.slot_cooldown("e")), Data.slot_key("rolar").capitalize(),
 			_roll_text(p)]
 
 func _update_ability_icons(p: Node3D) -> void:
