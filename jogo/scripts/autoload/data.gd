@@ -295,12 +295,62 @@ func _load_progress() -> void:
 	if parsed is Dictionary:
 		completed = parsed.get("concluidos", [])
 		moedas = maxi(0, int(parsed.get("moedas", 0)))
+		vencidas = {}
+		var dv = parsed.get("dificuldades", {})
+		if dv is Dictionary:
+			for k in dv:
+				vencidas[str(k)] = clampi(int(dv[k]), 0, DIFICULDADES.size() - 1)
+		for cid in completed: # quem já tinha vencido antes das dificuldades venceu no Médio
+			if not vencidas.has(str(cid)):
+				vencidas[str(cid)] = 0
 		var lj = parsed.get("loja", {})
 		if lj is Dictionary:
 			loja_dia = str(lj.get("dia", ""))
 			loja_comprados = []
 			for x in lj.get("comprados", []):
 				loja_comprados.append(str(x))
+
+## Dificuldades de cada capítulo, da mais fácil para a mais difícil. Cada uma só abre
+## depois de vencer a anterior NAQUELE capítulo. Números = multiplicadores.
+##   monstros: quantidade · vida/dano: monstros comuns · chefe_vida/chefe_dano: o chefe
+##   recompensa: moedas · xp · itens: chance de item (monstros e baús) · comida: comida e cura
+const DIFICULDADES := [
+	{"id": "medio", "nome": "Médio", "cor": "9fe870", "monstros": 1.0, "vida": 1.0, "dano": 1.0, "chefe_vida": 1.0, "chefe_dano": 1.0,
+		"recompensa": 1.0, "xp": 1.0, "itens": 1.0, "comida": 1.0},
+	{"id": "dificil", "nome": "Difícil", "cor": "ffd24d", "monstros": 1.5, "vida": 1.5, "dano": 1.5, "chefe_vida": 1.6, "chefe_dano": 2.0,
+		"recompensa": 1.5, "xp": 1.5, "itens": 0.75, "comida": 0.8},
+	{"id": "pesadelo", "nome": "Pesadelo", "cor": "ff8a3d", "monstros": 2.0, "vida": 2.2, "dano": 2.0, "chefe_vida": 2.5, "chefe_dano": 2.5,
+		"recompensa": 2.0, "xp": 2.0, "itens": 0.5, "comida": 0.6},
+	{"id": "assustador", "nome": "Assustador", "cor": "e0525a", "monstros": 2.5, "vida": 3.5, "dano": 2.5, "chefe_vida": 4.0, "chefe_dano": 3.0,
+		"recompensa": 3.0, "xp": 3.0, "itens": 0.3, "comida": 0.4},
+]
+var vencidas := {} ## capítulo -> maior dificuldade vencida (0 = Médio)
+
+static func dificuldade(d: int) -> Dictionary:
+	return DIFICULDADES[clampi(d, 0, DIFICULDADES.size() - 1)]
+
+## Maior dificuldade já vencida num capítulo (-1 = nenhuma).
+func melhor_vitoria(index: int) -> int:
+	var c := chapter(index)
+	return int(vencidas.get(c.get("id", ""), -1)) if index >= 0 else -1
+
+func dificuldade_liberada(index: int, d: int) -> bool:
+	if d <= 0:
+		return true
+	return d < DIFICULDADES.size() and melhor_vitoria(index) >= d - 1
+
+## A mais difícil que dá pra jogar nesse capítulo.
+func maior_liberada(index: int) -> int:
+	var d := 0
+	while dificuldade_liberada(index, d + 1):
+		d += 1
+	return d
+
+func mark_won(chapter_id: String, d: int) -> void:
+	mark_completed(chapter_id)
+	if d > int(vencidas.get(chapter_id, -1)):
+		vencidas[chapter_id] = d
+		_save_progress()
 
 func mark_completed(chapter_id: String) -> void:
 	if chapter_id in completed:
@@ -309,7 +359,7 @@ func mark_completed(chapter_id: String) -> void:
 	_save_progress()
 
 func _save_progress() -> void:
-	save_json(PROGRESS_PATH, {"concluidos": completed, "moedas": moedas, "loja": {"dia": loja_dia, "comprados": loja_comprados}})
+	save_json(PROGRESS_PATH, {"concluidos": completed, "moedas": moedas, "loja": {"dia": loja_dia, "comprados": loja_comprados}, "dificuldades": vencidas})
 
 # ---------- Moeda Fantasmagórica ----------
 # Moeda base do jogo (vai comprar os itens de cada personagem na Loja). Cada um guarda a sua.
@@ -324,11 +374,11 @@ var loja_dia := "" # dia das ofertas da loja (troca à meia-noite)
 var loja_comprados: Array = [] # ofertas já compradas hoje
 
 ## Quanto um capítulo paga ao ser vencido (cresce de mapa em mapa).
-func recompensa(index: int, primeira_vez: bool) -> int:
+func recompensa(index: int, primeira_vez: bool, d := 0) -> int:
 	if index < 0:
 		return 0
 	var base := MOEDA_BASE + MOEDA_POR_CAPITULO * index
-	return int(round(base * (MOEDA_PRIMEIRA_VEZ if primeira_vez else 1.0)))
+	return int(round(base * (MOEDA_PRIMEIRA_VEZ if primeira_vez else 1.0) * float(dificuldade(d)["recompensa"])))
 
 func add_moedas(n: int) -> void:
 	if n == 0:

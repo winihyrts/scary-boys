@@ -15,6 +15,8 @@ var _number: Label
 var _title: Label
 var _biome: Label
 var _diff: HBoxContainer
+var _modes: HBoxContainer
+var _mode_info: Label
 var _level: Label
 var _status: Label
 var _desc: Label
@@ -86,13 +88,25 @@ func _ready() -> void:
 	var diff_row := HBoxContainer.new()
 	diff_row.add_theme_constant_override("separation", 5)
 	col.add_child(diff_row)
-	var dl: Label = main.label("Dificuldade", 15, Color("acc6dc"))
+	var dl: Label = main.label("Perigo", 15, Color("acc6dc"))
 	dl.custom_minimum_size.x = 110
 	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	diff_row.add_child(dl)
 	_diff = HBoxContainer.new()
 	_diff.add_theme_constant_override("separation", 4)
 	diff_row.add_child(_diff)
+	# Dificuldade: Médio → Difícil → Pesadelo → Assustador (cada uma abre ao vencer a anterior)
+	var ml2: Label = main.label("DIFICULDADE", 13, Color("acc6dc"))
+	ml2.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(ml2)
+	_modes = HBoxContainer.new()
+	_modes.add_theme_constant_override("separation", 6)
+	col.add_child(_modes)
+	_mode_info = main.label("", 13, Color("acc6dc"))
+	_mode_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_mode_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mode_info.custom_minimum_size.x = 460
+	col.add_child(_mode_info)
 	_level = main.label("", 15, Color("acc6dc"))
 	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(_level)
@@ -104,7 +118,7 @@ func _ready() -> void:
 	_desc.custom_minimum_size = Vector2(460, 44)
 	col.add_child(_desc)
 	_boss = Preview.new()
-	_boss.custom_minimum_size = Vector2(460, 210)
+	_boss.custom_minimum_size = Vector2(460, 150)
 	_boss.target_height = 1.9
 	_boss.spin_speed = 0.7
 	col.add_child(_boss)
@@ -256,7 +270,55 @@ func show_chapter(index: int) -> void:
 			break
 	_tutorial.visible = index == 0
 	_start.disabled = not unlocked
+	_fill_modes(index, unlocked)
 	canvas.queue_redraw()
+
+## Botões das 4 dificuldades do capítulo.
+func _fill_modes(index: int, unlocked: bool) -> void:
+	for b in _modes.get_children():
+		b.queue_free()
+	var cur: int = Net.dificuldade if index == Net.chapter_index else 0
+	var best := Data.melhor_vitoria(index)
+	for d in Data.DIFICULDADES.size():
+		var info: Dictionary = Data.DIFICULDADES[d]
+		var open := unlocked and Data.dificuldade_liberada(index, d)
+		var cor := Color(str(info["cor"]))
+		var b := Button.new()
+		b.text = ("✔ " if d <= best else ("" if open else "🔒 ")) + str(info["nome"])
+		b.custom_minimum_size = Vector2(110, 38)
+		b.add_theme_font_size_override("font_size", 15)
+		b.focus_mode = Control.FOCUS_NONE
+		b.disabled = not open or not Net.is_host()
+		var on := d == cur and open
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(cor, 0.28 if on else 0.06)
+		st.border_color = cor if on else Color(cor, 0.35)
+		st.set_border_width_all(3 if on else 1)
+		st.set_corner_radius_all(6)
+		st.set_content_margin_all(6)
+		for k in ["normal", "hover", "pressed", "disabled"]:
+			b.add_theme_stylebox_override(k, st)
+		b.add_theme_color_override("font_color", cor if open else Color(1, 1, 1, 0.35))
+		b.add_theme_color_override("font_disabled_color", cor if on else (Color(cor, 0.8) if open else Color(1, 1, 1, 0.3)))
+		b.add_theme_color_override("font_hover_color", cor.lightened(0.3))
+		b.pressed.connect(func():
+			Som.play("clique")
+			Net.choose_difficulty(d))
+		_modes.add_child(b)
+	var info: Dictionary = Data.dificuldade(cur)
+	if cur == 0:
+		_mode_info.text = "Médio: o jogo normal. Vença para abrir o Difícil." if best < 0 else "Médio: o jogo normal."
+	else:
+		_mode_info.text = "%s: monstros ×%s, vida ×%s, dano ×%s · chefe mais forte · moedas e XP ×%s · menos itens e comida" % [
+			info["nome"], _n(info["monstros"]), _n(info["vida"]), _n(info["dano"]), _n(info["recompensa"])]
+	var nxt := cur + 1
+	if unlocked and nxt < Data.DIFICULDADES.size() and not Data.dificuldade_liberada(index, nxt) and cur == Data.maior_liberada(index):
+		_mode_info.text += "\nVença no %s para abrir o %s." % [info["nome"], Data.dificuldade(nxt)["nome"]]
+	_mode_info.add_theme_color_override("font_color", Color(str(info["cor"])).lerp(Color.WHITE, 0.35))
+
+static func _n(x) -> String:
+	var f := float(x)
+	return str(int(f)) if is_equal_approx(f, round(f)) else ("%.1f" % f).replace(".", ",")
 
 func refresh_players() -> void:
 	if not is_instance_valid(_players):

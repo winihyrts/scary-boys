@@ -19,6 +19,7 @@ var online := false
 var in_game := false
 var in_camp := false # no acampamento: dá pra entrar, trocar de herói e escolher o mapa
 var chapter_index := 0 # capítulo escolhido pelo anfitrião
+var dificuldade := 0 # dificuldade escolhida pelo anfitrião (Data.DIFICULDADES)
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -51,14 +52,21 @@ func _clamp_chapter() -> void:
 	chapter_index = 0
 	while Data.chapter_unlocked(chapter_index + 1):
 		chapter_index += 1
+	dificuldade = 0
 
 func choose_chapter(index: int) -> void:
 	if is_host() and (not in_game or in_camp) and index >= 0 and index < Data.chapters.size() and Data.chapter_unlocked(index):
-		call_all(self, "_receive_chapter", [index])
+		call_all(self, "_receive_chapter", [index, mini(dificuldade, Data.maior_liberada(index))])
+
+## O anfitrião escolhe a dificuldade (só as que ele já abriu nesse capítulo).
+func choose_difficulty(d: int) -> void:
+	if is_host() and (not in_game or in_camp) and Data.dificuldade_liberada(chapter_index, d):
+		call_all(self, "_receive_chapter", [chapter_index, d])
 
 @rpc("authority", "reliable")
-func _receive_chapter(index: int) -> void:
+func _receive_chapter(index: int, d := 0) -> void:
 	chapter_index = index
+	dificuldade = clampi(d, 0, Data.DIFICULDADES.size() - 1)
 	chapter_changed.emit()
 
 func host_game() -> Error:
@@ -152,16 +160,20 @@ func go_to_camp() -> void:
 	start_game(Data.ACAMPAMENTO_INDEX)
 
 ## Só o anfitrião inicia.
-func start_game(index: int) -> void:
+func start_game(index: int, d := -1) -> void:
 	if is_host() and Data.chapter_unlocked(index):
-		call_all(self, "_begin_game", [index])
+		if d < 0:
+			d = dificuldade if index == chapter_index else 0
+		d = mini(d, Data.maior_liberada(index)) if index >= 0 else 0
+		call_all(self, "_begin_game", [index, d])
 
 @rpc("authority", "reliable")
-func _begin_game(index: int) -> void:
+func _begin_game(index: int, d := 0) -> void:
 	in_game = true
 	in_camp = index == Data.ACAMPAMENTO_INDEX
 	if not in_camp:
 		chapter_index = index
+		dificuldade = d
 	game_started.emit(index)
 
 func return_to_lobby() -> void:
@@ -200,7 +212,7 @@ func _register(player_name: String, levels: Dictionary = {}) -> void:
 			safe_levels[str(key)] = clampi(int(levels[key]), 1, Prog.MAX_LEVEL)
 	players[id] = {"nome": clean, "personagem": "palito" if players.size() % 2 == 1 else "devorador", "niveis": safe_levels}
 	_broadcast_players()
-	rpc_id(id, "_receive_chapter", chapter_index)
+	rpc_id(id, "_receive_chapter", chapter_index, dificuldade)
 
 @rpc("authority", "reliable")
 func _rejected(reason: String) -> void:

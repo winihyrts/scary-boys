@@ -358,6 +358,8 @@ func setup(w: Node3D, data: Dictionary) -> void:
 	radius = stats["radius"]
 	position = data["p"]
 	max_hp = stats["hp"] * float(data.get("hp_scale", 1.0))
+	dano_mult = float(data.get("dano", 1.0))
+	dificuldade = int(data.get("dif", 0))
 	hp = max_hp
 	buried = stats.get("enterrado", false) and not data.get("surge", false)
 	disguised = stats.get("disfarce", false) and not data.get("surge", false)
@@ -705,6 +707,11 @@ func _build_sync() -> void:
 	sync.replication_config = cfg
 	add_child(sync)
 
+## Dificuldade da partida (0 Médio, 1 Difícil, 2 Pesadelo, 3 Assustador) e o multiplicador de dano dela.
+## Os chefes vão ganhar mecânicas novas por dificuldade: confira `dificuldade` na hora de atacar.
+var dificuldade := 0
+var dano_mult := 1.0
+
 func is_boss() -> bool:
 	return stats.get("chefe", false)
 
@@ -720,7 +727,7 @@ func _physics_process(delta: float) -> void:
 
 ## Dano que o monstro causa (menor se estiver "fraco").
 func _out(amount: float) -> float:
-	return amount * (0.5 if _honor_t > 0 else (0.65 if _weak_t > 0 else 1.0))
+	return amount * dano_mult * (0.5 if _honor_t > 0 else (0.65 if _weak_t > 0 else 1.0))
 
 func _tick_marks(delta: float) -> void:
 	_vuln_t = max(0.0, _vuln_t - delta)
@@ -1206,7 +1213,7 @@ func _attack() -> void:
 					angles = [-0.26, 0.0, 0.26] # tiro triplo em leque
 				for a in angles:
 					var d := dir.rotated(Vector3.UP, a)
-					world.spawn_projectile(position + Vector3(0, 1.1, 0) + d * 0.6, d, stats["damage"])
+					world.spawn_projectile(position + Vector3(0, 1.1, 0) + d * 0.6, d, stats["damage"] * dano_mult)
 
 ## Golpe em área (Guardião, Matriarca, Coroado e Bruto).
 func _slam() -> void:
@@ -1269,7 +1276,7 @@ func _web() -> void:
 	for i in count:
 		var a := lerpf(-spread, spread, float(i) / (count - 1))
 		var d := dir.rotated(Vector3.UP, a)
-		world.spawn_projectile(position + Vector3(0, 0.9, 0) + d * (radius + 0.4), d, TEIA_DAMAGE, "teia")
+		world.spawn_projectile(position + Vector3(0, 0.9, 0) + d * (radius + 0.4), d, TEIA_DAMAGE * dano_mult, "teia")
 
 # ---------- Coroado: chuva de fogo, espiral e teleporte ----------
 
@@ -1330,7 +1337,7 @@ func _throw_ice() -> void:
 	for i in count:
 		var a := 0.0 if count == 1 else lerpf(-0.45, 0.45, float(i) / (count - 1))
 		var d := dir.rotated(Vector3.UP, a)
-		world.spawn_projectile(position + Vector3(0, 1.4, 0) + d * (radius + 0.6), d, GELO_DAMAGE, "gelo")
+		world.spawn_projectile(position + Vector3(0, 1.4, 0) + d * (radius + 0.6), d, GELO_DAMAGE * dano_mult, "gelo")
 
 func _begin_spikes() -> void:
 	_spike_dirs.clear()
@@ -1700,7 +1707,7 @@ func _volley(offset: float, base_count := BOSS_VOLLEY_COUNT) -> void:
 	var count := base_count + (4 if enraged else 0)
 	for i in count:
 		var d := Vector3.FORWARD.rotated(Vector3.UP, offset + TAU * i / count)
-		world.spawn_projectile(position + Vector3(0, 1.1, 0) + d * (radius + 0.5), d, BOSS_VOLLEY_DAMAGE)
+		world.spawn_projectile(position + Vector3(0, 1.1, 0) + d * (radius + 0.5), d, BOSS_VOLLEY_DAMAGE * dano_mult)
 
 ## Golpe vindo de um jogador (roda no anfitrião).
 @rpc("any_peer", "reliable")
@@ -2369,7 +2376,7 @@ func _island_attack() -> bool:
 			Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "INCENTIVO!", Color(0.8, 0.5, 1)])
 			return true
 		"flecha":
-			world.spawn_projectile(position + Vector3(0, 1.2, 0) + _dash_dir * 0.6, _dash_dir, stats["damage"], "veneno")
+			world.spawn_projectile(position + Vector3(0, 1.2, 0) + _dash_dir * 0.6, _dash_dir, stats["damage"] * dano_mult, "veneno")
 			return true
 		"supremo":
 			for p in get_tree().get_nodes_in_group("players"):

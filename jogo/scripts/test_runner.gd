@@ -42,6 +42,7 @@ func _ready() -> void:
 		"acampamento": _run_camp()
 		"fotos_acampamento": _run_camp_photos()
 		"fotos_tab": _run_tab_photos()
+		"fotos_dificuldade": _run_difficulty_photos()
 		"fotos_v13": _run_v13_photos()
 		"fotos_impacto": _run_impact_photos()
 		"atualizador": _run_updater()
@@ -3114,6 +3115,68 @@ func _run_camp() -> void:
 	Data.moedas = m0
 	Data.completed = old_done
 	Data._save_progress()
+	# Dificuldades
+	var vs0: Dictionary = Data.vencidas.duplicate()
+	var done0: Array = Data.completed.duplicate()
+	var mo0 := Data.moedas
+	Data.vencidas = {}
+	Data.completed = []
+	check(Data.DIFICULDADES.map(func(x): return x["nome"]) == ["Médio", "Difícil", "Pesadelo", "Assustador"], "dificuldades: Médio, Difícil, Pesadelo, Assustador")
+	check(Data.dificuldade_liberada(0, 0) and not Data.dificuldade_liberada(0, 1), "dificuldades: só o Médio começa aberto")
+	Data.mark_won(Data.chapter(0)["id"], 0)
+	check(Data.dificuldade_liberada(0, 1) and not Data.dificuldade_liberada(0, 2) and not Data.dificuldade_liberada(1, 1) and Data.chapter_unlocked(1), "dificuldades: vencer o Médio abre o Difícil só nesse capítulo (e o próximo capítulo)")
+	Data.mark_won(Data.chapter(0)["id"], 1)
+	Data.mark_won(Data.chapter(0)["id"], 2)
+	check(Data.maior_liberada(0) == 3 and Data.melhor_vitoria(0) == 2, "dificuldades: em ordem até o Assustador")
+	var dfs: Array = Data.DIFICULDADES
+	check(dfs[1]["monstros"] == 1.5 and dfs[2]["monstros"] == 2.0 and dfs[3]["monstros"] == 2.5 and dfs[3]["dano"] == 2.5 and dfs[3]["chefe_dano"] == 3.0 and dfs[1]["chefe_dano"] == 2.0, "dificuldades: números combinados (monstros, dano, chefe)")
+	check(dfs[3]["xp"] == 3.0 and dfs[3]["recompensa"] == 3.0 and dfs[3]["itens"] < dfs[2]["itens"] and dfs[2]["itens"] < dfs[1]["itens"] and dfs[3]["comida"] > 0.0, "dificuldades: XP e moedas até 3x, itens e comida mais escassos")
+	check(Data.recompensa(0, false, 3) == 60 and Data.recompensa(0, true, 1) == 60, "dificuldades: moedas sobem com a dificuldade")
+	Net.return_to_lobby()
+	await frames(3)
+	Net.choose_chapter(0)
+	Net.choose_difficulty(3)
+	check(Net.dificuldade == 3, "dificuldades: o anfitrião escolhe a dificuldade")
+	Net.choose_chapter(1)
+	check(Net.dificuldade == 0, "dificuldades: capítulo sem vitória volta pro Médio")
+	Net.choose_chapter(0)
+	Net.choose_difficulty(2)
+	Net.start_game(0)
+	await frames(10)
+	var wd := _world()
+	wd._story_panel.visible = false
+	check(wd.dificuldade == 2, "dificuldades: a partida começa no Pesadelo")
+	var mobs := 0
+	var boss_e: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_boss():
+			boss_e = e
+		else:
+			mobs += 1
+	var z_e: Node3D = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.kind == "zumbi":
+			z_e = e
+	check(z_e != null and is_equal_approx(z_e.max_hp, z_e.stats["hp"] * 2.2) and is_equal_approx(z_e.dano_mult, 2.0), "dificuldades: monstro com +120% de vida e +100% de dano")
+	check(boss_e != null and is_equal_approx(boss_e.max_hp, boss_e.stats["hp"] * 2.5) and is_equal_approx(boss_e.dano_mult, 2.5) and boss_e.dificuldade == 2, "dificuldades: chefe com +150% de vida e +150% de dano")
+	Net.return_to_lobby()
+	await frames(3)
+	Net.choose_difficulty(0)
+	Net.start_game(0)
+	await frames(10)
+	_world()._story_panel.visible = false
+	var mobs0 := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_boss():
+			mobs0 += 1
+	check(mobs > mobs0 * 1.6, "dificuldades: Pesadelo tem bem mais monstros (%d contra %d)" % [mobs, mobs0])
+	Net.return_to_lobby()
+	await frames(3)
+	Data.vencidas = vs0
+	Data.completed = done0
+	Data.moedas = mo0
+	Data._save_progress()
+	Net.dificuldade = 0
 	# Teclas configuráveis
 	check(Data.key_name("tecnica") == "Q" and Data.key_name("habilidade2") == "R" and Data.key_name("especial") == "E" and Data.key_name("rolar") == "ESPAÇO", "teclas: padrão Q, R, E e Espaço")
 	check(Data.set_key("tecnica", KEY_1) == "" and Data.key_name("tecnica") == "1" and InputMap.event_is_action(_key_ev(KEY_1), "tecnica") and not InputMap.event_is_action(_key_ev(KEY_Q), "tecnica"), "teclas: trocar a de Dano para 1")
@@ -3158,6 +3221,27 @@ func _run_camp() -> void:
 	check(_world().hub, "voltar ao acampamento depois da missão")
 	Itens.reset_for_tests()
 	_finish()
+
+func _run_difficulty_photos() -> void:
+	var dir: String = OS.get_cmdline_user_args()[-1]
+	var main := get_parent()
+	Data.completed = ["cap1", "cap2", "cap3"]
+	Data.vencidas = {"cap1": 2, "cap2": 0, "cap3": 0}
+	Net.start_solo()
+	Net.choose_character("devorador")
+	main.show_lobby()
+	await frames(10)
+	main.show_map()
+	await frames(40)
+	main._map.pick(0)
+	Net.choose_difficulty(3)
+	await frames(30)
+	await _shot(dir + "/01_mapa_assustador.png")
+	main._map.pick(1)
+	Net.choose_difficulty(1)
+	await frames(30)
+	await _shot(dir + "/02_mapa_dificil.png")
+	get_tree().quit()
 
 func _run_tab_photos() -> void:
 	var dir: String = OS.get_cmdline_user_args()[-1]

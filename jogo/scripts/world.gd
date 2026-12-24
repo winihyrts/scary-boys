@@ -14,6 +14,7 @@ const MASK_WORLD := 1
 
 var main: Node
 var chapter_index := 0
+var dificuldade := 0 # Data.DIFICULDADES (0 = Médio)
 var chapter: Dictionary
 var local_player: Node3D
 
@@ -92,6 +93,7 @@ func _ready() -> void:
 	add_to_group("world_root")
 	chapter = Data.chapter(chapter_index)
 	hub = chapter_index == Data.ACAMPAMENTO_INDEX
+	dificuldade = 0 if hub else Net.dificuldade
 	_rows = PackedStringArray(chapter.get("mapa", []))
 	_build_environment()
 	_build_level()
@@ -383,22 +385,38 @@ func _try_start() -> void:
 	for symbol in MONSTER_SYMBOLS:
 		var kind: String = MONSTER_SYMBOLS[symbol]
 		for cell in _cells_of(symbol):
-			for k in BANDO.get(kind, 1):
+			for k in _how_many(BANDO.get(kind, 1)):
 				var jitter := Vector3.ZERO if k == 0 else Vector3(randf_range(-0.7, 0.7), 0, randf_range(-0.7, 0.7))
 				spawn_enemy(kind, _cell_center(cell) + jitter, hp_scale)
 	for cell in _cells_of("!"):
 		_ambushes.append(_cell_center(cell))
 	for cell in _cells_of("B"):
 		spawn_enemy(chapter.get("chefe", "chefe"), _cell_center(cell), hp_scale)
+	var dif := Data.dificuldade(dificuldade)
 	for cell in _cells_of("c"):
-		spawn_pickup(PickupScript.random_food(), _cell_center(cell))
+		if randf() < float(dif["comida"]):
+			spawn_pickup(PickupScript.random_food(), _cell_center(cell))
 	for cell in _cells_of("p"):
-		spawn_pickup("vida", _cell_center(cell))
+		if randf() < float(dif["comida"]):
+			spawn_pickup("vida", _cell_center(cell))
 	for cell in _cells_of("$"):
+		if randf() >= float(dif["itens"]):
+			continue # baús ficam mais raros nas dificuldades altas
 		spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "bau", "p": _cell_center(cell), "tier": chapter_index})
 
+## Quantos monstros nascem num ponto: o bando × a quantidade da dificuldade (a fração vira sorteio).
+func _how_many(base: int) -> int:
+	var want: float = base * float(Data.dificuldade(dificuldade)["monstros"])
+	return int(want) + (1 if randf() < want - int(want) else 0)
+
 func spawn_enemy(kind: String, pos: Vector3, hp_scale: float, extra := {}) -> Node:
-	var data := {"k": "enemy", "name": _new_name("E"), "tipo": kind, "p": pos, "hp_scale": hp_scale}
+	# Dificuldade: monstros e chefe ficam com mais vida e mais dano
+	var dif := Data.dificuldade(dificuldade)
+	var boss: bool = EnemyScript.TYPES.get(kind, {}).get("chefe", false)
+	if kind != "boneco":
+		hp_scale *= float(dif["chefe_vida" if boss else "vida"])
+	var data := {"k": "enemy", "name": _new_name("E"), "tipo": kind, "p": pos, "hp_scale": hp_scale,
+		"dano": float(dif["chefe_dano" if boss else "dano"]) if kind != "boneco" else 1.0, "dif": dificuldade}
 	data.merge(extra)
 	return spawner.spawn(data)
 
@@ -521,7 +539,7 @@ var _camp_reload := false
 ## Chamado pelo monstro no anfitrião quando morre.
 func on_enemy_died(enemy: Node3D) -> void:
 	# XP pro grupo todo (cada um guarda o seu no próprio computador)
-	var xp: int = Prog.XP_POR_MONSTRO.get(enemy.kind, 5)
+	var xp: int = int(round(Prog.XP_POR_MONSTRO.get(enemy.kind, 5) * float(Data.dificuldade(dificuldade)["xp"])))
 	var killer: int = int(enemy.get("_last_attacker")) if enemy.get("_last_attacker") != null else 0
 	for p in get_tree().get_nodes_in_group("players"):
 		Net.call_peer(p, p.peer_id, "gain_xp", [xp, str(enemy.kind) if p.peer_id == killer else "", enemy.is_boss()])
@@ -538,12 +556,13 @@ func on_enemy_died(enemy: Node3D) -> void:
 		_end_mission_later(true)
 		return
 	var roll := randf()
-	var food_chance := FOOD_DROP * (1.0 + luck * 0.5)
+	var scarce: float = float(Data.dificuldade(dificuldade)["comida"]) # comida e cura mais escassas
+	var food_chance := FOOD_DROP * (1.0 + luck * 0.5) * scarce
 	if roll < food_chance:
 		spawn_pickup(PickupScript.random_food(), enemy.position)
-	elif roll < food_chance + LIFE_DROP * (1.0 + luck * 0.5):
+	elif roll < food_chance + LIFE_DROP * (1.0 + luck * 0.5) * scarce:
 		spawn_pickup("vida", enemy.position)
-	var item_chance: float = ITEM_DROP.get(enemy.kind, 0.02) * (1.0 + luck) # sorte (colar, heróis com sorte) pode passar dos 10%
+	var item_chance: float = ITEM_DROP.get(enemy.kind, 0.02) * (1.0 + luck) * float(Data.dificuldade(dificuldade)["itens"]) # sorte pode passar dos 10%
 	if randf() < item_chance:
 		spawn_item(Itens.roll(chapter_index, luck), enemy.position + Vector3(0.6, 0, 0.6))
 
@@ -931,10 +950,10 @@ func _mission_end(won: bool) -> void:
 		Stats.save_now()
 	_reward = 0
 	if won and not hub and chapter.has("id"):
-		_reward = Data.recompensa(chapter_index, not chapter["id"] in Data.completed)
+		_reward = Data.recompensa(chapter_index, Data.melhor_vitoria(chapter_index) < dificuldade, dificuldade)
 		Data.add_moedas(_reward)
-	if won and chapter.has("id"):
-		Data.mark_completed(chapter["id"])
+	if won and chapter.has("id") and not hub:
+		Data.mark_won(chapter["id"], dificuldade)
 	_show_end(won)
 
 # ---------- Laço ----------
@@ -1301,7 +1320,7 @@ func _build_hud() -> void:
 
 	_team = _hud_label(root, 18, Vector2(20, 16), HORIZONTAL_ALIGNMENT_LEFT)
 	_objective = _hud_label(root, 20, Vector2(0, 16), HORIZONTAL_ALIGNMENT_CENTER, true)
-	_objective.text = chapter.get("objetivo", "")
+	_objective.text = chapter.get("objetivo", "") + ("" if hub or dificuldade == 0 else "   ·   %s" % Data.dificuldade(dificuldade)["nome"])
 	if hub and camp:
 		camp.build_hud(root)
 	_toast = _hud_label(root, 24, Vector2(0, 120), HORIZONTAL_ALIGNMENT_CENTER, true)
@@ -1459,15 +1478,21 @@ func _show_end(won: bool) -> void:
 		box.add_child(main.label("Vitória!", 44, Color(0.5, 1.0, 0.55)))
 		for line in chapter.get("final", []):
 			box.add_child(main.label(str(line), 19))
+		box.add_child(main.label("Dificuldade: " + str(Data.dificuldade(dificuldade)["nome"]), 20, Color(str(Data.dificuldade(dificuldade)["cor"]))))
 		if _reward > 0:
 			box.add_child(main.label("+%d %s  (total: %d)" % [_reward, Data.MOEDA_PLURAL, Data.moedas], 22, Color("b9a6ff")))
+		if dificuldade + 1 < Data.DIFICULDADES.size() and Data.dificuldade_liberada(chapter_index, dificuldade + 1):
+			box.add_child(main.label("Liberou o %s neste capítulo!" % Data.dificuldade(dificuldade + 1)["nome"], 18, Color(str(Data.dificuldade(dificuldade + 1)["cor"]))))
 	else:
 		box.add_child(main.label("Todos caíram...", 40, Color(1, 0.45, 0.4)))
 		box.add_child(main.label("A masmorra venceu desta vez.", 19))
 	if Net.is_host():
 		if not won:
-			box.add_child(main.button("Tentar de novo", func(): Net.start_game(chapter_index)))
-		elif chapter_index + 1 < Data.chapters.size():
+			box.add_child(main.button("Tentar de novo", func(): Net.start_game(chapter_index, dificuldade)))
+		if won and dificuldade + 1 < Data.DIFICULDADES.size():
+			var nd := dificuldade + 1
+			box.add_child(main.button("Jogar no %s ▶" % Data.dificuldade(nd)["nome"], func(): Net.start_game(chapter_index, nd)))
+		if won and chapter_index + 1 < Data.chapters.size():
 			box.add_child(main.button("Próximo capítulo ▶", func():
 				Net.chapter_index = chapter_index + 1
 				Net.start_game(chapter_index + 1)))

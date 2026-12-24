@@ -51,6 +51,22 @@ Chegue perto de algo e aperte **[F]**:
 - Mapa: `Data.ACAMPAMENTO` (scripts/autoload/data.gd), índice -1. Símbolos: S início, 1 mesa, 2 vestiário, 3 fogueira, 4 boneco, 5 espaço reservado, 6 totem.
 - Cenário e estações: scripts/acampamento.gd.
 
+## Dificuldades (cada capítulo)
+
+Médio → Difícil → Pesadelo → Assustador. Cada uma só abre ao vencer a anterior **naquele capítulo**; vencer o Médio abre o próximo capítulo. O anfitrião escolhe no Mapa (Mesa de Mapas do Santuário); valem as dificuldades que ele abriu. Salvo em progresso.json ("dificuldades": capítulo → maior vencida). Tabela em `Data.DIFICULDADES`:
+
+| | Médio | Difícil | Pesadelo | Assustador |
+|---|---|---|---|---|
+| Quantidade de monstros | ×1 | ×1,5 | ×2 | ×2,5 |
+| Vida dos monstros | ×1 | ×1,5 | ×2,2 | ×3,5 |
+| Dano dos monstros | ×1 | ×1,5 | ×2 | ×2,5 |
+| Chefe: vida / dano | ×1 | ×1,6 / ×2 | ×2,5 / ×2,5 | ×4 / ×3 |
+| Moedas e XP | ×1 | ×1,5 | ×2 | ×3 |
+| Itens (monstros e baús) | ×1 | ×0,75 | ×0,5 | ×0,3 |
+| Comida e cura | ×1 | ×0,8 | ×0,6 | ×0,4 |
+
+A primeira vitória em cada dificuldade paga as moedas em dobro. Cada inimigo sabe a dificuldade (`enemy.dificuldade`): é aí que entram as mecânicas novas dos chefes por dificuldade. Foto: modo `fotos_dificuldade`.
+
 ## Menu do herói (Tab, dentro da partida)
 
 Um menu só (scripts/ui/painel_melhorias.gd) com tudo: **Melhorias** à esquerda (pontos, + e teclas 1–7), o **retrato do herói no meio com os 7 espaços de equipamento em volta**, e a **Bolsa** à direita. Clicar num espaço filtra a bolsa só com as peças dele (da mais rara para a mais comum); clicar numa peça mostra os detalhes com Equipar / Jogar fora (ou Tirar, se for a vestida). A tecla I não é mais usada. O jogo não pausa (é cooperativo); só o ataque fica travado. Foto: modo `fotos_tab`.
