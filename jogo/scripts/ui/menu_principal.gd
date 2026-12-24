@@ -26,8 +26,8 @@ const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"]] # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Classes: Tanque, Dano e Controlador", "Tela de heróis agrupada por classe, com selo em cada um",
-	"Habilidades mostram a categoria (Dano, Defesa, Controle)", "Ficha de cada herói começa pela classe"]
+const NOVIDADES := ["Menu do herói: Habilidades, Inventário e Descrição", "Mochila nova com filtro por espaço e arma ou luva",
+	"Tatame e Joelho com mais vida (tanques)", "Habilidades só com abas Do personagem e Universais"]
 
 var main: Node
 var message := ""
