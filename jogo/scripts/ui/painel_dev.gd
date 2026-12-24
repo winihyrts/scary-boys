@@ -228,11 +228,11 @@ func run(line: String) -> String:
 			var lines := []
 			var list: Array = Habilidades.Expansao.LISTA.get(id, [])
 			for i in list.size():
-				lines.append("%d %s%s" % [i + 1, list[i][0], " (E)" if list[i][1] == "e" else ""])
+				lines.append("%d %s [%s]" % [i + 1, list[i][0], Habilidades.Categorias.slot_of(id, "x_%s_%02d" % [id, i + 1]).to_upper()])
 			var novos: Array = Habilidades.Poderes.LISTA.get(id, [])
 			for i in novos.size():
-				lines.append("p%d %s%s" % [i + 1, novos[i][0], " (E)" if novos[i][1] == "e" else ""])
-			reply = "  ·  ".join(lines) + "\nUse: hab q 3 · hab r p2  (técnicas no Q/R, (E) só no E)"
+				lines.append("p%d %s [%s]" % [i + 1, novos[i][0], Habilidades.Categorias.slot_of(id, "p_%s_%d" % [id, i + 1]).to_upper()])
+			reply = "  ·  ".join(lines) + "\nUse: hab q 3 · hab r p2  (cada uma só na tecla dela: Q Dano, R Defesa, E Controle)"
 		"hab":
 			var slot := arg
 			var what := parts[2] if parts.size() > 2 else ""
@@ -249,7 +249,7 @@ func run(line: String) -> String:
 						p.kit.slot_cd.erase(hid)
 					reply = "[%s] agora é %s" % [slot.to_upper(), Habilidades.nome(id, hid)]
 				else:
-					reply = "Não dá pra pôr \"%s\" no [%s] (especiais só no E)" % [what, slot.to_upper()]
+					reply = "Não dá pra pôr \"%s\" no [%s] (Q = Dano, R = Defesa, E = Controle)" % [what, slot.to_upper()]
 		"reset":
 			Dev.reset()
 			_refresh_player()

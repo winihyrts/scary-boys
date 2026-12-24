@@ -921,11 +921,18 @@ func _item_slot(tipo_nome: String, nome: String, cor: Color, selected := false) 
 
 # ---------- HABILIDADES ----------
 
+## Nome e cor da categoria de cada tecla (Q Dano, R Defesa, E Controle).
+func _cat_name(slot: String) -> String:
+	return str(Habilidades.Categorias.NOMES.get(Habilidades.categoria_do_slot(slot), ""))
+
+func _cat_color(slot: String) -> Color:
+	return Habilidades.Categorias.CORES.get(Habilidades.categoria_do_slot(slot), DIM)
+
 func _view_abilities(col: VBoxContainer) -> void:
 	var lo := Habilidades.loadout(hero)
 	var short := _hero_name(hero).get_slice(" ", 0) if hero != "devorador" else "Devorador"
 	_header(col, "Habilidades · " + short, "Monte seu Q · R · E",
-		[["2 normais + 1 especial", TEAL], ["%d opções no Q/R" % Habilidades.options("q", hero).size(), ACCENT], ["%d especiais" % Habilidades.options("e", hero).size(), PURPLE]],
+		[["Q · Dano: %d" % Habilidades.options("q", hero).size(), _cat_color("q")], ["R · Defesa: %d" % Habilidades.options("r", hero).size(), _cat_color("r")], ["E · Controle: %d" % Habilidades.options("e", hero).size(), _cat_color("e")]],
 		"", [_button("Trocar herói", show_tab.bind("herois"))])
 	var row := _row(col)
 	var a := _card("Equipadas", "clique para trocar")
@@ -946,6 +953,7 @@ func _view_abilities(col: VBoxContainer) -> void:
 		var top := HBoxContainer.new()
 		top.add_theme_constant_override("separation", 8)
 		top.add_child(_label(Habilidades.nome(hero, id).to_upper(), 17, CREAM, true))
+		top.add_child(_chip(_cat_name(k), _cat_color(k)))
 		var cdt := Habilidades.cd_total(hero, id)
 		top.add_child(_chip("recarga %d s" % int(cdt) if cdt > 0 else "recarga do kit", DIM))
 		v.add_child(top)
@@ -954,7 +962,7 @@ func _view_abilities(col: VBoxContainer) -> void:
 		a[1].add_child(_clickable(p, func():
 			hab_slot = k
 			_rebuild()))
-	var b := _card("Trocar o [%s]" % hab_slot.to_upper(), "especiais só vão no [E]" if hab_slot == "e" else "a mesma não vai no Q e no R")
+	var b := _card("Trocar o [%s] · %s" % [hab_slot.to_upper(), _cat_name(hab_slot)], "só habilidades de %s" % _cat_name(hab_slot))
 	_grow(b[0])
 	row.add_child(b[0])
 	var filters := HBoxContainer.new()

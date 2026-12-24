@@ -1,15 +1,15 @@
 extends RefCounted
-## As 3 habilidades que cada jogador leva pra fase: [Q] e [R] normais, [E] forte.
-## Normais: a técnica do personagem, a habilidade nova dele ("extra") ou uma das universais.
-## Fortes: o especial do personagem ou uma das universais fortes.
+## As 3 habilidades que cada jogador leva pra fase, uma por categoria:
+## [Q] Dano, [R] Defesa, [E] Controle (tabela em scripts/kits/categorias.gd).
+## Vale qualquer habilidade do personagem (técnica, especial, extra, SB-Poderes, expansão) ou universal,
+## desde que seja da categoria da tecla. Não existe mais limite de especial.
 ## A escolha fica salva por personagem (melhorias.json) e roda só no computador de quem joga.
 
 const Expansao := preload("res://scripts/kits/expansao.gd")
 const Poderes := preload("res://scripts/kits/poderes.gd")
+const Categorias := preload("res://scripts/kits/categorias.gd")
 const SLOTS := ["q", "r", "e"]
-const PADRAO := {"q": "tecnica", "r": "extra", "e": "especial"}
-const NORMAIS := ["tecnica", "extra", "grito", "granada", "lanche", "escudo"]
-const FORTES := ["especial", "meteoro", "furia"]
+const FORTES := ["especial", "meteoro", "furia"] # as fortes usam a animação de especial
 
 ## Universais: qualquer personagem pode levar. cd em segundos.
 const UNIVERSAIS := {
@@ -73,30 +73,45 @@ static func loadout(character_id: String) -> Dictionary:
 	var d: Dictionary = Prog.of(character_id)
 	var out := {}
 	for s in SLOTS:
-		var id := str(d.get("hab_" + s, PADRAO[s]))
-		out[s] = id if id in options(s, character_id) else PADRAO[s]
-	if out["q"] == out["r"]:
-		out["r"] = "extra" if out["q"] != "extra" else "tecnica"
+		var id := str(d.get("hab_" + s, ""))
+		out[s] = id if id in options(s, character_id) else padrao(character_id, s)
 	return out
 
-## Opções de um espaço: as do jogo + as 10 da expansão do personagem (técnicas no Q/R, especiais no E).
-static func options(slot: String, character_id := "") -> Array:
-	var base: Array = (FORTES if slot == "e" else NORMAIS).duplicate()
-	if character_id != "":
-		base.append_array(Poderes.ids(character_id, "e" if slot == "e" else "t"))
-		base.append_array(Expansao.ids(character_id, "e" if slot == "e" else "t"))
-	return base
+## Cada tecla tem uma categoria: Q = Dano, R = Defesa, E = Controle (scripts/kits/categorias.gd).
+static func categoria(character_id: String, id: String) -> String:
+	return Categorias.of(character_id, id)
 
-## Troca a habilidade de um espaço. Se ela já estava no outro espaço normal, os dois trocam de lugar.
+static func categoria_do_slot(slot: String) -> String:
+	return str(Categorias.SLOT.get(slot, ""))
+
+## Todas as habilidades do personagem (originais, extra, SB-Poderes e expansão) + universais.
+static func todas(character_id: String) -> Array:
+	var out := ["tecnica", "especial", "extra"]
+	out.append_array(Poderes.ids(character_id, "t") + Poderes.ids(character_id, "e"))
+	out.append_array(Expansao.ids(character_id, "t") + Expansao.ids(character_id, "e"))
+	out.append_array(UNIVERSAIS.keys())
+	return out
+
+## Opções de uma tecla: as habilidades da categoria dela (sem regra de especial).
+static func options(slot: String, character_id := "") -> Array:
+	var cat := categoria_do_slot(slot)
+	var out := []
+	var list: Array = todas(character_id) if character_id != "" else UNIVERSAIS.keys()
+	for id in list:
+		if Categorias.of(character_id, id) == cat:
+			out.append(id)
+	return out
+
+## Escolha inicial de cada tecla: a primeira da categoria (dando preferência às originais do personagem).
+static func padrao(character_id: String, slot: String) -> String:
+	var opts := options(slot, character_id)
+	return str(opts[0]) if not opts.is_empty() else ""
+
+## Troca a habilidade de uma tecla (só aceita habilidade da categoria da tecla).
 static func choose(character_id: String, slot: String, id: String) -> bool:
 	if not slot in SLOTS or not id in options(slot, character_id):
 		return false
-	var cur := loadout(character_id)
 	var d: Dictionary = Prog.of(character_id)
-	if slot != "e":
-		var other := "r" if slot == "q" else "q"
-		if cur[other] == id:
-			d["hab_" + other] = cur[slot]
 	d["hab_" + slot] = id
 	Prog._save()
 	Prog.changed.emit(character_id)

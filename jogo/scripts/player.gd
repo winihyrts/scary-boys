@@ -83,6 +83,7 @@ var tech_tick := 0 # sobe a cada técnica usada (para animação/efeito em todos
 var special_tick := 0 # sobe a cada especial usado
 var eat_tick := 0 # sobe a cada comida pega
 var kills_seen := 0 # monstros que o grupo derrubou nesta fase (o tutorial usa)
+var slot_used := {"q": 0, "r": 0, "e": 0} # quantas vezes cada tecla de habilidade funcionou (o tutorial usa)
 var rolls_done := 0 # quantas vezes rolou (o tutorial usa)
 var nivel := 1 # nível do personagem (sistema de melhorias)
 var level_tick := 0 # sobe a cada nível ganho (efeito em todos)

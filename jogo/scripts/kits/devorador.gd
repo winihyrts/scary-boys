@@ -84,7 +84,8 @@ func on_food(amount: int = 1) -> void:
 	var before := charges
 	charges += amount
 	if before < RODIZIO_COST and charges >= RODIZIO_COST:
-		p.toast("Rodízio Infinito liberado [E]! Continue comendo pra bater mais forte.")
+		var key := key_of("especial")
+		p.toast("Rodízio Infinito liberado%s! Continue comendo pra bater mais forte." % (" [%s]" % key if key != "" else ""))
 
 # ---------- Barrigada ----------
 
@@ -153,5 +154,6 @@ func on_down() -> void:
 func hud_status() -> String:
 	if _giant_time > 0:
 		return "RODÍZIO INFINITO! %d s" % ceil(_giant_time)
-	var ready := "  · Rodízio pronto [E]" if charges >= RODIZIO_COST and special_cd <= 0 else ""
+	var key := key_of("especial")
+	var ready := "  · Rodízio pronto [%s]" % key if key != "" and charges >= RODIZIO_COST and special_cd <= 0 else ""
 	return "Fome de Poder %d  (+%d%% dano)%s" % [charges, int(round((damage_mult() - 1.0) * 100)), ready]

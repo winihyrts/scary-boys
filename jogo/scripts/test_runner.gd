@@ -2472,7 +2472,7 @@ func _run_menu_tests() -> void:
 	p.eat_food(3)
 	await _tut_wait(t, 4, "comer")
 	check(t._title.text.contains("Barrigada"), "passo da técnica mostra a técnica do personagem (%s)" % t._title.text)
-	p.kit.use_technique()
+	p.kit.use_slot("q")
 	await _tut_wait(t, 5, "técnica")
 	t.skip()
 	check(t.step == 6, "Enter pula a dica do especial")
@@ -2562,15 +2562,21 @@ func _run_v11() -> void:
 		Prog._data.erase(id)
 	# --- escolha de habilidades ---
 	var lo := Hab.loadout("devorador")
-	check(lo == {"q": "tecnica", "r": "extra", "e": "especial"}, "padrão: técnica [Q], nova [R], especial [E]")
-	check(Hab.choose("devorador", "q", "extra") and Hab.loadout("devorador")["r"] == "tecnica", "escolher a do outro espaço troca as duas de lugar")
-	check(not Hab.choose("devorador", "e", "granada") and not Hab.choose("devorador", "q", "meteoro"), "forte só no [E], normal só no [Q]/[R]")
+	check(lo["q"] == "tecnica" and Hab.categoria("devorador", lo["r"]) == "defesa" and Hab.categoria("devorador", lo["e"]) == "controle", "padrão: uma de cada categoria (%s)" % str(lo))
+	check(not Hab.choose("devorador", "q", "lanche") and Hab.choose("devorador", "r", "lanche") and not Hab.choose("devorador", "e", "granada"), "cada tecla só aceita a sua categoria (Q Dano, R Defesa, E Controle)")
+	check(Hab.choose("devorador", "q", "meteoro") and Hab.choose("devorador", "q", "especial"), "sem regra de especial: forte entra na tecla da categoria")
+	for c in Data.CHARACTER_ORDER:
+		for k in ["q", "r", "e"]:
+			check(not Hab.options(k, c).is_empty(), "%s tem opções no [%s]" % [c, k.to_upper()])
+		for id in Hab.todas(c):
+			if Hab.categoria(c, id) == "":
+				check(false, "%s: %s sem categoria" % [c, id])
 	check(Hab.nome("palito", "extra") == "Garras Gigantes" and Hab.nome("devorador", "extra") == "Arroto Trovão", "cada personagem tem a sua habilidade nova")
 	for c in Data.CHARACTER_ORDER:
 		check(Hab.EXTRAS.has(c), "%s tem habilidade nova" % c)
-	Hab.choose("devorador", "q", "tecnica")
-	Hab.choose("devorador", "r", "granada")
-	Hab.choose("devorador", "e", "furia")
+	Hab.choose("devorador", "q", "granada")
+	Hab.choose("devorador", "r", "escudo")
+	Hab.choose("devorador", "e", "grito")
 	check(preload("res://scripts/kits/devorador.gd").RODIZIO_COOLDOWN <= 35.0 and preload("res://scripts/kits/palito.gd").MANICURE_COOLDOWN <= 30.0, "especiais recarregam mais rápido")
 	# --- no jogo ---
 	Net.start_solo()
@@ -2581,7 +2587,7 @@ func _run_v11() -> void:
 	w._story_panel.visible = false
 	var p: Node3D = w.local_player
 	await frames(3)
-	check(w._abilities.text.contains("[R] Bomba Caseira") and w._abilities.text.contains("[E] Fúria Total"), "HUD mostra as 3 habilidades (%s)" % w._abilities.text)
+	check(w._abilities.text.contains("[Q] Bomba Caseira") and w._abilities.text.contains("[R] Pele de Pedra") and w._abilities.text.contains("[E] Grito de Guerra"), "HUD mostra as 3 habilidades (%s)" % w._abilities.text)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.set_physics_process(false)
 	var target: Node3D = get_tree().get_nodes_in_group("enemies")[0]
@@ -2589,18 +2595,19 @@ func _run_v11() -> void:
 	target.max_hp = 500.0
 	p.position = target.position + Vector3(4, 0, 0)
 	p.aim_point = target.position
-	p.kit.use_slot("r")
+	p.kit.use_slot("q")
 	check(p.kit.slot_cd.get("granada", 0.0) > 5.0, "Bomba Caseira entra em recarga")
 	await get_tree().create_timer(1.0).timeout
 	check(target.hp < 500.0, "a bomba explode onde mirou (%.0f)" % target.hp)
-	p.kit.use_slot("e")
+	Hab.choose("devorador", "q", "furia")
+	p.kit.use_slot("q")
 	await frames(3)
 	check(p.buff("dano") >= 0.49 and p.buff("vel_ataque") >= 0.49, "Fúria Total: +50% dano e velocidade de ataque")
 	# arroto
-	Hab.choose("devorador", "r", "extra")
+	Hab.choose("devorador", "q", "extra")
 	var hp0: float = target.hp
 	p.aim_dir = (target.position - p.position).normalized()
-	p.kit.use_slot("r")
+	p.kit.use_slot("q")
 	await frames(3)
 	check(target.hp < hp0, "Arroto Trovão acerta quem está na frente")
 	# --- armas e itens de chefe ---
@@ -2635,7 +2642,8 @@ func _run_v11() -> void:
 	w = _world()
 	w._story_panel.visible = false
 	p = w.local_player
-	p.kit.use_slot("r")
+	Hab.choose("palito", "q", "extra")
+	p.kit.use_slot("q")
 	await frames(2)
 	check(p.claws and p.claws_big and p.kit.attack_cooldown_mult() < 1.0 and p.kit.flat_bonus() >= 7.0, "Garras Gigantes: garras grandes, mais dano e bate mais rápido")
 	# --- comandos ---
@@ -2675,7 +2683,7 @@ func _run_v11() -> void:
 	check(w.get_children().filter(func(n): return n.get_script() == EF).size() == before_fx + 2, "efeitos feitos por código aparecem no jogo")
 	await get_tree().create_timer(1.2).timeout
 	check(w.get_children().filter(func(n): return n.get_script() == EF).size() == before_fx, "e somem sozinhos")
-	check(w._ability_icons.size() == 4 and w._ability_icons["r"].kind == "garra", "HUD mostra os ícones (Garras Gigantes no [R])")
+	check(w._ability_icons.size() == 4 and w._ability_icons["q"].kind == "garra", "HUD mostra os ícones (Garras Gigantes no [Q])")
 	var icons_ok := true
 	for c in Data.CHARACTER_ORDER:
 		for id in ["tecnica", "extra", "especial"]:
@@ -2693,7 +2701,9 @@ func _run_v11() -> void:
 		var ww := _world()
 		ww._story_panel.visible = false
 		var pp: Node3D = ww.local_player
-		pp.kit.use_slot("r")
+		var kx: String = Hab.Categorias.slot_of(c, "extra")
+		Hab.choose(c, kx, "extra")
+		pp.kit.use_slot(kx)
 		await get_tree().create_timer(1.1).timeout
 		check(pp.kit.slot_cd.get("extra", 0.0) > 0.0, "%s usou %s" % [c, Hab.nome(c, "extra")])
 	Dev.reset()
@@ -2776,11 +2786,15 @@ func _run_expansao() -> void:
 	for c in Data.CHARACTER_ORDER:
 		check(EX.LISTA.has(c) and EX.LISTA[c].size() == 10, "%s tem 10 habilidades da expansão" % c)
 		check(EX.ids(c, "t").size() == 7 and EX.ids(c, "e").size() == 3, "%s: 7 técnicas e 3 especiais" % c)
-		check(Hab.options("q", c).size() == Hab.NORMAIS.size() + 7 + 3 and Hab.options("e", c).size() == Hab.FORTES.size() + 3 + 1, "%s: aparecem no menu (com os do SB-Poderes)" % c)
+		var n_opts: int = Hab.options("q", c).size() + Hab.options("r", c).size() + Hab.options("e", c).size()
+		check(n_opts == 17 + Hab.UNIVERSAIS.size(), "%s: todas aparecem no menu, cada uma numa tecla (%d)" % [c, n_opts])
+		for id in EX.ids(c, "t") + EX.ids(c, "e"):
+			check(id in Hab.options(Hab.Categorias.slot_of(c, id), c), "%s fica na tecla da categoria" % EX.nome(id))
 		total += EX.LISTA[c].size()
 	check(total == 90, "90 habilidades no total")
 	check(not Hab.choose("palito", "q", "x_devorador_01"), "não dá pra pegar habilidade de outro personagem")
-	check(not Hab.choose("palito", "q", "x_palito_08") and Hab.choose("palito", "e", "x_palito_08"), "especial da expansão só no [E]")
+	var k8: String = Hab.Categorias.slot_of("palito", "x_palito_08")
+	check(Hab.choose("palito", k8, "x_palito_08") and not Hab.choose("palito", "q" if k8 != "q" else "r", "x_palito_08"), "habilidade da expansão só na tecla da categoria dela")
 	check(Hab.cd_total("palito", "x_palito_08") == 27.0, "especiais da expansão recarregam 25% mais rápido (36 → 27 s)")
 	Net.start_solo()
 	var used := 0
@@ -2814,7 +2828,7 @@ func _run_expansao() -> void:
 				e.set_physics_process(false)
 			p.downed = false
 			p.hp = p.max_hp
-			var slot := "e" if EX.is_special(id) else "r"
+			var slot: String = Hab.Categorias.slot_of(c, id)
 			Hab.choose(c, slot, id)
 			p.kit.slot_cd.erase(id)
 			if "charges" in p.kit:
@@ -2861,8 +2875,8 @@ func _run_expansao() -> void:
 				dev = ch
 				break
 	check(dev != null and "Marca de Hemorragia" in dev.run("habs"), "F1: habs lista as habilidades novas")
-	check(dev != null and "Instinto" in dev.run("hab e 8") and Hab.loadout("palito")["e"] == "x_palito_08", "F1: hab e 8 equipa a especial")
-	check(dev != null and "Não dá" in dev.run("hab q 8"), "F1: especial não entra no Q")
+	check(dev != null and "Instinto" in dev.run("hab %s 8" % k8) and Hab.loadout("palito")[k8] == "x_palito_08", "F1: hab %s 8 equipa" % k8)
+	check(dev != null and "Não dá" in dev.run("hab %s 8" % ("q" if k8 != "q" else "r")), "F1: fora da tecla da categoria não entra")
 	Dev.reset()
 	for c in Data.CHARACTER_ORDER:
 		Prog._data.erase(c)
@@ -2895,14 +2909,14 @@ func _run_poderes() -> void:
 	for c in Data.CHARACTER_ORDER:
 		check(PO.LISTA.has(c) and PO.LISTA[c].size() == 4, "%s tem 4 poderes novos do SB-Poderes" % c)
 		check(PO.ids(c, "t").size() == 3 and PO.ids(c, "e").size() == 1, "%s: 3 técnicas e 1 especial" % c)
-		for id in PO.ids(c, "t"):
-			check(id in Hab.options("q", c) and id in Hab.options("r", c) and not id in Hab.options("e", c), "%s aparece no Q/R" % PO.nome(id))
-		check(PO.ids(c, "e")[0] in Hab.options("e", c), "%s aparece no E" % PO.nome(PO.ids(c, "e")[0]))
+		for id in PO.ids(c, "t") + PO.ids(c, "e"):
+			var k: String = Hab.Categorias.slot_of(c, id)
+			check(k != "" and id in Hab.options(k, c), "%s aparece no [%s]" % [PO.nome(id), k.to_upper()])
 		total += PO.LISTA[c].size()
 	check(total == 36, "36 poderes novos no total")
 	check(Hab.origem("p_palito_3") == "SB-Poderes" and Hab.nome("palito", "p_palito_3") == "Unha Encravada", "nome e origem no menu")
 	check(not Hab.choose("palito", "q", "p_devorador_1"), "não dá pra pegar poder de outro personagem")
-	check(not Hab.choose("palito", "q", "p_palito_4") and Hab.choose("palito", "e", "p_palito_4"), "especial do SB-Poderes só no [E]")
+	check(Hab.choose("palito", "q", "p_palito_4") and not Hab.choose("palito", "e", "p_palito_4"), "Mil Cortes de Papel (Dano) vai no [Q], não no [E]")
 	# nenhum nome repetido com o que já existia
 	var antigos := []
 	var EX := preload("res://scripts/kits/expansao.gd")
@@ -2951,7 +2965,7 @@ func _run_poderes() -> void:
 					p.kit.tech_cd = 0.0
 					p.kit.use_technique()
 					await frames(4)
-			var slot := "e" if PO.is_special(id) else "r"
+			var slot: String = Hab.Categorias.slot_of(c, id)
 			Hab.choose(c, slot, id)
 			p.kit.slot_cd.erase(id)
 			p.set_meta("pend_" + id, {})
@@ -3047,32 +3061,34 @@ func _run_poderes() -> void:
 	var mine := func(): return get_tree().get_nodes_in_group("allies").filter(func(a): return a.owner_id == p3.peer_id and a.is_alive() and not a.is_queued_for_deletion())
 	p3.kit.use_technique()
 	await frames(4)
-	Hab.choose("prompt", "q", "p_prompt_3")
-	Hab.choose("prompt", "r", "p_prompt_1")
-	p3.kit.use_slot("q")
+	Hab.choose("prompt", "r", "tecnica")
+	Hab.choose("prompt", "e", "p_prompt_3")
+	p3.kit.use_slot("e")
 	await frames(4)
 	var list: Array = mine.call()
 	check(list.size() == 2 and list.filter(func(a): return a.copia).size() == 1, "Copiar e Colar: rascunho duplicado (cópia marcada)")
-	p3.kit.use_slot("q")
+	p3.kit.slot_cd.erase("p_prompt_3")
+	p3.kit.use_slot("e")
 	await frames(4)
 	check(mine.call().filter(func(a): return a.copia).size() == 1, "a cópia não é copiada de novo (só uma cópia)")
 	p3.kit.tech_cd = 10.0
-	p3.kit.use_slot("r") # desfaz a cópia: sem reembolso
+	Hab.choose("prompt", "e", "p_prompt_1")
+	p3.kit.use_slot("e") # desfaz a cópia: sem reembolso
 	await frames(4)
 	check(mine.call().size() == 1 and p3.kit.tech_cd > 9.0, "Ctrl + Z desfaz o mais novo (a cópia não devolve recarga)")
 	p3.kit.slot_cd.erase("p_prompt_1")
-	p3.kit.use_slot("r") # desfaz o da técnica: devolve metade
+	p3.kit.use_slot("e") # desfaz o da técnica: devolve metade
 	await frames(4)
 	check(mine.call().is_empty() and p3.kit.tech_cd <= 5.01, "Ctrl + Z no rascunho da técnica devolve metade da recarga (%.1f)" % p3.kit.tech_cd)
-	Hab.choose("prompt", "e", "p_prompt_4")
-	p3.kit.use_slot("e")
+	Hab.choose("prompt", "q", "p_prompt_4")
+	p3.kit.use_slot("q")
 	await frames(4)
 	check(mine.call().filter(func(a): return a.tipo == "gigante").size() == 1, "Fora da Moldura vazia: boneco de papel gigante")
 	p3.kit.tech_cd = 0.0
 	p3.kit.use_technique()
 	await frames(4)
 	p3.kit.slot_cd.erase("p_prompt_4")
-	p3.kit.use_slot("e")
+	p3.kit.use_slot("q")
 	await frames(4)
 	check(mine.call().filter(func(a): return a.tipo == "rascunho" and a._giant_t > 0).size() >= 1, "Fora da Moldura com desenho dentro: fica gigante")
 	# Raquetador: Match Point com 2º toque na hora certa
@@ -3085,11 +3101,11 @@ func _run_poderes() -> void:
 	w4._story_panel.visible = false
 	var p4: Node3D = w4.local_player
 	await _poderes_arena(w4, p4, 1)
-	Hab.choose("raquetador", "e", "p_raquetador_4")
-	p4.kit.use_slot("e")
+	Hab.choose("raquetador", "q", "p_raquetador_4")
+	p4.kit.use_slot("q")
 	await get_tree().create_timer(0.75).timeout # bola vai (0,3) e volta (0,45)
 	check(PO.pending(p4.kit, "p_raquetador_4"), "Match Point: janela aberta quando a bola chega")
-	p4.kit.use_slot("e")
+	p4.kit.use_slot("q")
 	await get_tree().create_timer(0.35).timeout
 	check(PO.pending(p4.kit, "p_raquetador_4") or p4.get_meta("pend_p_raquetador_4", {}).get("n", 0) == 1, "Match Point: rebateu de novo")
 	await get_tree().create_timer(1.0).timeout
@@ -3102,14 +3118,11 @@ func _run_poderes() -> void:
 	await frames(8)
 	var p5: Node3D = _world().local_player
 	_world()._story_panel.visible = false
-	Hab.choose("elimar", "q", "tecnica")
-	Hab.choose("elimar", "r", "p_elimar_1")
+	Hab.choose("elimar", "e", "p_elimar_1")
 	var r0: String = p5.kit.next_recipe()
-	p5.kit.use_slot("r")
+	p5.kit.use_slot("e")
 	var r1: String = p5.kit.next_recipe()
-	p5.kit.use_slot("r") # 2º toque: passa pra próxima de novo, sem recarga nova
-	var r2: String = p5.kit.next_recipe()
-	check(r0 != r1 and r1 != r2 and r0 != r2, "Pedido Especial escolhe a receita (%s → %s → %s)" % [r0, r1, r2])
+	check(r0 != r1 and p5.kit.slot_cd.get("p_elimar_1", 0.0) > 0.0, "Pedido Especial sem o Shake no kit: serve meia dose e passa a receita (%s → %s)" % [r0, r1])
 	Dev.reset()
 	for c in Data.CHARACTER_ORDER:
 		Prog._data.erase(c)
@@ -3160,9 +3173,10 @@ func _run_v13_photos() -> void:
 		await frames(3)
 		for e in get_tree().get_nodes_in_group("enemies"):
 			e.set_physics_process(false)
-		Hab.choose(sh[0], sh[2], sh[1])
+		var shot_k: String = Hab.Categorias.slot_of(sh[0], sh[1])
+		Hab.choose(sh[0], shot_k, sh[1])
 		p.kit.slot_cd.erase(sh[1])
-		p.kit.use_slot(sh[2])
+		p.kit.use_slot(shot_k)
 		await get_tree().create_timer(0.9).timeout
 		w.camera.position = p.position + Vector3(3.5, 7.5, 5.5)
 		w.camera.look_at(p.position + Vector3(0, 0, -2.0))
@@ -3283,9 +3297,10 @@ func _run_poderes_photos() -> void:
 		w.tutorial = null
 		var p: Node3D = w.local_player
 		await _poderes_arena(w, p, 4)
-		Hab.choose(sh[0], sh[2], sh[1])
+		var shot_k: String = Hab.Categorias.slot_of(sh[0], sh[1])
+		Hab.choose(sh[0], shot_k, sh[1])
 		p.kit.slot_cd.erase(sh[1])
-		p.kit.use_slot(sh[2])
+		p.kit.use_slot(shot_k)
 		await get_tree().create_timer(sh[3]).timeout
 		await _shot(dir + "/%02d_%s.png" % [i, sh[1]])
 		i += 1

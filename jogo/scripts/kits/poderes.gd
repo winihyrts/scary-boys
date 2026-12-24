@@ -198,12 +198,14 @@ static func feedback(kit, kind: String, value: float) -> void:
 			var id: String = kit.last_tech
 			if id == "p_mister_1" or id == "":
 				# a última técnica foi o próprio cupom: devolve a outra que estiver em recarga
-				for s in ["q", "r"]:
+				for s in ["q", "r", "e"]:
 					var other: String = X._H().loadout(p.character_id)[s]
 					if other != "p_mister_1":
 						id = other
 			if id == "tecnica":
 				kit.tech_cd *= 1.0 - value
+			elif id == "especial":
+				kit.special_cd *= 1.0 - value
 			elif kit.slot_cd.has(id):
 				kit.slot_cd[id] = float(kit.slot_cd[id]) * (1.0 - value)
 			p.toast("Cupom usado: metade da recarga de volta!")
@@ -736,7 +738,7 @@ static func _pedido(kit, _again: bool) -> bool:
 	if not "_next" in kit:
 		return false
 	var lo: Dictionary = X._H().loadout(p.character_id)
-	var has_shake: bool = lo["q"] == "tecnica" or lo["r"] == "tecnica"
+	var has_shake: bool = "tecnica" in lo.values()
 	kit._next += 1
 	var recipe: String = kit.next_recipe()
 	var info: Dictionary = kit.RECEITA_INFO[recipe]

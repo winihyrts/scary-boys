@@ -851,12 +851,14 @@ static func use(kit, id: String) -> bool:
 			kit.support("defesa", pos, 5.0, 0.25, 6.0)
 			kit.fx("antichama_aura", pos, 2.5, Color(0.9, 0.95, 1, 0.8), 0.9)
 		"x_elimar_07":
-			for s in ["q", "r"]:
+			for s in ["q", "r", "e"]:
 				var other: String = _H().loadout(p.character_id)[s]
 				if other == id:
 					continue
 				if other == "tecnica":
 					kit.tech_cd *= 0.5
+				elif other == "especial":
+					kit.special_cd *= 0.5
 				elif kit.slot_cd.has(other):
 					kit.slot_cd[other] = float(kit.slot_cd[other]) * 0.5
 			kit.fx("dosagem_aura", pos, 1.2, c, 0.6)

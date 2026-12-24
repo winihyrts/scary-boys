@@ -27,8 +27,8 @@ const STEPS := [
 	["atacar", "Hora da porrada", "Mire com o mouse e clique com o botão esquerdo para atacar. Derrube 2 monstros!", ["CLIQUE"]],
 	["rolar", "Role para desviar", "Aperte ESPAÇO para rolar. Rolando, você atravessa os golpes sem levar dano.", ["ESPAÇO"]],
 	["comida", "Coma alguma coisa", "Monstros derrubam comida. Passe por cima de uma maçã, hambúrguer ou pizza: cura e dá cargas.", []],
-	["tecnica", "Habilidade [Q]: {tec}", "{tec_desc} Você também tem uma no [R]: troque as 3 na tela de heróis.", ["Q"]],
-	["especial", "Habilidade forte [E]: {esp}", "{esp_desc} É a mais forte e demora mais para voltar.", ["E"]],
+	["tecnica", "Dano [Q]: {tec}", "{tec_desc} No [R] fica a sua Defesa. Troque as 3 na aba Habilidades.", ["Q"]],
+	["especial", "Controle [E]: {esp}", "{esp_desc} Cada tecla tem uma categoria: Q Dano, R Defesa, E Controle.", ["E"]],
 	["arvore", "Árvore de habilidades", "Cada nível dá 1 ponto. Aperte TAB para abrir a árvore e gastar em vida, dano e mais.", ["TAB"]],
 	["equip", "Equipamentos", "Ache o baú dourado no fundo da masmorra. Depois aperte I para ver e vestir o que ganhou.", ["I"]],
 	["chefe", "Derrote o Guardião!", "Siga até a sala do trono. Quando aparecer um círculo vermelho no chão, saia de dentro: é onde ele vai bater.", []],
@@ -170,7 +170,7 @@ func _snapshot() -> Dictionary:
 	var p := _player()
 	if p == null:
 		return {}
-	return {"kills": p.kills_seen, "rolls": p.rolls_done, "eat": p.eat_tick, "tech": p.tech_tick, "special": p.special_tick}
+	return {"kills": p.kills_seen, "rolls": p.rolls_done, "eat": p.eat_tick, "tech": int(p.slot_used["q"]), "special": int(p.slot_used["e"])}
 
 ## O passo atual foi cumprido?
 func _completed() -> bool:
@@ -182,8 +182,8 @@ func _completed() -> bool:
 		"atacar": return p.kills_seen - int(_base["kills"]) >= 2
 		"rolar": return p.rolls_done > int(_base["rolls"])
 		"comida": return p.eat_tick > int(_base["eat"])
-		"tecnica": return p.tech_tick > int(_base["tech"])
-		"especial": return p.special_tick > int(_base["special"])
+		"tecnica": return int(p.slot_used["q"]) > int(_base["tech"])
+		"especial": return int(p.slot_used["e"]) > int(_base["special"])
 		"arvore": return world.melhorias_panel != null and world.melhorias_panel.is_open()
 		"equip": return world.itens_panel != null and world.itens_panel.is_open()
 		"chefe": return world._ended

@@ -97,7 +97,7 @@ func _ready() -> void:
 	demo.position = Vector2(500, 728)
 	demo.size = Vector2(520, 50)
 	root.add_child(demo)
-	for entry in [["atacar", "Golpe"], ["tecnica", "[Q] Técnica"], ["especial", "[E] Especial"], ["rolar", "Rolar"]]:
+	for entry in [["atacar", "Golpe"], ["tecnica", "Técnica"], ["especial", "Especial"], ["rolar", "Rolar"]]:
 		var state: String = entry[0]
 		var b: Button = main.button(entry[1], func(): preview.play(state))
 		b.add_theme_font_size_override("font_size", 17)
@@ -422,9 +422,10 @@ func _open_picker(slot: String) -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	_picker.add_child(col)
-	var title := _display("HABILIDADE [%s]" % slot.to_upper(), 24, SLOT_COLORS[slot])
+	var cat_name := str(Habilidades.Categorias.NOMES.get(Habilidades.categoria_do_slot(slot), ""))
+	var title := _display("HABILIDADE [%s] · %s" % [slot.to_upper(), cat_name.to_upper()], 24, SLOT_COLORS[slot])
 	col.add_child(title)
-	var sub: Label = main.label("A forte [E] é a mais poderosa e tem recarga maior." if slot == "e" else "Escolha uma habilidade normal. [Q] e [R] não podem repetir: se escolher a do outro, elas trocam de lugar.", 14, Color("acc6dc"))
+	var sub: Label = main.label("Cada tecla tem uma categoria: [Q] Dano, [R] Defesa, [E] Controle. Aqui só aparecem as de %s." % cat_name, 14, Color("acc6dc"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	sub.custom_minimum_size.x = 488
 	sub.add_theme_font_size_override("font_size", 13)

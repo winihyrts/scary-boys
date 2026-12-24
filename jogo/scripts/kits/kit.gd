@@ -31,11 +31,22 @@ func tick(delta: float) -> void:
 func use_slot(slot: String) -> void:
 	var id: String = Habilidades.loadout(p.character_id)[slot]
 	_using = id
+	var cd_before := slot_cooldown(slot)
 	match id:
 		"tecnica": use_technique()
 		"especial": use_special()
 		_: Habilidades.use(self, id)
 	_using = ""
+	if slot_cooldown(slot) > cd_before:
+		p.slot_used[slot] = int(p.slot_used.get(slot, 0)) + 1 # tutorial confere se usou a tecla
+
+## Tecla em que uma habilidade está equipada ("" se não estiver).
+func key_of(id: String) -> String:
+	var lo: Dictionary = Habilidades.loadout(p.character_id)
+	for s in lo:
+		if lo[s] == id:
+			return s.to_upper()
+	return ""
 
 func slot_name(slot: String) -> String:
 	return Habilidades.nome(p.character_id, Habilidades.loadout(p.character_id)[slot])
