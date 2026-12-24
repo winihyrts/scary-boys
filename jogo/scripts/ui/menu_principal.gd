@@ -26,8 +26,8 @@ const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["equipamento", "Equipamento"], ["habilidades", "Habilidades"]]
-const NOVIDADES := ["Menu novo com abas e configurações na engrenagem", "Quem entra na sala de um amigo já vai para os heróis",
-	"Equipamento e habilidades direto no menu", "Último herói escolhido fica salvo"]
+const NOVIDADES := ["36 poderes novos do SB-Poderes (4 por herói)", "Filtro SB-Poderes na aba Habilidades",
+	"Vida na tela não passa mais do máximo ao comer", "Golpes só de efeito não mostram \"0\""]
 
 var main: Node
 var message := ""
