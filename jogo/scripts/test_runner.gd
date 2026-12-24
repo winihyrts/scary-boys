@@ -41,6 +41,7 @@ func _ready() -> void:
 		"defesas": _run_defesas()
 		"acampamento": _run_camp()
 		"fotos_acampamento": _run_camp_photos()
+		"fotos_tab": _run_tab_photos()
 		"fotos_v13": _run_v13_photos()
 		"fotos_impacto": _run_impact_photos()
 		"atualizador": _run_updater()
@@ -1191,11 +1192,12 @@ func _run_characters() -> void:
 	var boss_roll := Itens.roll(0, 0.0, true)
 	check(boss_roll["raridade"] != "comum", "chefe nunca dá peça comum")
 	# Painel
-	Input.action_press("equipamentos")
+	Input.action_press("melhorias")
 	await frames(2)
-	Input.action_release("equipamentos")
+	Input.action_release("melhorias")
 	await frames(2)
-	check(w.itens_panel.is_open(), "painel de equipamentos abre com I")
+	check(w.itens_panel.is_open(), "menu do herói (melhorias e itens) abre com Tab")
+	check(not InputMap.has_action("equipamentos"), "a tecla I não abre mais nada (tudo no Tab)")
 	check(w.melhorias_open(), "ataque fica travado com o painel aberto")
 	Itens.reset_for_tests()
 	_finish()
@@ -3152,6 +3154,44 @@ func _run_camp() -> void:
 	check(_world().hub, "voltar ao acampamento depois da missão")
 	Itens.reset_for_tests()
 	_finish()
+
+func _run_tab_photos() -> void:
+	var dir: String = OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Net.choose_character("tatame")
+	var tut := Data.tutorial
+	Data.tutorial = false
+	Net.start_game(0)
+	await frames(15)
+	Data.tutorial = tut
+	var w := _world()
+	w._story_panel.visible = false
+	Prog.of("tatame")["nivel"] = 6
+	Prog.of("tatame")["pontos"] = 3
+	Prog.upgrade("tatame", "forca")
+	Prog.upgrade("tatame", "vida")
+	for t in ["luva", "armadura", "bota", "colar"]:
+		Itens.receive("tatame", Itens.make(t, "epico", 3))
+	for x in [["luva", "lendario", 4], ["escudo", "raro", 2], ["pulseira", "comum", 1], ["escudo", "comum", 0], ["arma", "raro", 2], ["arma", "epico", 3], ["luva", "comum", 0], ["bota", "raro", 1], ["colar", "lendario", 3]]:
+		Itens.add_to_bag(Itens.make(x[0], x[1], x[2]))
+	await frames(20)
+	var panel = w.melhorias_panel
+	panel._window.visible = true
+	panel._dirty = true
+	await frames(8)
+	await _shot(dir + "/01_tab.png")
+	panel.filtro = "luva"
+	var idx := -1
+	for i in Itens.bag().size():
+		if Itens.bag()[i]["tipo"] == "luva" and Itens.bag()[i]["raridade"] == "lendario":
+			idx = i
+	panel.sel = {"onde": "bolsa", "chave": idx}
+	panel._dirty = true
+	await frames(8)
+	await _shot(dir + "/02_tab_luva.png")
+	Itens.reset_for_tests()
+	get_tree().quit()
 
 func _run_camp_photos() -> void:
 	var dir: String = OS.get_cmdline_user_args()[-1]

@@ -1096,9 +1096,9 @@ func receive_item(item: Dictionary) -> void:
 	Som.play("item")
 	var text := Itens.full_name(item) + ": " + Itens.describe(item)
 	match result:
-		"equipou": toast("Equipou %s  [%s] equipamentos" % [text, Data.key_name("equipamentos")])
-		"bolsa": toast("Guardou na bolsa: %s  [%s]" % [text, Data.key_name("equipamentos")])
-		_: toast("Bolsa cheia! Abra [%s] e jogue algo fora." % Data.key_name("equipamentos"))
+		"equipou": toast("Equipou %s  [%s] ver itens" % [text, Data.key_name("melhorias")])
+		"bolsa": toast("Guardou na bolsa: %s  [%s]" % [text, Data.key_name("melhorias")])
+		_: toast("Bolsa cheia! Abra [%s] e jogue algo fora." % Data.key_name("melhorias"))
 	world.fx_text(position + Vector3.UP, Itens.RARIDADES[item["raridade"]]["nome"], Itens.RARIDADES[item["raridade"]]["cor"])
 
 @rpc("any_peer", "reliable")

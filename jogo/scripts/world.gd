@@ -1287,8 +1287,7 @@ func _build_hud() -> void:
 	add_child(hud)
 	melhorias_panel = preload("res://scripts/ui/painel_melhorias.gd").new()
 	melhorias_panel.world = self
-	itens_panel = preload("res://scripts/ui/painel_itens.gd").new()
-	itens_panel.world = self
+	itens_panel = melhorias_panel # o Tab agora junta melhorias e itens num menu só
 	dev_panel = preload("res://scripts/ui/painel_dev.gd").new()
 	dev_panel.world = self
 	if chapter.get("id", "") == "cap1" and Data.tutorial:
@@ -1393,7 +1392,7 @@ func _build_hud() -> void:
 	_pause_panel = _center_panel(root)
 	var pbox := _pause_panel.get_child(0) as VBoxContainer
 	pbox.add_child(main.label("Pausa", 36, main.ACCENT))
-	pbox.add_child(main.label("WASD andar · Mouse mirar · Clique atacar\nEspaço rolar · Q dano · R defesa · E controle\nTab melhorias · I equipamentos · F usar (Santuário da SB)\nPara levantar um amigo caído, fique perto dele.", 18))
+	pbox.add_child(main.label("WASD andar · Mouse mirar · Clique atacar\nEspaço rolar · Q dano · R defesa · E controle\nTab herói (melhorias e itens) · F usar (Santuário da SB)\nPara levantar um amigo caído, fique perto dele.", 18))
 	pbox.add_child(main.volume_row())
 	pbox.add_child(main.button("Continuar", func():
 		_pause_panel.visible = false
@@ -1403,7 +1402,6 @@ func _build_hud() -> void:
 	pbox.add_child(main.button("Sair para o menu", _quit_to_title))
 	_pause_panel.visible = false
 	hud.add_child(melhorias_panel) # janela de melhorias por cima do resto do HUD
-	hud.add_child(itens_panel)
 	hud.add_child(dev_panel) # menu de desenvolvedor (F1)
 	if tutorial:
 		tutorial.theme = main.theme_ui if main else null

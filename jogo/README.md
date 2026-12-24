@@ -51,9 +51,13 @@ Chegue perto de algo e aperte **[F]**:
 - Mapa: `Data.ACAMPAMENTO` (scripts/autoload/data.gd), índice -1. Símbolos: S início, 1 mesa, 2 vestiário, 3 fogueira, 4 boneco, 5 espaço reservado, 6 totem.
 - Cenário e estações: scripts/acampamento.gd.
 
+## Menu do herói (Tab, dentro da partida)
+
+Um menu só (scripts/ui/painel_melhorias.gd) com tudo: **Melhorias** à esquerda (pontos, + e teclas 1–7), o **retrato do herói no meio com os 7 espaços de equipamento em volta**, e a **Bolsa** à direita. Clicar num espaço filtra a bolsa só com as peças dele (da mais rara para a mais comum); clicar numa peça mostra os detalhes com Equipar / Jogar fora (ou Tirar, se for a vestida). A tecla I não é mais usada. O jogo não pausa (é cooperativo); só o ataque fica travado. Foto: modo `fotos_tab`.
+
 ## Teclas configuráveis
 
-Configurações › Controles: cada habilidade (Dano Q, Defesa R, Controle E), Rolar (Espaço), Usar (F), Itens (I) e Melhorias (Tab) pode trocar de tecla. O padrão continua o de sempre; só muda se o jogador quiser. Tecla repetida troca de lugar com a outra; Esc, F1, WASD e setas são fixas. "Restaurar padrão" volta tudo. Salvo em user://config.cfg (seção controles). A HUD, os ícones e os avisos mostram a tecla escolhida (`Data.key_name`, `Data.slot_key`).
+Configurações › Controles: cada habilidade (Dano Q, Defesa R, Controle E), Rolar (Espaço), Usar (F) e o Menu do herói (Tab) pode trocar de tecla. O padrão continua o de sempre; só muda se o jogador quiser. Tecla repetida troca de lugar com a outra; Esc, F1, WASD e setas são fixas. "Restaurar padrão" volta tudo. Salvo em user://config.cfg (seção controles). A HUD, os ícones e os avisos mostram a tecla escolhida (`Data.key_name`, `Data.slot_key`).
 
 ## Moeda Fantasmagórica e Loja
 

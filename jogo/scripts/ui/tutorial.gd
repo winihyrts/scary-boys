@@ -29,8 +29,8 @@ const STEPS := [
 	["comida", "Coma alguma coisa", "Monstros derrubam comida. Passe por cima de uma maçã, hambúrguer ou pizza: cura e dá cargas.", []],
 	["tecnica", "Dano [Q]: {tec}", "{tec_desc} No [R] fica a sua Defesa. Troque as 3 na aba Habilidades.", ["Q"]],
 	["especial", "Controle [E]: {esp}", "{esp_desc} Cada tecla tem uma categoria: Q Dano, R Defesa, E Controle.", ["E"]],
-	["arvore", "Árvore de habilidades", "Cada nível dá 1 ponto. Aperte TAB para abrir a árvore e gastar em vida, dano e mais.", ["TAB"]],
-	["equip", "Equipamentos", "Ache o baú dourado no fundo da masmorra. Depois aperte I para ver e vestir o que ganhou.", ["I"]],
+	["arvore", "Árvore de habilidades", "Cada nível dá 1 ponto. Aperte TAB: as melhorias ficam à esquerda; gaste em vida, dano e mais.", ["TAB"]],
+	["equip", "Equipamentos", "Ache o baú dourado no fundo da masmorra. Depois aperte TAB: os itens ficam em volta do herói e a bolsa à direita.", ["TAB"]],
 	["chefe", "Derrote o Guardião!", "Siga até a sala do trono. Quando aparecer um círculo vermelho no chão, saia de dentro: é onde ele vai bater.", []],
 ]
 
@@ -185,7 +185,13 @@ func _completed() -> bool:
 		"tecnica": return int(p.slot_used["q"]) > int(_base["tech"])
 		"especial": return int(p.slot_used["e"]) > int(_base["special"])
 		"arvore": return world.melhorias_panel != null and world.melhorias_panel.is_open()
-		"equip": return world.itens_panel != null and world.itens_panel.is_open()
+		"equip":
+			# o Tab é o mesmo menu da árvore: só conta se fechar e abrir de novo
+			if world.itens_panel == null:
+				return false
+			if not world.itens_panel.is_open():
+				_base["equip_fechou"] = true
+			return _base.get("equip_fechou", false) and world.itens_panel.is_open()
 		"chefe": return world._ended
 	return false
 
