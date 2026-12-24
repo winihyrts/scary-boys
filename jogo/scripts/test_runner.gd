@@ -2940,6 +2940,51 @@ func _run_defesas() -> void:
 	var w := _world()
 	w._story_panel.visible = false
 	var p: Node3D = w.local_player
+	# Barrigada: quem sobrevive voa 4 m; na parede fica tonto e leva dano extra
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(2)
+	var best_dir := Vector3.ZERO
+	var best_len := 0.0
+	for k in 8:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 8.0)
+		var l: float = p.position.distance_to(w.ray_end(p.position, d, 30.0))
+		if l > best_len:
+			best_len = l
+			best_dir = d
+	check(best_len > 9.0, "Barrigada: achou um corredor livre (%.1f m)" % best_len)
+	var z1: Node = w.spawn_enemy("zumbi", p.position + best_dir * 1.2, 1.0)
+	await frames(2)
+	z1.hp = 200.0
+	z1.max_hp = 200.0
+	z1.set_meta("_t", 0)
+	var z_start: Vector3 = z1.position
+	p.aim_dir = best_dir
+	p.aim_point = p.position + best_dir * 10.0
+	p.kit.charges = 2
+	p.kit.tech_cd = 0.0
+	p.kit.use_technique()
+	await get_tree().create_timer(0.5).timeout
+	var pushed: float = Vector3(z1.position.x - z_start.x, 0, z1.position.z - z_start.z).length()
+	check(pushed >= 3.0 and z1._stun <= 0.0, "Barrigada: monstro que sobrevive é empurrado uns 4 m (%.1f m)" % pushed)
+	z1.queue_free()
+	# perto da parede
+	var wall: Vector3 = w.ray_end(p.position, best_dir, 30.0)
+	p.position = wall - best_dir * 4.0
+	p.dash_velocity = Vector3.ZERO
+	await frames(2)
+	var z2: Node = w.spawn_enemy("zumbi", p.position + best_dir * 1.2, 1.0)
+	await frames(2)
+	z2.hp = 200.0
+	z2.max_hp = 200.0
+	p.aim_dir = best_dir
+	p.aim_point = wall
+	p.kit.charges = 2
+	p.kit.tech_cd = 0.0
+	p.kit.use_technique()
+	await get_tree().create_timer(0.8).timeout
+	check(z2._stun > 0.5 and z2.hp < 200.0 - 7.0 - 5.0, "Barrigada na parede: tonto e dano extra (vida %.1f, tonto %.1f)" % [z2.hp, z2._stun])
+	z2.queue_free()
 	await _poderes_arena(w, p, 3)
 	p.kit.charges = 0
 	await _def_use(p, "d_devorador_1")

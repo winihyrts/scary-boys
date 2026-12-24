@@ -26,8 +26,8 @@ const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["equipamento", "Equipamento"], ["habilidades", "Habilidades"]]
-const NOVIDADES := ["36 poderes novos do SB-Poderes (4 por herói)", "Filtro SB-Poderes na aba Habilidades",
-	"Vida na tela não passa mais do máximo ao comer", "Golpes só de efeito não mostram \"0\""]
+const NOVIDADES := ["Teclas por categoria: Q Dano, R Defesa, E Controle", "Sem limite de especial: equipe qualquer uma na tecla dela",
+	"15 defesas novas pro Devorador, Joelho e Tatame", "Barrigada empurra 4 m e atordoa quem bate na parede"]
 
 var main: Node
 var message := ""

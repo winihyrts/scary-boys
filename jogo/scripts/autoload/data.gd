@@ -12,7 +12,7 @@ const CHARACTERS := {
 		"nome": "O Devorador", "cor": Color(0.93, 0.47, 0.16), "cor2": Color(0.45, 0.08, 0.15), "jogavel": true,
 		"passiva": "Fome de Poder",
 		"passiva_desc": "Comida dá cargas sem limite: +5% de dano cada (o tamanho para em +50%). Após 20 s sem comer, perde uma a cada 5 s.",
-		"tecnica": "Barrigada", "tecnica_desc": "Gasta 2 cargas e avança empurrando tudo no caminho.",
+		"tecnica": "Barrigada", "tecnica_desc": "Gasta 2 cargas e avança 5 m atropelando: 7 de dano. Quem sobrevive voa 4 m pra trás; se bater na parede, fica tonto 1,5 s e leva mais 6.",
 		"especial": "Rodízio Infinito", "especial_desc": "Gasta 6 cargas: vira gigante por 10 s e dá barrigadas no chão que fazem tudo tremer.",
 	},
 	"palito": {

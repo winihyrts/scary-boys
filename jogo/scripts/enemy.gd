@@ -257,6 +257,12 @@ var _dash_time := 0.0
 var _dash_damage := 0.0
 var _dash_hit := {}
 var _stun := 0.0
+## Barrigada: empurrão que desliza o monstro; se bater na parede, fica tonto e leva dano extra.
+const SHOVE_SPEED := 14.0
+var _shove_dir := Vector3.ZERO
+var _shove_left := 0.0
+var _shove_extra := 0.0
+var _shove_stun := 0.0
 var _shots := 0
 var _shock_time := 0.0
 var _volley_wave := 0.0
@@ -755,6 +761,9 @@ func _think(delta: float) -> void:
 	if _lift_time > 0:
 		_lift_time -= delta
 		lifted = _lift_time > 0
+	if _shove_left > 0:
+		_shove_tick(delta)
+		return
 
 	if buried:
 		for p in get_tree().get_nodes_in_group("players"):
@@ -1770,11 +1779,53 @@ func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, f
 	if _vuln_t > 0:
 		damage *= 1.3
 	_apply_damage(damage, Color(1, 0.55, 0.15) if flags.get("critico", false) else Color(1, 0.95, 0.6))
+	var shove = flags.get("empurrao", null)
+	if shove is Array and shove.size() == 3 and is_alive() and kind != "campeao" and not stats.get("estatico", false):
+		var sd := Vector3(dir.x, 0, dir.z)
+		if sd.length() > 0.05:
+			_shove_dir = sd.normalized()
+			_shove_left = clampf(float(shove[0]), 0.0, 6.0) * (0.5 if is_boss() or stats.get("pesado", false) else 1.0)
+			_shove_extra = clampf(float(shove[1]), 0.0, 25.0)
+			_shove_stun = clampf(float(shove[2]), 0.0, 3.0)
+			_knock = Vector3.ZERO
+			_dash_time = 0.0
+			charging = false
+			if state == State.WINDUP:
+				state = State.IDLE
 	# Vínculo Umbral: 40% do dano repete no monstro ligado
 	if _link_t > 0 and is_instance_valid(_link) and _link.is_alive() and not _sharing:
 		_link._sharing = true
 		_link._apply_damage(damage * 0.4, Color(0.75, 0.55, 1.0))
 		_link._sharing = false
+
+## Desliza pelo empurrão da Barrigada. Bateu na parede: tonto + dano extra.
+func _shove_tick(delta: float) -> void:
+	var step: float = minf(_shove_left, SHOVE_SPEED * delta)
+	var ahead: Vector3 = position + _shove_dir * (radius + 0.25 + step)
+	var cell := Vector2i(floori(ahead.x / world.CELL), floori(ahead.z / world.CELL))
+	if world._cell_at(cell.x, cell.y) == "#":
+		_shove_left = 0.0
+		_wall_slam()
+		return
+	var before := position
+	velocity = _shove_dir * SHOVE_SPEED
+	move_and_slide()
+	position.y = 0
+	var moved: float = Vector3(position.x - before.x, 0, position.z - before.z).length()
+	_shove_left -= step
+	if moved < step * 0.3 and is_on_wall():
+		_shove_left = 0.0
+		_wall_slam()
+
+func _wall_slam() -> void:
+	var stun: float = _shove_stun * (0.35 if is_boss() else (0.6 if stats.get("pesado", false) else 1.0))
+	if stun > _stun:
+		_stun = stun
+	Net.call_all(world, "fx_named", ["barrigada_parede", position + _shove_dir * radius, 1.3, Color(1, 0.7, 0.3, 0.9), 0.4])
+	Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "PAREDE!", Color(1, 0.75, 0.3)])
+	Net.call_all(world, "shake", [0.2, position])
+	if not _dead:
+		_apply_damage(_shove_extra, Color(1, 0.6, 0.2))
 
 func _apply_damage(amount: float, color: Color) -> void:
 	if _rec_t > 0:

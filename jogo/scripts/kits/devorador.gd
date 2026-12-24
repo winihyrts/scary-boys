@@ -15,6 +15,11 @@ const BARRIGADA_TIME := 0.3
 const BARRIGADA_SPEED := 16.0 # ~5 m no total
 const BARRIGADA_DAMAGE := 7.0
 const BARRIGADA_KNOCKBACK := 12.0
+## Quem sobrevive à Barrigada é empurrado 4 m (chefe e pesado: 2 m; o chefe final não).
+## Se bater na parede: tonto 1,5 s (chefe 0,5 s) e 6 de dano extra (× bônus das cargas).
+const BARRIGADA_PUSH := 4.0
+const BARRIGADA_WALL_DAMAGE := 6.0
+const BARRIGADA_WALL_STUN := 1.5
 
 const RODIZIO_COOLDOWN := 35.0
 const RODIZIO_TIME := 10.0
@@ -113,7 +118,8 @@ func _tick_dash(delta: float) -> void:
 		if _dash_hits.has(e.name):
 			continue
 		_dash_hits[e.name] = true
-		p.hit_enemy(e, BARRIGADA_DAMAGE * damage_mult(), _dash_dir, BARRIGADA_KNOCKBACK)
+		var shove := [BARRIGADA_PUSH, BARRIGADA_WALL_DAMAGE * damage_mult() * p.damage_scale(), BARRIGADA_WALL_STUN]
+		p.hit_enemy(e, BARRIGADA_DAMAGE * damage_mult(), _dash_dir, 0.0 if e.kind != "campeao" else BARRIGADA_KNOCKBACK, {"empurrao": shove})
 	if _dash_time <= 0 or p.is_on_wall():
 		_dash_time = 0
 		p.dash_velocity = Vector3.ZERO

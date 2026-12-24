@@ -8,7 +8,7 @@ extends PanelContainer
 ##
 ## Para publicar uma versão nova: aumente VERSAO, exporte e rode ferramentas/publicar.sh (ver ATUALIZACOES.md).
 
-const VERSAO := "16"
+const VERSAO := "17"
 const REPO := "winihyrts/scary-boys"
 const MANIFESTO := "https://raw.githubusercontent.com/%s/main/atualizacao.json" % REPO
 const API := "https://api.github.com/repos/%s/releases/latest" % REPO
