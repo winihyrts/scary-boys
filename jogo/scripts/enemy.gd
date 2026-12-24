@@ -243,6 +243,11 @@ var _attack_cd := 0.0
 var _windup := 0.0
 var _knock := Vector3.ZERO
 var _bleed_hits := 0
+var bleeding := false # (sincronizado) Mil Cortes de Papel procura quem sangra
+var _pin_t := 0.0 # Prego de Breu: não anda e gira devagar
+var _blind_t := 0.0 # Ctrl + Z: cego, só acha quem estiver coladinho
+var _cupom_t := 0.0 # Cupom de Desconto: quem derrubar recupera recarga
+var _last_attacker := 0
 var _bleed_timer := 0.0
 var _summons_done := 0
 var _dead := false
@@ -680,7 +685,7 @@ func _build_sync() -> void:
 	for prop in [":position", ":rotation"]:
 		cfg.add_property(NodePath(prop))
 		cfg.property_set_replication_mode(NodePath(prop), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
-	for prop in [":hp", ":max_hp", ":state", ":aggro", ":attack_name", ":charging", ":enraged", ":lifted", ":buried", ":disguised", ":aura"]:
+	for prop in [":hp", ":max_hp", ":state", ":aggro", ":attack_name", ":charging", ":enraged", ":lifted", ":buried", ":disguised", ":aura", ":bleeding"]:
 		cfg.add_property(NodePath(prop))
 		cfg.property_set_replication_mode(NodePath(prop), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	sync.replication_config = cfg
@@ -708,6 +713,10 @@ func _tick_marks(delta: float) -> void:
 	_weak_t = max(0.0, _weak_t - delta)
 	_legend_t = max(0.0, _legend_t - delta)
 	_link_t = max(0.0, _link_t - delta)
+	_pin_t = max(0.0, _pin_t - delta)
+	_blind_t = max(0.0, _blind_t - delta)
+	_cupom_t = max(0.0, _cupom_t - delta)
+	bleeding = _bleed_hits > 0
 	if _rec_t > 0:
 		_rec_t -= delta
 		if _rec_t <= 0 and _rec > 0:
@@ -797,10 +806,24 @@ func _think(delta: float) -> void:
 		to.y = 0
 		var dist := to.length()
 		var dir := to / dist if dist > 0.01 else Vector3.ZERO
-		rotation.y = atan2(-dir.x, -dir.z)
+		var facing_ok := true
+		if _pin_t > 0 and dir != Vector3.ZERO:
+			# Prego de Breu: a sombra presa só deixa girar devagar (1 volta a cada ~6 s)
+			rotation.y = rotate_toward(rotation.y, atan2(-dir.x, -dir.z), 1.0 * delta)
+			var fwd := -global_transform.basis.z
+			fwd.y = 0
+			facing_ok = fwd.normalized().dot(dir) > 0.7
+		else:
+			rotation.y = atan2(-dir.x, -dir.z)
 		var reach: float = stats["range"] + _target_radius()
 		var sees: bool = world.has_line_of_sight(position, _target.position)
-		if _attack_cd <= 0 and sees and _try_special(dist, dir):
+		if _pin_t > 0:
+			sees = sees and facing_ok
+			if dist > reach:
+				dist = INF # não anda atrás de ninguém
+		if _pin_t > 0 and (not facing_ok or dist == INF):
+			pass # preso: só gira
+		elif _attack_cd <= 0 and sees and _try_special(dist, dir):
 			pass # começou a preparar um ataque especial
 		elif stats.get("fixo", false):
 			pass # Olho Vigia não sai do lugar
@@ -821,6 +844,8 @@ func _think(delta: float) -> void:
 	else:
 		state = State.IDLE
 
+	if _pin_t > 0 and not (island is Vector3):
+		move = Vector3.ZERO # sombra presa no chão
 	if stats.get("zigue", false) and move != Vector3.ZERO:
 		# morcego: voo em zigue-zague
 		var side := move.cross(Vector3.UP)
@@ -884,6 +909,8 @@ func _valid_target(p: Node3D) -> bool:
 		return false
 	# dentro do Apagão do Eclipse só dá pra achar quem estiver coladinho
 	if world.in_zone("apagao", p.position) and p.position.distance_to(position) > 2.5 + radius:
+		return false
+	if _blind_t > 0 and p.position.distance_to(position) > 2.5 + radius:
 		return false
 	return true
 
@@ -1666,6 +1693,16 @@ func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, f
 		_vuln_t = max(_vuln_t, clampf(float(flags["vulneravel"]), 0.0, 10.0) * (0.6 if is_boss() else 1.0))
 	if flags.has("fraco"):
 		_weak_t = max(_weak_t, clampf(float(flags["fraco"]), 0.0, 10.0) * (0.6 if is_boss() else 1.0))
+	if attacker_id > 0:
+		_last_attacker = attacker_id
+	if flags.has("pregar") and not stats.get("estatico", false):
+		_pin_t = max(_pin_t, clampf(float(flags["pregar"]), 0.0, 6.0) * (0.5 if is_boss() else 1.0))
+	if flags.has("cegar"):
+		_blind_t = max(_blind_t, clampf(float(flags["cegar"]), 0.0, 5.0) * (0.5 if is_boss() else 1.0))
+		if _blind_t > 0 and is_instance_valid(_target) and not _target.is_in_group("allies") and _target.position.distance_to(position) > 2.5 + radius:
+			_target = null
+	if flags.has("cupom"):
+		_cupom_t = max(_cupom_t, clampf(float(flags["cupom"]), 0.0, 10.0))
 	if flags.has("legenda"):
 		_legend_t = clampf(float(flags["legenda"]), 0.0, 10.0)
 	if flags.has("registrar"):
@@ -1685,6 +1722,7 @@ func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, f
 			other._link_t = 6.0
 	if flags.get("sangrar", false):
 		_bleed_hits = 3
+		bleeding = true
 		_bleed_timer = 1.0
 	if flags.has("veneno"):
 		_poison_hits = clampi(int(flags["veneno"]), 0, 6)
@@ -1731,7 +1769,8 @@ func _apply_damage(amount: float, color: Color) -> void:
 	if _rec_t > 0:
 		_rec += amount
 	hp = max(0.0, hp - amount)
-	Net.call_all(world, "fx_text", [position, str(snapped(amount, 0.1)).trim_suffix(".0"), color])
+	if amount >= 0.05: # golpe só de efeito (lento, preso, cego...) não mostra "0"
+		Net.call_all(world, "fx_text", [position, str(snapped(amount, 0.1)).trim_suffix(".0"), color])
 	if is_boss():
 		var ratio := hp / max_hp
 		if not enraged and ratio <= BOSS_FURY_AT and hp > 0:
@@ -1755,6 +1794,12 @@ func _apply_damage(amount: float, color: Color) -> void:
 
 func _die() -> void:
 	_dead = true
+	if _cupom_t > 0 and _last_attacker > 0:
+		# Cupom de Desconto: quem derrubou recupera metade da recarga da última técnica
+		var killer: Node = world.entities.get_node_or_null("P%d" % _last_attacker)
+		if killer:
+			Net.call_peer(killer, killer.peer_id, "hab_feedback", ["cupom", 0.5])
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 1.5, "CUPOM USADO!", Color(1, 0.8, 0.3)])
 	if _sack != "":
 		world.spawn_pickup(_sack, position) # devolve a comida roubada
 		Net.call_all(world, "fx_text", [position + Vector3.UP * 1.5, "Devolveu a comida!", Color(1, 0.8, 0.4)])

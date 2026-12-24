@@ -5,6 +5,7 @@ extends RefCounted
 ## A escolha fica salva por personagem (melhorias.json) e roda só no computador de quem joga.
 
 const Expansao := preload("res://scripts/kits/expansao.gd")
+const Poderes := preload("res://scripts/kits/poderes.gd")
 const SLOTS := ["q", "r", "e"]
 const PADRAO := {"q": "tecnica", "r": "extra", "e": "especial"}
 const NORMAIS := ["tecnica", "extra", "grito", "granada", "lanche", "escudo"]
@@ -46,6 +47,8 @@ const ICONES := {
 static func icone(char_id: String, id: String) -> Array:
 	if Expansao.is_expansion(id):
 		return Expansao.icone(id)
+	if Poderes.is_poder(id):
+		return Poderes.icone(id)
 	match id:
 		"tecnica": return ICONES_TECNICA.get(char_id, ["estrela", Color.WHITE]) + ["tecnica_" + char_id]
 		"especial": return ICONES_ESPECIAL.get(char_id, ["estrela", Color.WHITE]) + ["especial_" + char_id]
@@ -80,6 +83,7 @@ static func loadout(character_id: String) -> Dictionary:
 static func options(slot: String, character_id := "") -> Array:
 	var base: Array = (FORTES if slot == "e" else NORMAIS).duplicate()
 	if character_id != "":
+		base.append_array(Poderes.ids(character_id, "e" if slot == "e" else "t"))
 		base.append_array(Expansao.ids(character_id, "e" if slot == "e" else "t"))
 	return base
 
@@ -101,6 +105,8 @@ static func choose(character_id: String, slot: String, id: String) -> bool:
 static func nome(character_id: String, id: String) -> String:
 	if Expansao.is_expansion(id):
 		return Expansao.nome(id)
+	if Poderes.is_poder(id):
+		return Poderes.nome(id)
 	var c: Dictionary = Data.character(character_id)
 	match id:
 		"tecnica": return str(c.get("tecnica", "Técnica"))
@@ -111,6 +117,8 @@ static func nome(character_id: String, id: String) -> String:
 static func desc(character_id: String, id: String) -> String:
 	if Expansao.is_expansion(id):
 		return Expansao.desc(id)
+	if Poderes.is_poder(id):
+		return Poderes.desc(id)
 	var c: Dictionary = Data.character(character_id)
 	match id:
 		"tecnica": return str(c.get("tecnica_desc", ""))
@@ -122,6 +130,8 @@ static func desc(character_id: String, id: String) -> String:
 static func origem(id: String) -> String:
 	if Expansao.is_expansion(id):
 		return "expansão"
+	if Poderes.is_poder(id):
+		return "SB-Poderes"
 	match id:
 		"tecnica", "especial": return "do personagem"
 		"extra": return "nova do personagem"
@@ -130,6 +140,8 @@ static func origem(id: String) -> String:
 static func cd_total(character_id: String, id: String) -> float:
 	if Expansao.is_expansion(id):
 		return Expansao.cd_total(id)
+	if Poderes.is_poder(id):
+		return Poderes.cd_total(id)
 	if id == "extra":
 		return float(EXTRAS.get(character_id, {}).get("cd", 10.0))
 	return float(UNIVERSAIS.get(id, {}).get("cd", 0.0))
@@ -145,11 +157,16 @@ static func cooldown(kit, id: String) -> float:
 static func use(kit, id: String) -> void:
 	var p = kit.p
 	var name := nome(p.character_id, id)
+	if Poderes.pending(kit, id) and Poderes.char_of(id) == str(p.character_id):
+		Poderes.follow(kit, id) # 2º toque (Última Fatia, Troca de Sombra, Match Point...)
+		return
 	if kit.cooling(float(kit.slot_cd.get(id, 0.0)), name):
 		return
 	var ok: bool
 	if Expansao.is_expansion(id):
 		ok = Expansao.char_of(id) == str(p.character_id) and Expansao.use(kit, id)
+	elif Poderes.is_poder(id):
+		ok = Poderes.char_of(id) == str(p.character_id) and Poderes.use(kit, id)
 	match id:
 		"extra": ok = _extra(kit)
 		"grito":
@@ -185,7 +202,7 @@ static func use(kit, id: String) -> void:
 	if not ok:
 		return
 	kit.slot_cd[id] = cd_total(p.character_id, id)
-	if id in FORTES or Expansao.is_special(id):
+	if id in FORTES or Expansao.is_special(id) or Poderes.is_special(id):
 		kit.announce_special()
 	else:
 		kit.announce_technique()

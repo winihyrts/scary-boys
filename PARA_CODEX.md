@@ -750,6 +750,23 @@ Mecânicas novas que vieram junto (podem ser usadas por outras habilidades):
 Arte opcional para o Codex: um ícone por habilidade em `assets/ui/habilidades/x_<personagem>_<nº>.png` (64×64) e efeitos
 com os nomes que aparecem em `expansao.gd` (ex.: `constelacao_aura`, `mare_onda`, `pogo_onda`). Sem arquivo, o código desenha.
 
+## 9k. Os 36 poderes novos do SB-Poderes
+
+Do PDF "SB-Poderes" (Oficina de Poderes) entraram os 4 poderes "IDEIA" de cada personagem (3 técnicas para [Q]/[R] e
+1 especial para [E]). Lista e números em `jogo/HABILIDADES_SB_PODERES.md`; código em `jogo/scripts/kits/poderes.gd`
+(id `p_<personagem>_<nº>`). No menu F1: `habs` lista e `hab q p1` / `hab e p4` equipa.
+
+Peças novas que vieram junto:
+- jogador: guarda com reação própria e só de frente (`hab_guard_custom`), escudo que reage ao quebrar, contagem de golpes recebidos,
+  resposta do anfitrião (`hab_feedback`: reembolso do Cupom e do Ctrl + Z);
+- monstros: **preso** (`pregar`: não anda e gira devagar), **cego** (`cegar`: só acha quem está colado), **cupom**
+  (quem derruba recupera recarga) e `bleeding` sincronizado (Mil Cortes de Papel procura quem sangra);
+- iscas novas: `sombra` (cópia do Eclipse), `pizza` (Última Fatia) e `gigante` (boneco do Prompt); desenhos podem ficar gigantes;
+- zonas novas: `gelo`, `vip`, `brasas`.
+
+Arte opcional: ícones em `assets/ui/habilidades/p_<personagem>_<nº>.png` (64×64) e efeitos com os nomes de `poderes.gd`
+(ex.: `prato_feito`, `lua_minguante`, `britadeira_onda`, `ultima_fatia_impacto`). Sem arquivo, o código desenha.
+
 ## 10. Estrutura de pastas do projeto
 
 ```

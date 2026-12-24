@@ -7,6 +7,8 @@ var p: CharacterBody3D
 var tech_cd := 0.0
 var special_cd := 0.0
 var slot_cd := {} # recarga das habilidades novas/universais (id -> segundos)
+var last_tech := "" # última técnica usada (Cupom de Desconto devolve metade da recarga dela)
+var _using := ""
 const Habilidades := preload("res://scripts/kits/habilidades.gd")
 
 func _init(player: CharacterBody3D) -> void:
@@ -28,10 +30,12 @@ func tick(delta: float) -> void:
 ## Usa a habilidade escolhida para o espaço ("q", "r" ou "e").
 func use_slot(slot: String) -> void:
 	var id: String = Habilidades.loadout(p.character_id)[slot]
+	_using = id
 	match id:
 		"tecnica": use_technique()
 		"especial": use_special()
 		_: Habilidades.use(self, id)
+	_using = ""
 
 func slot_name(slot: String) -> String:
 	return Habilidades.nome(p.character_id, Habilidades.loadout(p.character_id)[slot])
@@ -96,6 +100,7 @@ func hud_status() -> String:
 
 ## Avisa todos que a técnica/especial foi usada (anima o modelo em todos os computadores).
 func announce_technique() -> void:
+	last_tech = _using if _using != "" else "tecnica"
 	p.tech_tick += 1
 	p.face_aim_now()
 
@@ -139,6 +144,13 @@ func hit_area(center: Vector3, radius: float, dmg: float, kb: float, flags: Dict
 
 ## Pede uma invocação ao anfitrião (o dano já vem com Força e equipamentos).
 func summon(tipo: String, pos: Vector3, tempo: float, dmg: float, look := "") -> void:
+	# Borracha Mágica: cada projétil apagado deixa o próximo desenho mais forte
+	var tinta := int(p.get_meta("tinta_extra", 0))
+	if tinta > 0 and tipo in ["rascunho", "anatomia", "gigante"]:
+		p.set_meta("tinta_extra", 0)
+		dmg *= 1.0 + 0.25 * tinta
+		tempo += 1.0 * tinta
+		p.toast("Desenho reforçado (+%d%%)!" % (25 * tinta))
 	Net.call_host(p.world, "request_ally", [tipo, pos, tempo, dmg * p.damage_scale(), look])
 
 ## Apoio pros aliados (inclusive você) num raio: cura, velocidade, dano, escudo.

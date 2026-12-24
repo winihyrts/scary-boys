@@ -72,6 +72,12 @@ var hab_on_hit: Callable # chamado a cada golpe (com o monstro) enquanto hab_on_
 var hab_on_hit_t := 0.0
 var hab_on_kill: Callable
 var hab_on_kill_t := 0.0
+# SB-Poderes (scripts/kits/poderes.gd)
+var hab_guard_fn: Callable # guarda com reação própria: fn(from_pos)
+var _guard_front := false # só segura golpes que vêm pela frente
+var hab_on_shield_break: Callable # chamado uma vez quando o escudo acaba de quebrar
+var hab_on_shield_break_t := 0.0
+var hits_taken := 0 # golpes recebidos (Lixa de Bolso confere se apanhou)
 var attack_tick := 0
 var tech_tick := 0 # sobe a cada técnica usada (para animação/efeito em todos)
 var special_tick := 0 # sobe a cada especial usado
@@ -665,6 +671,24 @@ func hab_guard(n: int, time: float, mode: String) -> void:
 	_guard_mode = mode
 	_guard_caught = 0
 
+## Guarda com reação própria (Voleio, Amortecedor, Defesa de Quadril). front_only = só golpes pela frente.
+func hab_guard_custom(n: int, time: float, fn: Callable, front_only := false) -> void:
+	hab_guard(n, time, "fn")
+	hab_guard_fn = fn
+	_guard_front = front_only
+
+func _from_front(from_pos: Vector3) -> bool:
+	var to := from_pos - position
+	to.y = 0
+	return to.length() < 0.05 or aim_dir.dot(to.normalized()) > 0.2
+
+## Resposta do anfitrião a um poder (reembolso do Cupom, Ctrl + Z...).
+@rpc("any_peer", "reliable")
+func hab_feedback(kind: String, value: float) -> void:
+	if not is_multiplayer_authority() or Net.sender_id() != 1 or kit == null:
+		return
+	preload("res://scripts/kits/poderes.gd").feedback(kit, kind, value)
+
 func hab_store(time: float) -> void:
 	_store_t = time
 	stored_damage = 0.0
@@ -698,6 +722,7 @@ func _tick_hab(delta: float) -> void:
 	_resist_t = max(0.0, _resist_t - delta)
 	hab_on_hit_t = max(0.0, hab_on_hit_t - delta)
 	hab_on_kill_t = max(0.0, hab_on_kill_t - delta)
+	hab_on_shield_break_t = max(0.0, hab_on_shield_break_t - delta)
 	if not _next.is_empty():
 		_next["t"] = float(_next["t"]) - delta
 		if float(_next["t"]) <= 0:
@@ -831,10 +856,21 @@ func take_damage(amount: float, from_pos: Vector3) -> void:
 		return
 	if downed or rolling or _invuln > 0 or Dev.god or _hd_ghost and _hd_time > 0:
 		return
-	if _guard_n > 0 and _guard_t > 0 and _guard_mode != "pacto":
+	if _guard_n > 0 and _guard_t > 0 and _guard_mode == "fn":
+		if not _guard_front or _from_front(from_pos):
+			_guard_n -= 1
+			_invuln = 0.35
+			if _guard_n <= 0:
+				_guard_t = 0.0
+			world.fx_text(position, "BLOQUEADO", Color(0.7, 0.85, 1))
+			if hab_guard_fn.is_valid():
+				hab_guard_fn.call(from_pos)
+			return
+	elif _guard_n > 0 and _guard_t > 0 and _guard_mode != "pacto":
 		_guard_block(from_pos)
 		return
 	_invuln = HIT_INVULNERABILITY
+	hits_taken += 1
 	amount *= world.enemy_damage_scale()
 	amount *= 1.0 - buff("defesa")
 	if _guard_n > 0 and _guard_t > 0 and _guard_mode == "pacto":
@@ -854,6 +890,9 @@ func take_damage(amount: float, from_pos: Vector3) -> void:
 		escudo -= absorbed
 		amount -= absorbed
 		world.fx_text(position, "(%d)" % ceil(absorbed), Color(0.6, 0.85, 1.0))
+		if escudo <= 0.0 and hab_on_shield_break_t > 0 and hab_on_shield_break.is_valid():
+			hab_on_shield_break_t = 0.0
+			hab_on_shield_break.call()
 		if amount <= 0.0:
 			return
 	hp = max(0.0, hp - amount)

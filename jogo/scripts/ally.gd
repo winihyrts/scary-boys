@@ -14,7 +14,15 @@ const TYPES := {
 		"persegue": 14.0, "cor": Color(0.98, 0.85, 0.8), "traco": Color(0.2, 0.85, 0.8)},
 	"placa": {"nome": "Aula Grátis", "hp": 0.0, "speed": 0.0, "alcance": 0.0, "intervalo": 99.0, "provoca": 8.0,
 		"persegue": 0.0, "cor": Color(0.95, 0.78, 0.2), "traco": Color(0.45, 0.2, 0.6)},
+	# SB-Poderes
+	"sombra": {"nome": "Cópia de Sombra", "hp": 20.0, "speed": 0.0, "alcance": 0.0, "intervalo": 99.0, "provoca": 8.0,
+		"persegue": 0.0, "cor": Color(0.12, 0.06, 0.25), "traco": Color(0.65, 0.45, 1.0)},
+	"pizza": {"nome": "Última Fatia", "hp": 0.0, "speed": 0.0, "alcance": 0.0, "intervalo": 99.0, "provoca": 10.0,
+		"persegue": 0.0, "cor": Color(1.0, 0.8, 0.35), "traco": Color(0.85, 0.2, 0.1)},
+	"gigante": {"nome": "Boneco Gigante", "hp": 0.0, "speed": 3.0, "alcance": 2.2, "intervalo": 1.2, "provoca": 0.0,
+		"persegue": 12.0, "cor": Color(0.95, 0.92, 0.85), "traco": Color(0.9, 0.25, 0.75), "area": 2.6, "escala": 2.2},
 }
+const GIGANTE_AREA := 2.6 # rascunho dentro da moldura do Prompt bate em área
 const PLACA_EXPLOSAO := 3.2
 
 var world: Node3D
@@ -45,6 +53,9 @@ var _slot: Node3D
 var _shown_attack := 0
 var _last_pos := Vector3.ZERO
 var _swing := 0.0
+var tempo_inicial := 8.0 # Ctrl + Z: rascunho de 8 s veio da técnica
+var copia := false # Copiar e Colar: cópia não pode ser copiada
+var _giant_t := 0.0 # Fora da Moldura
 
 func setup(w: Node3D, data: Dictionary) -> void:
 	world = w
@@ -54,6 +65,8 @@ func setup(w: Node3D, data: Dictionary) -> void:
 	look = str(data.get("look", ""))
 	dano = float(data.get("dano", 2.0))
 	life = float(data.get("tempo", 8.0))
+	tempo_inicial = life
+	copia = bool(data.get("copia", false))
 	position = data["p"]
 	hp = stats["hp"] if stats["hp"] > 0 else 1.0
 	add_to_group("allies")
@@ -85,6 +98,25 @@ func _build_body() -> void:
 	var built := Node3D.new()
 	visual.add_child(built)
 	match tipo:
+		"pizza":
+			var disc := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.7
+			cyl.bottom_radius = 0.7
+			cyl.height = 0.1
+			cyl.material = paper
+			disc.mesh = cyl
+			disc.position.y = 0.08
+			built.add_child(disc)
+			for k in 5:
+				var a := TAU * k / 5.0
+				_box(built, Vector3(0.16, 0.06, 0.16), ink, Vector3(cos(a) * 0.4, 0.15, sin(a) * 0.4))
+			var smell := OmniLight3D.new()
+			smell.light_color = stats["cor"]
+			smell.omni_range = 4.0
+			smell.light_energy = 1.2
+			smell.position.y = 0.8
+			built.add_child(smell)
 		"placa":
 			_box(built, Vector3(0.12, 1.3, 0.12), ink, Vector3(0, 0.65, 0))
 			_box(built, Vector3(1.6, 0.9, 0.08), paper, Vector3(0, 1.55, 0))
@@ -146,8 +178,10 @@ func _build_body() -> void:
 	tag.no_depth_test = true
 	tag.position.y = 2.4 if tipo == "placa" else 2.0
 	add_child(tag)
+	if tipo == "sombra" and _slot.has_model():
+		_slot.set_alpha(0.7)
 	visual.scale = Vector3(0.1, 0.1, 0.1)
-	visual.create_tween().tween_property(visual, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	visual.create_tween().tween_property(visual, "scale", Vector3.ONE * float(stats.get("escala", 1.0)), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _look_name() -> String:
 	var types: Dictionary = preload("res://scripts/enemy.gd").TYPES
@@ -190,6 +224,7 @@ func _think(delta: float) -> void:
 		expire()
 		return
 	_attack_cd = max(0.0, _attack_cd - delta)
+	_giant_t = max(0.0, _giant_t - delta)
 	if stats["persegue"] <= 0:
 		return
 	if not is_instance_valid(_target) or not _target.is_alive() or _target.position.distance_to(position) > stats["persegue"] + 3.0:
@@ -206,7 +241,18 @@ func _think(delta: float) -> void:
 		elif _attack_cd <= 0:
 			_attack_cd = stats["intervalo"]
 			attack_tick += 1
-			_target.take_hit(dano, to / max(dist, 0.01), 1.5, owner_id, {})
+			var area: float = float(stats.get("area", 0.0))
+			if _giant_t > 0:
+				area = GIGANTE_AREA
+			if area > 0:
+				Net.call_all(world, "fx_named", ["desenho_some", _target.position, area, stats["traco"], 0.35])
+				for e in get_tree().get_nodes_in_group("enemies"):
+					if e.is_alive() and e.position.distance_to(_target.position) <= area + e.radius:
+						var away: Vector3 = e.position - position
+						away.y = 0
+						e.take_hit(dano * (1.5 if _giant_t > 0 else 1.0), away.normalized() if away.length() > 0.01 else Vector3.FORWARD, 4.0, owner_id, {})
+			else:
+				_target.take_hit(dano, to / max(dist, 0.01), 1.5, owner_id, {})
 	velocity = move * stats["speed"]
 	velocity.y = 0
 	move_and_slide()
@@ -223,6 +269,16 @@ func _nearest_enemy(reach: float) -> Node3D:
 			best = e
 			best_d = d
 	return best
+
+## Fora da Moldura: o desenho fica gigante e passa a bater em área (roda em todos).
+@rpc("authority", "reliable")
+func make_giant(time: float) -> void:
+	_giant_t = clampf(time, 0.0, 10.0)
+	if visual:
+		var tw := visual.create_tween()
+		tw.tween_property(visual, "scale", Vector3.ONE * 2.0, 0.25).set_trans(Tween.TRANS_BACK)
+		tw.tween_interval(max(0.1, _giant_t - 0.25))
+		tw.tween_property(visual, "scale", Vector3.ONE, 0.25)
 
 ## Um monstro bateu na isca.
 func take_damage_host(amount: float) -> void:

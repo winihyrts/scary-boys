@@ -513,7 +513,7 @@ func on_enemy_died(enemy: Node3D) -> void:
 # ---------- Invocações e apoio (pedidos dos jogadores; o anfitrião confere) ----------
 
 ## Quantas de cada invocação um jogador pode ter ao mesmo tempo.
-const ALLY_LIMITS := {"rascunho": 2, "anatomia": 3, "placa": 1}
+const ALLY_LIMITS := {"rascunho": 2, "anatomia": 3, "placa": 1, "sombra": 1, "pizza": 1, "gigante": 1}
 
 ## Um jogador pede uma invocação (Prompt, Mister). O anfitrião limita e cria.
 @rpc("any_peer", "reliable")
@@ -530,6 +530,82 @@ func request_ally(tipo: String, pos: Vector3, tempo: float, dano: float, look: S
 		return
 	spawner.spawn({"k": "ally", "name": _new_name("A"), "tipo": tipo, "p": Vector3(pos.x, 0, pos.z),
 		"dono": owner_id, "tempo": clampf(tempo, 0.5, 12.0), "dano": clampf(dano, 0.0, 30.0), "look": look})
+
+# ---------- SB-Poderes (scripts/kits/poderes.gd) ----------
+
+## Prato Feito: a comida solta perto voa até a boca do Devorador (roda em todos; o anfitrião entrega).
+@rpc("any_peer", "reliable")
+func pull_food(center: Vector3, radius: float, to: Vector3, time: float) -> void:
+	radius = clampf(radius, 0.0, 12.0)
+	for f in get_tree().get_nodes_in_group("food"):
+		if f.position.distance_to(center) <= radius:
+			var tw: Tween = f.create_tween()
+			tw.tween_property(f, "position", Vector3(to.x, 0, to.z), clampf(time, 0.05, 2.0)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+## Copiar e Colar: duplica o rascunho mais novo do jogador (a cópia herda o tempo que falta).
+@rpc("any_peer", "reliable")
+func request_copy(pos: Vector3) -> void:
+	if not Net.is_host():
+		return
+	var owner_id := Net.sender_id()
+	var best: Node = null
+	for a in get_tree().get_nodes_in_group("allies"):
+		if a.owner_id == owner_id and a.tipo == "rascunho" and not a.copia and a.is_alive() and (best == null or a.life > best.life):
+			best = a
+	if best == null:
+		return
+	for a in get_tree().get_nodes_in_group("allies"):
+		if a.owner_id == owner_id and a.copia:
+			a.expire() # só uma cópia por vez
+	var cell := Vector2i(floori(pos.x / CELL), floori(pos.z / CELL))
+	if _cell_at(cell.x, cell.y) == "#":
+		pos = best.position
+	spawner.spawn({"k": "ally", "name": _new_name("A"), "tipo": "rascunho", "p": Vector3(pos.x, 0, pos.z),
+		"dono": owner_id, "tempo": clampf(best.life, 0.5, 12.0), "dano": best.dano, "look": best.look, "copia": true})
+
+## Ctrl + Z: desfaz o rascunho mais novo e cega os monstros perto dele com grafite.
+@rpc("any_peer", "reliable")
+func request_undo(radius: float, blind: float) -> void:
+	if not Net.is_host():
+		return
+	var owner_id := Net.sender_id()
+	var newest: Node = null
+	for a in get_tree().get_nodes_in_group("allies"):
+		if a.owner_id == owner_id and a.tipo == "rascunho" and a.is_alive() and (newest == null or a.tempo_inicial - a.life < newest.tempo_inicial - newest.life):
+			newest = a
+	var who: Node = entities.get_node_or_null("P%d" % owner_id)
+	if newest == null:
+		if who:
+			Net.call_peer(who, who.peer_id, "hab_feedback", ["desfazer_nada", 0.0])
+		return
+	var at: Vector3 = newest.position
+	var from_tech: bool = newest.tempo_inicial >= 7.5 and not newest.copia
+	newest.expire()
+	Net.call_all(self, "fx_named", ["grafite_nuvem", at, clampf(radius, 0.5, 6.0), Color(0.3, 0.3, 0.35, 0.85), 0.6])
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_alive() and e.position.distance_to(at) <= clampf(radius, 0.5, 6.0) + e.radius:
+			e.take_hit(0.0, Vector3.ZERO, 0.0, owner_id, {"cegar": clampf(blind, 0.0, 5.0), "atordoar": 0.4})
+	if who and from_tech:
+		Net.call_peer(who, who.peer_id, "hab_feedback", ["desfazer", 0.5])
+
+## Fora da Moldura: desenhos do jogador dentro do quadro viram gigantes. Quadro vazio: boneco gigante.
+@rpc("any_peer", "reliable")
+func request_frame(pos: Vector3, radius: float, time: float, dano: float) -> void:
+	if not Net.is_host():
+		return
+	var owner_id := Net.sender_id()
+	radius = clampf(radius, 0.5, 5.0)
+	time = clampf(time, 0.5, 10.0)
+	var n := 0
+	for a in get_tree().get_nodes_in_group("allies"):
+		if a.owner_id == owner_id and a.tipo in ["rascunho", "anatomia"] and a.is_alive() \
+				and Vector3(a.position.x, 0, a.position.z).distance_to(Vector3(pos.x, 0, pos.z)) <= radius:
+			a.life = max(a.life, time)
+			Net.call_all(a, "make_giant", [time])
+			n += 1
+	if n == 0:
+		spawner.spawn({"k": "ally", "name": _new_name("A"), "tipo": "gigante", "p": Vector3(pos.x, 0, pos.z),
+			"dono": owner_id, "tempo": time, "dano": clampf(dano, 0.0, 30.0), "look": ""})
 
 ## Apoio em área para os aliados (cura, velocidade, dano, escudo).
 @rpc("any_peer", "reliable")
@@ -566,6 +642,10 @@ const ZONE_LOOK := {
 	"hab_vermelho": {"cor": Color(0.7, 0.15, 0.15, 0.3), "borda": Color(1.0, 0.4, 0.35, 0.9), "cupula": false},
 	"hab_branco": {"cor": Color(0.85, 0.85, 0.9, 0.25), "borda": Color(1, 1, 1, 0.9), "cupula": false},
 	"hab_rosa": {"cor": Color(0.8, 0.3, 0.6, 0.3), "borda": Color(1.0, 0.55, 0.85, 0.9), "cupula": false},
+	# SB-Poderes
+	"gelo": {"cor": Color(0.7, 0.9, 1.0, 0.35), "borda": Color(0.85, 0.97, 1.0, 0.95), "cupula": false},
+	"vip": {"cor": Color(0.95, 0.75, 0.2, 0.25), "borda": Color(1.0, 0.85, 0.35, 0.95), "cupula": false},
+	"brasas": {"cor": Color(0.9, 0.3, 0.05, 0.4), "borda": Color(1.0, 0.55, 0.1, 0.9), "cupula": false},
 }
 var zones: Array = [] # {id, tipo, pos, raio, tempo, mult, tick, node}
 var _zone_next := 0

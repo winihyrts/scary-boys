@@ -35,10 +35,12 @@ func _ready() -> void:
 		"fotos_v11": _run_v11_photos()
 		"fotos_fx": _run_fx_photos()
 		"expansao": _run_expansao()
+		"poderes": _run_poderes()
 		"fotos_v13": _run_v13_photos()
 		"fotos_impacto": _run_impact_photos()
 		"atualizador": _run_updater()
 		"fotos_titulo": _run_title_photo()
+		"fotos_poderes": _run_poderes_photos()
 		"v11": _run_v11()
 		"fotos_v7": _run_v7_photos()
 		"fotos_v6": _run_v6_photos()
@@ -2774,7 +2776,7 @@ func _run_expansao() -> void:
 	for c in Data.CHARACTER_ORDER:
 		check(EX.LISTA.has(c) and EX.LISTA[c].size() == 10, "%s tem 10 habilidades da expansão" % c)
 		check(EX.ids(c, "t").size() == 7 and EX.ids(c, "e").size() == 3, "%s: 7 técnicas e 3 especiais" % c)
-		check(Hab.options("q", c).size() == Hab.NORMAIS.size() + 7 and Hab.options("e", c).size() == Hab.FORTES.size() + 3, "%s: aparecem no menu" % c)
+		check(Hab.options("q", c).size() == Hab.NORMAIS.size() + 7 + 3 and Hab.options("e", c).size() == Hab.FORTES.size() + 3 + 1, "%s: aparecem no menu (com os do SB-Poderes)" % c)
 		total += EX.LISTA[c].size()
 	check(total == 90, "90 habilidades no total")
 	check(not Hab.choose("palito", "q", "x_devorador_01"), "não dá pra pegar habilidade de outro personagem")
@@ -2861,6 +2863,253 @@ func _run_expansao() -> void:
 	check(dev != null and "Marca de Hemorragia" in dev.run("habs"), "F1: habs lista as habilidades novas")
 	check(dev != null and "Instinto" in dev.run("hab e 8") and Hab.loadout("palito")["e"] == "x_palito_08", "F1: hab e 8 equipa a especial")
 	check(dev != null and "Não dá" in dev.run("hab q 8"), "F1: especial não entra no Q")
+	Dev.reset()
+	for c in Data.CHARACTER_ORDER:
+		Prog._data.erase(c)
+	Prog._save()
+	_finish()
+
+
+# ---------- SB-Poderes: as 36 ideias novas do PDF ----------
+func _poderes_arena(w: Node, p: Node3D, n: int) -> Vector3:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.position.distance_to(p.position) < 16.0:
+			e.queue_free()
+	await frames(1)
+	p.aim_dir = Vector3(0, 0, -1)
+	var spot: Vector3 = w.ray_end(p.position, p.aim_dir, 2.5)
+	spot = Vector3(spot.x, 0, spot.z)
+	p.aim_point = spot
+	for k in n:
+		w.spawn_enemy("zumbi", Vector3(spot.x + k - 1, 0, spot.z), 3.0)
+	await frames(3)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.set_physics_process(false)
+	return spot
+
+func _run_poderes() -> void:
+	var PO := preload("res://scripts/kits/poderes.gd")
+	Itens.reset_for_tests()
+	Dev.reset()
+	var total := 0
+	for c in Data.CHARACTER_ORDER:
+		check(PO.LISTA.has(c) and PO.LISTA[c].size() == 4, "%s tem 4 poderes novos do SB-Poderes" % c)
+		check(PO.ids(c, "t").size() == 3 and PO.ids(c, "e").size() == 1, "%s: 3 técnicas e 1 especial" % c)
+		for id in PO.ids(c, "t"):
+			check(id in Hab.options("q", c) and id in Hab.options("r", c) and not id in Hab.options("e", c), "%s aparece no Q/R" % PO.nome(id))
+		check(PO.ids(c, "e")[0] in Hab.options("e", c), "%s aparece no E" % PO.nome(PO.ids(c, "e")[0]))
+		total += PO.LISTA[c].size()
+	check(total == 36, "36 poderes novos no total")
+	check(Hab.origem("p_palito_3") == "SB-Poderes" and Hab.nome("palito", "p_palito_3") == "Unha Encravada", "nome e origem no menu")
+	check(not Hab.choose("palito", "q", "p_devorador_1"), "não dá pra pegar poder de outro personagem")
+	check(not Hab.choose("palito", "q", "p_palito_4") and Hab.choose("palito", "e", "p_palito_4"), "especial do SB-Poderes só no [E]")
+	# nenhum nome repetido com o que já existia
+	var antigos := []
+	var EX := preload("res://scripts/kits/expansao.gd")
+	for c in Data.CHARACTER_ORDER:
+		for e in EX.LISTA[c]:
+			antigos.append(e[0])
+		antigos.append(str(Data.character(c).get("tecnica", "")))
+		antigos.append(str(Data.character(c).get("especial", "")))
+		antigos.append(str(Hab.EXTRAS.get(c, {}).get("nome", "")))
+	var repetidos := []
+	for c in Data.CHARACTER_ORDER:
+		for e in PO.LISTA[c]:
+			if e[0] in antigos:
+				repetidos.append(e[0])
+	check(repetidos.is_empty(), "nenhum poder novo repete um que já existia (%s)" % ", ".join(repetidos))
+	Net.start_solo()
+	var used := 0
+	var failed := []
+	for c in Data.CHARACTER_ORDER:
+		Net.return_to_lobby()
+		await frames(2)
+		Prog._data.erase(c)
+		Net.choose_character(c)
+		Net.start_game(0)
+		await frames(8)
+		var w := _world()
+		w._story_panel.visible = false
+		var p: Node3D = w.local_player
+		for id in PO.ids(c, "t") + PO.ids(c, "e"):
+			var spot: Vector3 = await _poderes_arena(w, p, 3)
+			p.downed = false
+			p.hp = p.max_hp
+			if "charges" in p.kit:
+				p.kit.charges = 10
+			if "seguidores" in p.kit:
+				p.kit.seguidores = 4
+			match id:
+				"p_devorador_1":
+					w.spawn_pickup("maca", p.position + Vector3(4, 0, 0))
+					await frames(2)
+				"p_palito_4":
+					for e in get_tree().get_nodes_in_group("enemies"):
+						if e.position.distance_to(spot) < 3.0:
+							e.take_hit(0.0, Vector3.ZERO, 0.0, 0, {"sangrar": true})
+				"p_prompt_3":
+					p.kit.tech_cd = 0.0
+					p.kit.use_technique()
+					await frames(4)
+			var slot := "e" if PO.is_special(id) else "r"
+			Hab.choose(c, slot, id)
+			p.kit.slot_cd.erase(id)
+			p.set_meta("pend_" + id, {})
+			p.kit.use_slot(slot)
+			await get_tree().create_timer(0.1).timeout
+			if p.kit.slot_cd.get(id, 0.0) > 0.0:
+				used += 1
+			else:
+				failed.append(id)
+			# segundo toque dos que pedem
+			if id in ["p_devorador_4", "p_eclipse_2"]:
+				var cd0: float = p.kit.slot_cd.get(id, 0.0)
+				if id == "p_eclipse_2":
+					p.position += Vector3(3, 0, 0) # anda pra longe da cópia antes de trocar
+				var before: Vector3 = p.position
+				p.kit.use_slot(slot)
+				await get_tree().create_timer(0.5).timeout
+				check(not PO.pending(p.kit, id) and p.position.distance_to(before) > 0.5 and p.kit.slot_cd.get(id, 0.0) <= cd0, "%s: o 2º toque faz a segunda parte (sem recarga nova)" % PO.nome(id))
+			await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(3.5).timeout # espera efeitos atrasados
+	check(used == 36, "os 36 poderes novos funcionam (%d; falharam: %s)" % [used, ", ".join(failed)])
+	# ----- mecânicas novas -----
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("joelho")
+	Net.start_game(0)
+	await frames(8)
+	var w2 := _world()
+	w2._story_panel.visible = false
+	var p2: Node3D = w2.local_player
+	var spot2: Vector3 = await _poderes_arena(w2, p2, 1)
+	var z: Node = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.position.distance_to(spot2) < 2.0:
+			z = e
+	check(z != null, "monstro de teste na frente")
+	# Amortecedor: bloqueia de frente e carrega a mola na hora certa
+	Hab.choose("joelho", "r", "p_joelho_1")
+	p2.kit.slot_cd.erase("p_joelho_1")
+	p2.kit.use_slot("r")
+	var hp0: float = p2.hp
+	p2._invuln = 0.0
+	p2.take_damage(5.0, z.position)
+	check(p2.hp == hp0 and p2.kit._spring > 0, "Amortecedor segura o golpe da frente e carrega a mola")
+	p2.kit.slot_cd.erase("p_joelho_1")
+	p2.kit.use_slot("r")
+	p2._invuln = 0.0
+	p2.take_damage(5.0, p2.position - p2.aim_dir * 3.0)
+	check(p2.hp < hp0, "Amortecedor não segura golpe pelas costas")
+	# Prego de Breu, cegar e cupom (flags novas dos monstros)
+	z.take_hit(0.0, Vector3.ZERO, 0.0, 0, {"pregar": 4.0, "cegar": 3.0, "cupom": 8.0})
+	check(z._pin_t > 0 and z._blind_t > 0 and z._cupom_t > 0, "monstro preso, cego e com cupom")
+	z.set_physics_process(true)
+	await get_tree().create_timer(0.2).timeout # assenta (pode nascer encostado na parede)
+	var zpos: Vector3 = z.position
+	p2.position = z.position + Vector3(5, 0, 0)
+	await get_tree().create_timer(0.6).timeout
+	check(z.position.distance_to(zpos) < 0.3, "sombra presa: não anda atrás de ninguém (andou %.2f m)" % z.position.distance_to(zpos))
+	check(not z._valid_target(p2), "cego: não acha quem está longe")
+	# cupom: quem derruba recupera metade da recarga da última técnica
+	p2.kit.last_tech = "tecnica"
+	p2.kit.tech_cd = 10.0
+	z.take_hit(999.0, Vector3.ZERO, 0.0, p2.peer_id, {})
+	await frames(3)
+	check(p2.kit.tech_cd <= 5.01, "Cupom: derrubar devolve metade da recarga (%.1f)" % p2.kit.tech_cd)
+	# escudo da Reserva de Gordura explode ao quebrar
+	var st := {"n": 0}
+	p2._guard_n = 0
+	p2.add_shield(5.0, 5.0)
+	p2.hab_on_shield_break_t = 5.0
+	p2.hab_on_shield_break = func(): st["n"] += 1
+	p2._invuln = 0.0
+	p2.take_damage(20.0, p2.position + p2.aim_dir)
+	check(st["n"] == 1, "escudo que quebra dispara a onda da Reserva de Gordura")
+	# F1
+	var dev: Node = null
+	for ch in w2.find_children("*", "Control", true, false):
+		if ch.has_method("run") and "_cmd" in ch:
+			dev = ch
+			break
+	check(dev != null and "Modo Britadeira" in dev.run("habs"), "F1: habs lista os poderes novos")
+	check(dev != null and "Pistão Duplo" in dev.run("hab q p3") and Hab.loadout("joelho")["q"] == "p_joelho_3", "F1: hab q p3 equipa o poder novo")
+	# Prompt: copiar, desfazer e moldura
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("prompt")
+	Net.start_game(0)
+	await frames(8)
+	var w3 := _world()
+	w3._story_panel.visible = false
+	var p3: Node3D = w3.local_player
+	await _poderes_arena(w3, p3, 2)
+	var mine := func(): return get_tree().get_nodes_in_group("allies").filter(func(a): return a.owner_id == p3.peer_id and a.is_alive() and not a.is_queued_for_deletion())
+	p3.kit.use_technique()
+	await frames(4)
+	Hab.choose("prompt", "q", "p_prompt_3")
+	Hab.choose("prompt", "r", "p_prompt_1")
+	p3.kit.use_slot("q")
+	await frames(4)
+	var list: Array = mine.call()
+	check(list.size() == 2 and list.filter(func(a): return a.copia).size() == 1, "Copiar e Colar: rascunho duplicado (cópia marcada)")
+	p3.kit.use_slot("q")
+	await frames(4)
+	check(mine.call().filter(func(a): return a.copia).size() == 1, "a cópia não é copiada de novo (só uma cópia)")
+	p3.kit.tech_cd = 10.0
+	p3.kit.use_slot("r") # desfaz a cópia: sem reembolso
+	await frames(4)
+	check(mine.call().size() == 1 and p3.kit.tech_cd > 9.0, "Ctrl + Z desfaz o mais novo (a cópia não devolve recarga)")
+	p3.kit.slot_cd.erase("p_prompt_1")
+	p3.kit.use_slot("r") # desfaz o da técnica: devolve metade
+	await frames(4)
+	check(mine.call().is_empty() and p3.kit.tech_cd <= 5.01, "Ctrl + Z no rascunho da técnica devolve metade da recarga (%.1f)" % p3.kit.tech_cd)
+	Hab.choose("prompt", "e", "p_prompt_4")
+	p3.kit.use_slot("e")
+	await frames(4)
+	check(mine.call().filter(func(a): return a.tipo == "gigante").size() == 1, "Fora da Moldura vazia: boneco de papel gigante")
+	p3.kit.tech_cd = 0.0
+	p3.kit.use_technique()
+	await frames(4)
+	p3.kit.slot_cd.erase("p_prompt_4")
+	p3.kit.use_slot("e")
+	await frames(4)
+	check(mine.call().filter(func(a): return a.tipo == "rascunho" and a._giant_t > 0).size() >= 1, "Fora da Moldura com desenho dentro: fica gigante")
+	# Raquetador: Match Point com 2º toque na hora certa
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("raquetador")
+	Net.start_game(0)
+	await frames(8)
+	var w4 := _world()
+	w4._story_panel.visible = false
+	var p4: Node3D = w4.local_player
+	await _poderes_arena(w4, p4, 1)
+	Hab.choose("raquetador", "e", "p_raquetador_4")
+	p4.kit.use_slot("e")
+	await get_tree().create_timer(0.75).timeout # bola vai (0,3) e volta (0,45)
+	check(PO.pending(p4.kit, "p_raquetador_4"), "Match Point: janela aberta quando a bola chega")
+	p4.kit.use_slot("e")
+	await get_tree().create_timer(0.35).timeout
+	check(PO.pending(p4.kit, "p_raquetador_4") or p4.get_meta("pend_p_raquetador_4", {}).get("n", 0) == 1, "Match Point: rebateu de novo")
+	await get_tree().create_timer(1.0).timeout
+	check(not PO.pending(p4.kit, "p_raquetador_4"), "Match Point: sem apertar, a jogada acaba")
+	# Elimar: Pedido Especial troca a receita do próximo shake
+	Net.return_to_lobby()
+	await frames(2)
+	Net.choose_character("elimar")
+	Net.start_game(0)
+	await frames(8)
+	var p5: Node3D = _world().local_player
+	_world()._story_panel.visible = false
+	Hab.choose("elimar", "q", "tecnica")
+	Hab.choose("elimar", "r", "p_elimar_1")
+	var r0: String = p5.kit.next_recipe()
+	p5.kit.use_slot("r")
+	var r1: String = p5.kit.next_recipe()
+	p5.kit.use_slot("r") # 2º toque: passa pra próxima de novo, sem recarga nova
+	var r2: String = p5.kit.next_recipe()
+	check(r0 != r1 and r1 != r2 and r0 != r2, "Pedido Especial escolhe a receita (%s → %s → %s)" % [r0, r1, r2])
 	Dev.reset()
 	for c in Data.CHARACTER_ORDER:
 		Prog._data.erase(c)
@@ -3003,6 +3252,45 @@ func _run_updater() -> void:
 	await frames(5)
 	var up: Control = get_parent().updater
 	check(is_instance_valid(up) and "v" + U.VERSAO in up._info.text, "menu mostra a versão (%s)" % (up._info.text if up else ""))
+	_finish()
+
+
+func _run_poderes_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Data.last_hero = "eclipse"
+	get_parent().show_title()
+	await frames(10)
+	var menu: Node = null
+	for n in get_parent().find_children("*", "Control", true, false):
+		if n.get_script() == preload("res://scripts/ui/menu_principal.gd"):
+			menu = n
+	menu.hab_filter = "SB-Poderes"
+	menu.hab_slot = "e"
+	menu.show_tab("habilidades")
+	await frames(15)
+	await _shot(dir + "/01_menu_sb_poderes.png")
+	Net.start_solo()
+	var shots := [["devorador", "p_devorador_4", "e", 0.3], ["joelho", "p_joelho_4", "e", 1.0], ["eclipse", "p_eclipse_2", "r", 0.4], ["elimar", "p_elimar_2", "r", 0.6]]
+	var i := 2
+	for sh in shots:
+		Net.choose_character(sh[0])
+		Net.start_game(0)
+		await frames(15)
+		var w := _world()
+		w._story_panel.visible = false
+		if w.tutorial:
+			w.tutorial.visible = false
+		w.tutorial = null
+		var p: Node3D = w.local_player
+		await _poderes_arena(w, p, 4)
+		Hab.choose(sh[0], sh[2], sh[1])
+		p.kit.slot_cd.erase(sh[1])
+		p.kit.use_slot(sh[2])
+		await get_tree().create_timer(sh[3]).timeout
+		await _shot(dir + "/%02d_%s.png" % [i, sh[1]])
+		i += 1
+		Net.return_to_lobby()
+		await frames(3)
 	_finish()
 
 

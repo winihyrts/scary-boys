@@ -229,16 +229,21 @@ func run(line: String) -> String:
 			var list: Array = Habilidades.Expansao.LISTA.get(id, [])
 			for i in list.size():
 				lines.append("%d %s%s" % [i + 1, list[i][0], " (E)" if list[i][1] == "e" else ""])
-			reply = "  ·  ".join(lines) + "\nUse: hab q 3  (técnicas no Q/R, (E) só no E)"
+			var novos: Array = Habilidades.Poderes.LISTA.get(id, [])
+			for i in novos.size():
+				lines.append("p%d %s%s" % [i + 1, novos[i][0], " (E)" if novos[i][1] == "e" else ""])
+			reply = "  ·  ".join(lines) + "\nUse: hab q 3 · hab r p2  (técnicas no Q/R, (E) só no E)"
 		"hab":
 			var slot := arg
 			var what := parts[2] if parts.size() > 2 else ""
 			if not slot in Habilidades.SLOTS or what == "":
-				reply = "Use: hab q 3 · hab r 5 · hab e 9 · hab q tecnica"
+				reply = "Use: hab q 3 · hab r p2 · hab e p4 · hab q tecnica"
 			else:
 				var hid := what
 				if what.is_valid_int():
 					hid = "x_%s_%02d" % [id, int(what)]
+				elif what.begins_with("p") and what.substr(1).is_valid_int():
+					hid = "p_%s_%d" % [id, int(what.substr(1))]
 				if Habilidades.choose(id, slot, hid):
 					if p and p.kit:
 						p.kit.slot_cd.erase(hid)

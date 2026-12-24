@@ -66,6 +66,11 @@ func _splash(recipe: String, spot: Vector3) -> void:
 			support("dano", spot, SHAKE_RAIO, 0.15, 5.0)
 		"amarga":
 			hit_area(spot, SHAKE_RAIO, AMARGA_DANO, 1.0, {"lento": 3.0, "veneno": 3})
+			if p.world.in_zone("gelo", spot):
+				# Gelo Picado: o amargo congela os pés de quem está no gelo
+				hit_area(spot, SHAKE_RAIO + 1.0, 0.0, 0.0, {"atordoar": 2.5})
+				fx("gelo_congela", spot, SHAKE_RAIO + 1.0, Color(0.75, 0.95, 1, 0.85), 0.6)
+				p.toast("Congelou!")
 
 # ---------- Open Bar ----------
 
