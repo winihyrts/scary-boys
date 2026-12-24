@@ -912,6 +912,8 @@ func _end_mission_later(won: bool) -> void:
 			Net.call_all(self, "_mission_end", [won]), CONNECT_ONE_SHOT)
 	atraso.start(1.5)
 
+var _reward := 0 # moedas ganhas nesta vitória
+
 @rpc("authority", "reliable")
 func _mission_end(won: bool) -> void:
 	_ended = true
@@ -921,6 +923,10 @@ func _mission_end(won: bool) -> void:
 		if won:
 			Stats.add(local_player.character_id, "vitorias")
 		Stats.save_now()
+	_reward = 0
+	if won and not hub and chapter.has("id"):
+		_reward = Data.recompensa(chapter_index, not chapter["id"] in Data.completed)
+		Data.add_moedas(_reward)
 	if won and chapter.has("id"):
 		Data.mark_completed(chapter["id"])
 	_show_end(won)
@@ -1449,6 +1455,8 @@ func _show_end(won: bool) -> void:
 		box.add_child(main.label("Vitória!", 44, Color(0.5, 1.0, 0.55)))
 		for line in chapter.get("final", []):
 			box.add_child(main.label(str(line), 19))
+		if _reward > 0:
+			box.add_child(main.label("+%d %s  (total: %d)" % [_reward, Data.MOEDA_PLURAL, Data.moedas], 22, Color("b9a6ff")))
 	else:
 		box.add_child(main.label("Todos caíram...", 40, Color(1, 0.45, 0.4)))
 		box.add_child(main.label("A masmorra venceu desta vez.", 19))

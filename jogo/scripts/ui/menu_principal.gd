@@ -25,7 +25,8 @@ const BG := Color(0.07, 0.06, 0.09)
 const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
-const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"]] # habilidades e inventário ficam dentro do herói
+const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
+const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
 const NOVIDADES := ["Santuário da SB: ilha antes das missões ([F] nas estações)", "Mesa de Mapas, Vestiário, Fogueira e bonecos de treino",
 	"Chame os amigos pela Fogueira, direto no Santuário", "Nova aba Estatísticas com os números de cada herói"]
 
@@ -354,9 +355,10 @@ func _build_top() -> void:
 	var right := HBoxContainer.new()
 	right.add_theme_constant_override("separation", 10)
 	right.alignment = BoxContainer.ALIGNMENT_END
-	right.position = Vector2(1120, 16)
-	right.size = Vector2(444, 44)
+	right.position = Vector2(1000, 16)
+	right.size = Vector2(564, 44)
 	bar.add_child(right)
+	right.add_child(_coins())
 	right.add_child(_chip("v" + Atualizador.VERSAO, DIM))
 	right.add_child(_button("Criar sala", _host, false, 15))
 	right.add_child(_button("Entrar", open_join, false, 15))
@@ -458,6 +460,7 @@ func _rebuild(animate := false) -> void:
 		"herois": _view_hero_menu(col) if hero_open else _view_heroes(col)
 		"mapa": _view_map(col)
 		"estatisticas": _view_stats(col)
+		"loja": _view_shop(col)
 		"equipamento": _view_gear(col)
 		"habilidades": _view_abilities(col)
 	if animate:
@@ -822,6 +825,85 @@ func _view_description(col: VBoxContainer, c: Dictionary, info: Dictionary) -> v
 	note.add_theme_stylebox_override("panel", panel_style(Color(1, 1, 1, 0.03), NAVY_LINE, 8, 1))
 	d[1].add_child(note)
 	note.add_child(_wrap("Espaço reservado: aqui entra a descrição completa do herói (história, estilo de jogo, dicas, combos e curiosidades). Vamos preencher personagem por personagem.", 14, DIM, 800))
+
+# ---------- MOEDA E LOJA ----------
+
+var _coin_label: Label
+
+## Saldo de Moedas Fantasmagóricas no canto de cima (clique abre a Loja).
+func _coins() -> Control:
+	var box := PanelContainer.new()
+	var st := panel_style(Color(0.16, 0.09, 0.3, 0.85), Color("8f6cff"), 22, 1)
+	st.content_margin_left = 6
+	st.content_margin_right = 14
+	st.content_margin_top = 4
+	st.content_margin_bottom = 4
+	box.add_theme_stylebox_override("panel", st)
+	box.tooltip_text = Data.MOEDA_PLURAL + " (clique para abrir a Loja)"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(row)
+	var ic: Control = Moeda.new()
+	ic.custom_minimum_size = Vector2(30, 30)
+	row.add_child(ic)
+	_coin_label = _label(str(Data.moedas), 18, Color("e6dcff"), true)
+	_coin_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_coin_label)
+	if not Data.moedas_changed.is_connected(_refresh_coins):
+		Data.moedas_changed.connect(_refresh_coins)
+	return _clickable(box, show_tab.bind("loja"))
+
+func _refresh_coins() -> void:
+	if is_instance_valid(_coin_label):
+		_coin_label.text = str(Data.moedas)
+
+## Loja: por enquanto só o espaço e o saldo. Os itens de cada personagem entram depois.
+func _view_shop(col: VBoxContainer) -> void:
+	_header(col, "Loja", "Loja", [[Data.MOEDA_PLURAL + ": %d" % Data.moedas, PURPLE]], "Itens de cada herói (armas, luvas...) em breve", [])
+	var row := _row(col)
+	var a := _card("Em breve", "a loja abre numa próxima versão")
+	_grow(a[0])
+	row.add_child(a[0])
+	var big := HBoxContainer.new()
+	big.add_theme_constant_override("separation", 18)
+	a[1].add_child(big)
+	var ic: Control = Moeda.new()
+	ic.custom_minimum_size = Vector2(96, 96)
+	big.add_child(ic)
+	var v := VBoxContainer.new()
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	big.add_child(v)
+	v.add_child(_label(Data.MOEDA_PLURAL.to_upper(), 16, PURPLE, true))
+	v.add_child(_label("%d" % Data.moedas, 44, Color("e6dcff"), true))
+	a[1].add_child(_wrap("A Moeda Fantasmagórica é a moeda do jogo. Aqui você vai comprar os itens de cada personagem, como armas e luvas. Ganhe vencendo capítulos: quanto mais longe o mapa, mais moedas.", 16, CREAM, 820))
+	var note := PanelContainer.new()
+	note.add_theme_stylebox_override("panel", panel_style(Color(1, 1, 1, 0.03), NAVY_LINE, 8, 1))
+	a[1].add_child(note)
+	note.add_child(_wrap("Espaço reservado: as vitrines de itens de cada herói entram aqui.", 14, DIM, 800))
+	var b := _card("Quanto cada capítulo paga", "primeira vitória paga em dobro")
+	b[0].custom_minimum_size.x = 470
+	row.add_child(b[0])
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	b[1].add_child(grid)
+	for i in Data.chapters.size():
+		var ch: Dictionary = Data.chapters[i]
+		var done: bool = ch.get("id", "") in Data.completed
+		var n := _label("%s · %s" % [_chapter_number(ch), _chapter_short(ch).replace("Ilha da Fome: ", "")], 15, CREAM if Data.chapter_unlocked(i) else DIM)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(n)
+		var ic2: Control = Moeda.new()
+		ic2.custom_minimum_size = Vector2(20, 20)
+		ic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(ic2)
+		var amt := _label("%d" % Data.recompensa(i, not done), 16, PURPLE, true)
+		amt.custom_minimum_size.x = 44
+		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(amt)
+		grid.add_child(_label("(1ª vez)" if not done else "", 13, DIM))
 
 # ---------- ESTATÍSTICAS ----------
 

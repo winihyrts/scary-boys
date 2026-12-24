@@ -51,6 +51,14 @@ Chegue perto de algo e aperte **[F]**:
 - Mapa: `Data.ACAMPAMENTO` (scripts/autoload/data.gd), índice -1. Símbolos: S início, 1 mesa, 2 vestiário, 3 fogueira, 4 boneco, 5 espaço reservado, 6 totem.
 - Cenário e estações: scripts/acampamento.gd.
 
+## Moeda Fantasmagórica e Loja
+
+- Moeda base do jogo; vai comprar os itens de cada personagem (armas, luvas...) na aba **Loja** (por enquanto só o espaço e o saldo).
+- O saldo aparece no canto de cima do menu (clique abre a Loja).
+- Vencer um capítulo paga: capítulo 1 = 20, e cada capítulo seguinte +10 (capítulo 8 = 90). A **primeira** vitória de cada capítulo paga em dobro.
+- Cada jogador guarda as suas (user://progresso.json, campo "moedas"). Números em scripts/autoload/data.gd (MOEDA_BASE, MOEDA_POR_CAPITULO, MOEDA_PRIMEIRA_VEZ).
+- Ícone: coloque a arte em assets/ui/moeda_fantasmagorica.png e ela substitui o desenho provisório.
+
 ## Menu principal (v15)
 
 A tela inicial tem abas no topo; à direita ficam a versão, **Criar sala**, **Entrar** e a engrenagem de configurações.

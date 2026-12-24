@@ -213,12 +213,40 @@ func _load_progress() -> void:
 	var parsed = load_json(PROGRESS_PATH)
 	if parsed is Dictionary:
 		completed = parsed.get("concluidos", [])
+		moedas = maxi(0, int(parsed.get("moedas", 0)))
 
 func mark_completed(chapter_id: String) -> void:
 	if chapter_id in completed:
 		return
 	completed.append(chapter_id)
-	save_json(PROGRESS_PATH, {"concluidos": completed})
+	_save_progress()
+
+func _save_progress() -> void:
+	save_json(PROGRESS_PATH, {"concluidos": completed, "moedas": moedas})
+
+# ---------- Moeda Fantasmagórica ----------
+# Moeda base do jogo (vai comprar os itens de cada personagem na Loja). Cada um guarda a sua.
+signal moedas_changed
+const MOEDA_NOME := "Moeda Fantasmagórica"
+const MOEDA_PLURAL := "Moedas Fantasmagóricas"
+const MOEDA_BASE := 20 # capítulo 1
+const MOEDA_POR_CAPITULO := 10 # cada capítulo seguinte paga mais
+const MOEDA_PRIMEIRA_VEZ := 2.0 # vencer um capítulo pela primeira vez paga em dobro
+var moedas := 0
+
+## Quanto um capítulo paga ao ser vencido (cresce de mapa em mapa).
+func recompensa(index: int, primeira_vez: bool) -> int:
+	if index < 0:
+		return 0
+	var base := MOEDA_BASE + MOEDA_POR_CAPITULO * index
+	return int(round(base * (MOEDA_PRIMEIRA_VEZ if primeira_vez else 1.0)))
+
+func add_moedas(n: int) -> void:
+	if n == 0:
+		return
+	moedas = maxi(0, moedas + n)
+	_save_progress()
+	moedas_changed.emit()
 
 # ---------- Save ----------
 # Tudo fica em user:// = %APPDATA%\ScaryBoys no Windows (~/.local/share/ScaryBoys no Linux):

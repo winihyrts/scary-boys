@@ -3092,6 +3092,17 @@ func _run_camp() -> void:
 	await frames(12)
 	w = _world()
 	check(not w.hub and not Net.in_camp and w.chapter.get("id", "") == "cap1", "a mesa leva para a missão")
+	# Moeda Fantasmagórica: vencer paga (mais nos mapas seguintes, em dobro na 1ª vez)
+	check(Data.recompensa(0, false) == 20 and Data.recompensa(1, false) == 30 and Data.recompensa(7, false) == 90, "recompensa cresce de mapa em mapa (20, 30... 90)")
+	check(Data.recompensa(0, true) == 40, "primeira vitória paga em dobro")
+	var m0 := Data.moedas
+	var old_done: Array = Data.completed.duplicate()
+	Data.completed.erase("cap1")
+	w._mission_end(true)
+	check(Data.moedas == m0 + 40 and w._reward == 40, "vencer o capítulo 1 pela 1ª vez: +40 moedas (%d → %d)" % [m0, Data.moedas])
+	Data.moedas = m0
+	Data.completed = old_done
+	Data._save_progress()
 	Net.go_to_camp()
 	await frames(12)
 	check(_world().hub, "voltar ao acampamento depois da missão")
@@ -3841,6 +3852,14 @@ func _run_poderes_photos() -> void:
 			for t in ["zumbi", "arqueiro", "aranha"]:
 				for i in randi_range(5, 30):
 					Stats.kill(h, t)
+		var m_old := Data.moedas
+		Data.moedas = 1250
+		Data.moedas_changed.emit()
+		menu.show_tab("loja")
+		await frames(10)
+		await _shot(dir + "/14_loja.png")
+		Data.moedas = m_old
+		Data.moedas_changed.emit()
 		menu.show_tab("estatisticas")
 		await frames(10)
 		await _shot(dir + "/11_estatisticas_todos.png")
