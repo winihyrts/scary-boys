@@ -25,7 +25,7 @@ const BG := Color(0.07, 0.06, 0.09)
 const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
-const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"]] # habilidades e inventário ficam dentro do herói
+const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"]] # habilidades e inventário ficam dentro do herói
 const NOVIDADES := ["Elenco: 1 clique mostra a ficha, 2 cliques abrem o menu", "Raquetador ataca só com a raquete e a bolinha",
 	"Topo do menu só com Jogar, Heróis e Mapa", "Menu do herói: Habilidades, Inventário e Descrição"]
 
@@ -36,6 +36,7 @@ var tab := ""
 var chapter_sel := -1
 var item_sel := {} # {"onde": "vestido"/"bolsa", "chave": tipo ou índice}
 var gear_filter := "" # mochila: tipo escolhido na esquerda ("" = tudo)
+var stats_hero := "" # aba Estatísticas: "" = todos os heróis
 var hero_open := false # aba Heróis: menu do herói aberto (Habilidades · Inventário · Descrição)
 var hero_sub := "habilidades"
 var _embedded := false # dentro do menu do herói: as abas não desenham o próprio cabeçalho
@@ -456,6 +457,7 @@ func _rebuild(animate := false) -> void:
 		"jogar": _view_play(col)
 		"herois": _view_hero_menu(col) if hero_open else _view_heroes(col)
 		"mapa": _view_map(col)
+		"estatisticas": _view_stats(col)
 		"equipamento": _view_gear(col)
 		"habilidades": _view_abilities(col)
 	if animate:
@@ -820,6 +822,100 @@ func _view_description(col: VBoxContainer, c: Dictionary, info: Dictionary) -> v
 	note.add_theme_stylebox_override("panel", panel_style(Color(1, 1, 1, 0.03), NAVY_LINE, 8, 1))
 	d[1].add_child(note)
 	note.add_child(_wrap("Espaço reservado: aqui entra a descrição completa do herói (história, estilo de jogo, dicas, combos e curiosidades). Vamos preencher personagem por personagem.", 14, DIM, 800))
+
+# ---------- ESTATÍSTICAS ----------
+
+const STAT_COR := {"tempo": TEAL, "partidas": MUTED, "vitorias": ACCENT, "abates": RED, "chefes": RED,
+	"dano_causado": RED, "maior_golpe": ACCENT, "dano_recebido": PURPLE, "quedas": PURPLE, "levantou": TEAL,
+	"habilidades": TEAL, "comida": ACCENT, "itens": ACCENT}
+
+func _monster_name(kind: String) -> String:
+	var st: Dictionary = preload("res://scripts/enemy.gd").TYPES.get(kind, {})
+	return str(st.get("nome", kind.capitalize()))
+
+func _view_stats(col: VBoxContainer) -> void:
+	var sel := stats_hero
+	var all := sel == ""
+	var val := func(k: String) -> float: return Stats.total(k) if all else Stats.value(sel, k)
+	var title := "Todos os heróis" if all else _hero_name(sel)
+	var chips := [["Tempo: " + Stats.format("tempo", val.call("tempo")), TEAL], ["Abates: " + Stats.format("abates", val.call("abates")), RED]]
+	if not all:
+		var cls := Fichas.classe(sel)
+		chips.push_front([Fichas.CLASSE_NOME[cls], Fichas.CLASSE_COR[cls]])
+	_header(col, "Estatísticas", title, chips, "Contadas neste computador", [])
+	var row := _row(col)
+	# esquerda: escolher o herói
+	var a := _card("Heróis", "escolha para ver")
+	a[0].custom_minimum_size.x = 400
+	row.add_child(a[0])
+	var todos := _button("Todos os heróis", func():
+		stats_hero = ""
+		_rebuild(), all, 15)
+	a[1].add_child(todos)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	a[1].add_child(grid)
+	for id in Fichas.da_classe("tanque") + Fichas.da_classe("dano") + Fichas.da_classe("controlador"):
+		if not Data.is_playable(id):
+			continue
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 2)
+		cell.add_child(_clickable(_portrait(id, 84, id == sel), func():
+			stats_hero = id
+			_rebuild()))
+		var short := _hero_name(id).get_slice(" ", 0) if id != "devorador" else "Devorador"
+		var n := _label(short, 13, ACCENT if id == sel else MUTED, true)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(n)
+		var t := _label(Stats.format("tempo", Stats.value(id, "tempo")), 12, DIM)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(t)
+		grid.add_child(cell)
+	# meio: os números
+	var b := _card("Números", "desde o começo" if all else "só com esse herói")
+	_grow(b[0])
+	row.add_child(b[0])
+	var tiles := GridContainer.new()
+	tiles.columns = 4
+	tiles.add_theme_constant_override("h_separation", 12)
+	tiles.add_theme_constant_override("v_separation", 12)
+	b[1].add_child(tiles)
+	for k in Stats.ORDEM:
+		var tile := PanelContainer.new()
+		tile.add_theme_stylebox_override("panel", panel_style(Color(1, 1, 1, 0.035), NAVY_LINE, 8, 1))
+		tile.custom_minimum_size = Vector2(170, 84)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 2)
+		tile.add_child(v)
+		v.add_child(_label(str(Stats.CAMPOS[k][0]).to_upper(), 12, DIM, true))
+		v.add_child(_label(Stats.format(k, val.call(k)), 28, STAT_COR.get(k, CREAM), true))
+		tiles.add_child(tile)
+	# curiosidades calculadas
+	var fav: Array = Stats.favorite_kill(sel)
+	var extras := []
+	if int(fav[1]) > 0:
+		extras.append("Monstro que mais derrotou: %s (%d)" % [_monster_name(fav[0]), fav[1]])
+	var mins: float = val.call("tempo") / 60.0
+	if mins >= 1.0:
+		extras.append("Média: %.1f monstros por minuto" % (val.call("abates") / mins))
+	if val.call("partidas") > 0:
+		extras.append("Aproveitamento: %d%% das partidas vencidas" % mini(100, int(round(100.0 * val.call("vitorias") / val.call("partidas")))))
+	if all:
+		var fav_hero := ""
+		var best := 0.0
+		for id in Fichas.HEROIS:
+			if Stats.value(id, "tempo") > best:
+				best = Stats.value(id, "tempo")
+				fav_hero = id
+		if fav_hero != "":
+			extras.append("Herói mais jogado: %s" % _hero_name(fav_hero))
+	if extras.is_empty():
+		extras.append("Jogue uma partida para começar a contar." if val.call("tempo") < 1.0 else "Continue jogando para liberar mais curiosidades.")
+	for e in extras:
+		b[1].add_child(_label("• " + e, 15, CREAM))
 
 # ---------- MAPA ----------
 

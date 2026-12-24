@@ -249,6 +249,18 @@ func _run_solo() -> void:
 	await frames(200)
 	check(archer.hp <= hp_a - 3.0 or not is_instance_valid(archer), "sangramento tira vida com o tempo")
 
+	# --- Estatísticas ---
+	check(Stats.value("palito", "tempo") > 1.0, "estatística: conta o tempo jogado (%.1f s)" % Stats.value("palito", "tempo"))
+	check(Stats.value("palito", "dano_causado") > 0.0 and Stats.value("palito", "maior_golpe") > 0.0, "estatística: conta o dano causado")
+	var ab0 := Stats.value("palito", "abates")
+	var z_st: Node = w.spawn_enemy("zumbi", p.position + Vector3(1.5, 0, 0), 1.0)
+	await frames(2)
+	z_st._last_attacker = p.peer_id
+	z_st.hp = 0.1
+	z_st.take_hit(5.0, Vector3.RIGHT, 0.0, p.peer_id, {})
+	await frames(3)
+	check(Stats.value("palito", "abates") >= ab0 + 1 and Stats.favorite_kill("palito")[0] != "", "estatística: monstro derrotado conta pra quem matou")
+	check(Stats.format("tempo", 3725) == "1h 02min" and Stats.format("tempo", 75) == "1min 15s", "estatística: formato do tempo")
 	# --- Níveis e melhorias ---
 	Prog._data.erase("palito")
 	p._apply_progress(true)
@@ -3597,6 +3609,32 @@ func _run_poderes_photos() -> void:
 		await _shot(dir + "/03_mochila_armas.png")
 		menu.gear_filter = ""
 		menu.item_sel = {}
+		var st_old: Dictionary = Stats._data.duplicate(true)
+		var st_old_t: Dictionary = Stats._abates_tipo.duplicate(true)
+		for h in ["devorador", "raquetador", "palito", "tatame"]:
+			Stats.add(h, "tempo", randf_range(600, 9000))
+			var pt := randi_range(10, 40)
+			Stats.add(h, "partidas", pt)
+			Stats.add(h, "vitorias", randi_range(3, pt))
+			for k in ["abates", "chefes", "dano_causado", "maior_golpe", "dano_recebido", "quedas", "levantou", "habilidades", "comida", "itens"]:
+				Stats.add(h, k, randf_range(3, 40) * (30.0 if k in ["dano_causado", "dano_recebido", "abates"] else 1.0))
+			for t in ["zumbi", "arqueiro", "aranha"]:
+				for i in randi_range(5, 30):
+					Stats.kill(h, t)
+		menu.show_tab("estatisticas")
+		await frames(10)
+		await _shot(dir + "/11_estatisticas_todos.png")
+		menu.stats_hero = "devorador"
+		menu._rebuild()
+		await frames(10)
+		await _shot(dir + "/12_estatisticas_devorador.png")
+		menu.stats_hero = "eclipse"
+		menu._rebuild()
+		await frames(10)
+		await _shot(dir + "/13_estatisticas_vazio.png")
+		Stats._data = st_old
+		Stats._abates_tipo = st_old_t
+		Stats._dirty = false
 		menu.show_tab("herois")
 		await frames(10)
 		await _shot(dir + "/04_elenco.png")

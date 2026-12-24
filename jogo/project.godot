@@ -19,6 +19,7 @@ Prog="*res://scripts/autoload/progressao.gd"
 Itens="*res://scripts/autoload/itens.gd"
 Som="*res://scripts/autoload/som.gd"
 Dev="*res://scripts/autoload/dev.gd"
+Stats="*res://scripts/autoload/estatisticas.gd"
 
 [display]
 

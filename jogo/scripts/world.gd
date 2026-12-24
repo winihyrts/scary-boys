@@ -486,8 +486,9 @@ func _on_players_changed() -> void:
 func on_enemy_died(enemy: Node3D) -> void:
 	# XP pro grupo todo (cada um guarda o seu no próprio computador)
 	var xp: int = Prog.XP_POR_MONSTRO.get(enemy.kind, 5)
+	var killer: int = int(enemy.get("_last_attacker")) if enemy.get("_last_attacker") != null else 0
 	for p in get_tree().get_nodes_in_group("players"):
-		Net.call_peer(p, p.peer_id, "gain_xp", [xp])
+		Net.call_peer(p, p.peer_id, "gain_xp", [xp, str(enemy.kind) if p.peer_id == killer else "", enemy.is_boss()])
 	var luck := team_luck()
 	if enemy.is_boss():
 		# Recompensa do chefe: 2 peças (pelo menos Raras) pra cada jogador
@@ -885,6 +886,11 @@ func _end_mission_later(won: bool) -> void:
 func _mission_end(won: bool) -> void:
 	_ended = true
 	input_blocked = true
+	if is_instance_valid(local_player):
+		Stats.add(local_player.character_id, "partidas")
+		if won:
+			Stats.add(local_player.character_id, "vitorias")
+		Stats.save_now()
 	if won and chapter.has("id"):
 		Data.mark_completed(chapter["id"])
 	_show_end(won)

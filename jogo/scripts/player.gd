@@ -472,6 +472,8 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta)
 
 func _control(delta: float) -> void:
+	if not world._ended:
+		Stats.add(character_id, "tempo", delta)
 	var max_rolls: int = kit.roll_charges() if kit else 1
 	if rolls_left < max_rolls:
 		roll_cd = max(0.0, roll_cd - delta)
@@ -841,6 +843,9 @@ func hit_enemy(enemy: Node, damage: float, dir: Vector3, knockback: float, flags
 		flags["critico"] = true
 	if world.in_zone("apagao", enemy.position) or world.in_zone("apagao", position):
 		damage *= 1.2 # no escuro do Eclipse todo mundo bate mais forte
+	if is_multiplayer_authority():
+		Stats.add(character_id, "dano_causado", damage)
+		Stats.add(character_id, "maior_golpe", damage)
 	Net.call_host(enemy, "take_hit", [damage, dir, knockback, peer_id, flags])
 	_hitstop(flags.get("critico", false) or damage >= 10.0)
 	if hab_on_hit_t > 0 and hab_on_hit.is_valid():
@@ -941,6 +946,7 @@ func take_damage(amount: float, from_pos: Vector3) -> void:
 			hab_on_shield_break.call()
 		if amount <= 0.0:
 			return
+	Stats.add(character_id, "dano_recebido", min(amount, hp))
 	hp = max(0.0, hp - amount)
 	var away := position - from_pos
 	away.y = 0
@@ -990,10 +996,14 @@ func _apply_progress(first: bool) -> void:
 
 ## XP mandado pelo anfitrião quando um monstro morre.
 @rpc("any_peer", "reliable")
-func gain_xp(amount: int) -> void:
+func gain_xp(amount: int, my_kill := "", boss := false) -> void:
 	if not is_multiplayer_authority() or Net.sender_id() != 1:
 		return
 	kills_seen += 1
+	if my_kill != "":
+		Stats.kill(character_id, my_kill)
+	if boss:
+		Stats.add(character_id, "chefes")
 	if hab_on_kill_t > 0 and hab_on_kill.is_valid():
 		hab_on_kill.call()
 	if Itens.has_effect(character_id, "vampiro") and not downed and hp < max_hp:
@@ -1059,6 +1069,7 @@ func host_toast(text: String) -> void:
 func _lose_hp(amount: float, color: Color) -> void:
 	if downed or Dev.god:
 		return
+	Stats.add(character_id, "dano_recebido", min(amount, hp))
 	hp = max(0.0, hp - amount)
 	world.fx_text(position, "-%d" % ceil(amount), color)
 	if hp <= 0:
@@ -1081,6 +1092,7 @@ func receive_item(item: Dictionary) -> void:
 	if item.is_empty():
 		return
 	var result := Itens.receive(character_id, item)
+	Stats.add(character_id, "itens")
 	Som.play("item")
 	var text := Itens.full_name(item) + ": " + Itens.describe(item)
 	match result:
@@ -1096,12 +1108,15 @@ func eat_food(value: int = 1) -> void:
 	var cure := 2.0 * value * (2.0 if Itens.has_effect(character_id, "banquete") else 1.0) # maçã +2, hambúrguer +4, pizza +6
 	hp = min(max_hp, hp + cure)
 	eat_tick += 1
+	Stats.add(character_id, "comida")
 	world.fx_text(position, "+%d" % int(cure), Color(1.0, 0.75, 0.35))
 	Net.call_all(world, "fx_named", ["comida", position, 0.8 + 0.25 * value, Color(0.95, 0.6, 0.3, 0.8), 0.6])
 	if kit:
 		kit.on_food(value)
 
 func _go_down() -> void:
+	if not downed:
+		Stats.add(character_id, "quedas")
 	downed = true
 	hp = 0
 	revive_progress = 0
@@ -1131,6 +1146,7 @@ func _revive_tick(delta: float) -> void:
 			hp = max_hp * min(1.0, 0.5 + folego)
 			revive_progress = 0
 			_invuln = 1.5
+			Stats.add(character_id, "levantou")
 			toast("De pé de novo!")
 	else:
 		revive_progress = max(0.0, revive_progress - delta / (REVIVE_TIME * 2))

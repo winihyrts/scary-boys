@@ -39,6 +39,7 @@ func use_slot(slot: String) -> void:
 	_using = ""
 	if slot_cooldown(slot) > cd_before:
 		p.slot_used[slot] = int(p.slot_used.get(slot, 0)) + 1 # tutorial confere se usou a tecla
+		Stats.add(p.character_id, "habilidades")
 
 ## Tecla em que uma habilidade está equipada ("" se não estiver).
 func key_of(id: String) -> String:
