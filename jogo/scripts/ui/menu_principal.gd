@@ -26,8 +26,8 @@ const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"]] # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Menu do herói: Habilidades, Inventário e Descrição", "Mochila nova com filtro por espaço e arma ou luva",
-	"Tatame e Joelho com mais vida (tanques)", "Habilidades só com abas Do personagem e Universais"]
+const NOVIDADES := ["Elenco: 1 clique mostra a ficha, 2 cliques abrem o menu", "Raquetador ataca só com a raquete e a bolinha",
+	"Topo do menu só com Jogar, Heróis e Mapa", "Menu do herói: Habilidades, Inventário e Descrição"]
 
 var main: Node
 var message := ""
