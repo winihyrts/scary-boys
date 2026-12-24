@@ -1,6 +1,7 @@
 extends PanelContainer
 ## Atualização automática pelo GitHub (canto da tela de título).
-## O jogo consulta a última versão publicada em github.com/winihyrts/scary-boys/releases.
+## O jogo lê atualizacao.json na branch main de github.com/winihyrts/scary-boys
+## (diz a versão mais nova e onde está o zip). Se não achar, tenta a última versão em Releases.
 ## Se ela for mais nova que VERSAO, aparece o botão "Atualizar": baixa o zip da versão,
 ## tira o ScaryBoys.exe de dentro, fecha o jogo, troca o arquivo e abre a versão nova.
 ## O progresso salvo (pasta do usuário) não é tocado.
@@ -9,8 +10,9 @@ extends PanelContainer
 
 const VERSAO := "14"
 const REPO := "winihyrts/scary-boys"
+const MANIFESTO := "https://raw.githubusercontent.com/%s/main/atualizacao.json" % REPO
 const API := "https://api.github.com/repos/%s/releases/latest" % REPO
-const PAGINA := "https://github.com/%s/releases/latest" % REPO
+const PAGINA := "https://github.com/%s" % REPO
 const ZIP_TEMP := "ScaryBoys_update.zip"
 const EXE_NOVO := "ScaryBoys_novo.exe"
 
@@ -68,7 +70,17 @@ static func _parts(v: String) -> Array:
 		out.append(int(piece) if piece.is_valid_int() else 0)
 	return out
 
-## Lê a resposta da API do GitHub e acha o zip do jogo. Devolve {} se não achar.
+## Lê o atualizacao.json: {"versao": "15", "url": ".../ScaryBoys_v15.zip", "tamanho": n, "notas": "..."}
+static func parse_manifest(body: String) -> Dictionary:
+	var data = JSON.parse_string(body)
+	if not data is Dictionary or not data.has("versao") or str(data.get("url", "")) == "":
+		return {}
+	var tag := str(data["versao"])
+	if not tag.begins_with("v"):
+		tag = "v" + tag
+	return {"tag": tag, "url": str(data["url"]), "size": int(data.get("tamanho", 0)), "notas": str(data.get("notas", "")).strip_edges()}
+
+## Lê a resposta da API do GitHub (Releases) e acha o zip do jogo. Devolve {} se não achar.
 static func parse_release(body: String) -> Dictionary:
 	var data = JSON.parse_string(body)
 	if not data is Dictionary or not data.has("tag_name"):
@@ -87,17 +99,26 @@ static func parse_release(body: String) -> Dictionary:
 func _check() -> void:
 	_checked = true
 	_info.text = "Versão v%s · procurando atualização…" % VERSAO
-	_http = HTTPRequest.new()
-	_http.timeout = 10.0
-	add_child(_http)
-	_http.request_completed.connect(func(result: int, code: int, _h, body: PackedByteArray):
-		if result == HTTPRequest.RESULT_SUCCESS and code == 200:
-			_latest = parse_release(body.get_string_from_utf8())
-		_http.queue_free()
-		_show())
-	var err := _http.request(API, ["User-Agent: ScaryBoys", "Accept: application/vnd.github+json"])
-	if err != OK:
-		_show()
+	_fetch(MANIFESTO + "?t=%d" % Time.get_unix_time_from_system(), func(body: String):
+		_latest = parse_manifest(body)
+		if not _latest.is_empty():
+			_show()
+			return
+		_fetch(API, func(body2: String):
+			_latest = parse_release(body2)
+			_show()))
+
+## GET simples; chama done(texto) — texto vazio se deu erro.
+func _fetch(url: String, done: Callable) -> void:
+	var http := HTTPRequest.new()
+	http.timeout = 10.0
+	add_child(http)
+	http.request_completed.connect(func(result: int, code: int, _h, body: PackedByteArray):
+		http.queue_free()
+		done.call(body.get_string_from_utf8() if result == HTTPRequest.RESULT_SUCCESS and code == 200 else ""))
+	if http.request(url, ["User-Agent: ScaryBoys", "Accept: application/vnd.github+json"]) != OK:
+		http.queue_free()
+		done.call("")
 
 func _show() -> void:
 	if _latest.is_empty() or not is_newer(_latest["tag"], VERSAO):

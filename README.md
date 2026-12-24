@@ -3,7 +3,7 @@
 Dungeon crawler cooperativo (1 a 4 jogadores) feito no Godot 4.6, com 9 heróis baseados no nosso grupo de amigos.
 
 ## Baixar e jogar
-- Página de download: **[Releases → última versão](https://github.com/winihyrts/scary-boys/releases/latest)**
+- Página de download: **[branch downloads](https://github.com/winihyrts/scary-boys/tree/downloads)** (sempre a versão mais nova)
 - Baixe o `ScaryBoys_vXX.zip`, descompacte numa pasta comum (Área de Trabalho, Documentos…) e abra o `ScaryBoys.exe`.
 - Depois disso o jogo **se atualiza sozinho**: quando sair versão nova aparece o botão **Atualizar** na tela de título. Veja [ATUALIZACOES.md](ATUALIZACOES.md).
 

@@ -63,7 +63,7 @@ Elimar **Copo de Gelo**, Mister **Palestra Motivacional**.
 ## Atualização automática (v14)
 
 A tela de título mostra a versão no canto. Quando sai uma versão nova no GitHub
-(https://github.com/winihyrts/scary-boys/releases), aparece o botão **Atualizar**: o jogo baixa, troca o `.exe` e abre de novo.
+(https://github.com/winihyrts/scary-boys), aparece o botão **Atualizar**: o jogo baixa, troca o `.exe` e abre de novo.
 O progresso salvo não é tocado. Detalhes e como publicar: `ATUALIZACOES.md` na raiz do projeto.
 
 ## Impacto dos golpes (v14)

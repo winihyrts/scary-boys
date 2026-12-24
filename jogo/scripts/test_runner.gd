@@ -2958,7 +2958,10 @@ func _run_updater() -> void:
 	var body := JSON.stringify({"tag_name": "v15", "body": "Novidades", "assets": [{"name": "codigo.txt", "browser_download_url": "x", "size": 1}, {"name": "ScaryBoys_v15.zip", "browser_download_url": "https://exemplo/ScaryBoys_v15.zip", "size": 45000000}]})
 	var r: Dictionary = U.parse_release(body)
 	check(r.get("tag") == "v15" and str(r.get("url")).ends_with("ScaryBoys_v15.zip") and r.get("size") == 45000000, "acha o zip na versão publicada")
-	check(U.parse_release("{}").is_empty() and U.parse_release("lixo").is_empty(), "resposta estranha não quebra")
+	check(U.parse_release("{}").is_empty() and U.parse_release("[]").is_empty(), "resposta estranha não quebra")
+	var m: Dictionary = U.parse_manifest(JSON.stringify({"versao": "15", "url": "https://raw.githubusercontent.com/x/downloads/ScaryBoys_v15.zip", "tamanho": 43000000, "notas": "oi"}))
+	check(m.get("tag") == "v15" and str(m.get("url")).ends_with(".zip") and m.get("size") == 43000000, "lê o atualizacao.json")
+	check(U.parse_manifest("{}").is_empty() and U.parse_manifest(JSON.stringify({"versao": "15"})).is_empty(), "atualizacao.json incompleto é ignorado")
 	# zip falso com um .exe dentro de uma pasta
 	var dir := OS.get_user_data_dir().path_join("teste_atualizador")
 	DirAccess.make_dir_recursive_absolute(dir)
