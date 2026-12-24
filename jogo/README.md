@@ -53,7 +53,9 @@ Chegue perto de algo e aperte **[F]**:
 
 ## Moeda Fantasmagórica e Loja
 
-- Moeda base do jogo; vai comprar os itens de cada personagem (armas, luvas...) na aba **Loja** (por enquanto só o espaço e o saldo).
+- Moeda base do jogo; compra itens na aba **Loja**.
+- **Loja diária** (scripts/loja.gd): uma aba por tipo de item (arma, luva, pulseira, armadura, escudo, bota, colar), cada uma com 4 ofertas (comum, rara, épica, lendária). As ofertas são iguais o dia todo e mudam à meia-noite (hora do computador); cada oferta só pode ser comprada uma vez por dia; a peça vai para a bolsa. Preço: 40 / 100 / 220 / 450, +25% por capítulo vencido (as peças também ficam mais fortes).
+- Próximo passo (quando os itens próprios de cada herói existirem): entrar na loja, com as raridades altas aparecendo menos.
 - O saldo aparece no canto de cima do menu (clique abre a Loja).
 - Vencer um capítulo paga: capítulo 1 = 20, e cada capítulo seguinte +10 (capítulo 8 = 90). A **primeira** vitória de cada capítulo paga em dobro.
 - Cada jogador guarda as suas (user://progresso.json, campo "moedas"). Números em scripts/autoload/data.gd (MOEDA_BASE, MOEDA_POR_CAPITULO, MOEDA_PRIMEIRA_VEZ).

@@ -235,6 +235,15 @@ func receive(character_id: String, item: Dictionary) -> String:
 	changed.emit()
 	return result
 
+## Põe direto na bolsa (compra da loja). Devolve false se a bolsa estiver cheia.
+func add_to_bag(item: Dictionary) -> bool:
+	item = sanitize(item)
+	if item.is_empty() or not _to_bag(item):
+		return false
+	_save()
+	changed.emit()
+	return true
+
 func _to_bag(item: Dictionary) -> bool:
 	if _bag.size() >= BAG_SIZE:
 		return false

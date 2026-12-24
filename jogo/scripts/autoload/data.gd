@@ -214,6 +214,12 @@ func _load_progress() -> void:
 	if parsed is Dictionary:
 		completed = parsed.get("concluidos", [])
 		moedas = maxi(0, int(parsed.get("moedas", 0)))
+		var lj = parsed.get("loja", {})
+		if lj is Dictionary:
+			loja_dia = str(lj.get("dia", ""))
+			loja_comprados = []
+			for x in lj.get("comprados", []):
+				loja_comprados.append(str(x))
 
 func mark_completed(chapter_id: String) -> void:
 	if chapter_id in completed:
@@ -222,7 +228,7 @@ func mark_completed(chapter_id: String) -> void:
 	_save_progress()
 
 func _save_progress() -> void:
-	save_json(PROGRESS_PATH, {"concluidos": completed, "moedas": moedas})
+	save_json(PROGRESS_PATH, {"concluidos": completed, "moedas": moedas, "loja": {"dia": loja_dia, "comprados": loja_comprados}})
 
 # ---------- Moeda Fantasmagórica ----------
 # Moeda base do jogo (vai comprar os itens de cada personagem na Loja). Cada um guarda a sua.
@@ -233,6 +239,8 @@ const MOEDA_BASE := 20 # capítulo 1
 const MOEDA_POR_CAPITULO := 10 # cada capítulo seguinte paga mais
 const MOEDA_PRIMEIRA_VEZ := 2.0 # vencer um capítulo pela primeira vez paga em dobro
 var moedas := 0
+var loja_dia := "" # dia das ofertas da loja (troca à meia-noite)
+var loja_comprados: Array = [] # ofertas já compradas hoje
 
 ## Quanto um capítulo paga ao ser vencido (cresce de mapa em mapa).
 func recompensa(index: int, primeira_vez: bool) -> int:
@@ -243,6 +251,7 @@ func recompensa(index: int, primeira_vez: bool) -> int:
 
 func add_moedas(n: int) -> void:
 	if n == 0:
+		_save_progress()
 		return
 	moedas = maxi(0, moedas + n)
 	_save_progress()

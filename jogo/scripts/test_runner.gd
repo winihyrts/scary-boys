@@ -3103,6 +3103,27 @@ func _run_camp() -> void:
 	Data.moedas = m0
 	Data.completed = old_done
 	Data._save_progress()
+	# Loja diária
+	var LJ := preload("res://scripts/loja.gd")
+	check(Itens.ORDEM.all(func(t): return LJ.offers(t).size() == 4), "loja: uma aba por tipo de item, 4 ofertas em cada")
+	var o1: Array = LJ.offers("luva")
+	var o2: Array = LJ.offers("luva")
+	check(Itens.full_name(o1[2]["item"]) == Itens.full_name(o2[2]["item"]) and o1[2]["item"]["stats"] == o2[2]["item"]["stats"], "loja: mesmas ofertas o dia todo")
+	check(o1.map(func(o): return o["item"]["raridade"]) == ["comum", "raro", "epico", "lendario"], "loja: comum, rara, épica e lendária")
+	check(LJ.seconds_to_reset() > 0 and LJ.seconds_to_reset() <= 86400, "loja: renova à meia-noite")
+	var mm := Data.moedas
+	var bag0 := Itens.bag().size()
+	Data.moedas = 0
+	check(LJ.buy(o1[0]) == "moedas", "loja: sem moedas não compra")
+	Data.moedas = 10000
+	check(LJ.buy(o1[0]) == "ok" and Data.moedas == 10000 - int(o1[0]["preco"]) and Itens.bag().size() == bag0 + 1, "loja: comprar desconta as moedas e põe na bolsa")
+	check(LJ.buy(o1[0]) == "comprado" and LJ.offers("luva")[0]["comprado"], "loja: cada oferta só uma vez por dia")
+	Data.loja_dia = "1999-01-01"
+	check(not LJ.offers("luva")[0]["comprado"], "loja: virou o dia, ofertas novas")
+	Data.moedas = mm
+	Data.loja_comprados = []
+	Itens.reset_for_tests()
+	Data._save_progress()
 	Net.go_to_camp()
 	await frames(12)
 	check(_world().hub, "voltar ao acampamento depois da missão")
@@ -3858,6 +3879,11 @@ func _run_poderes_photos() -> void:
 		menu.show_tab("loja")
 		await frames(10)
 		await _shot(dir + "/14_loja.png")
+		menu.shop_tab = "colar"
+		menu._rebuild()
+		await frames(10)
+		await _shot(dir + "/15_loja_colar.png")
+		menu.shop_tab = "arma"
 		Data.moedas = m_old
 		Data.moedas_changed.emit()
 		menu.show_tab("estatisticas")

@@ -858,52 +858,107 @@ func _refresh_coins() -> void:
 	if is_instance_valid(_coin_label):
 		_coin_label.text = str(Data.moedas)
 
-## Loja: por enquanto só o espaço e o saldo. Os itens de cada personagem entram depois.
+## Loja diária: uma aba por tipo de item; 4 peças por aba (comum, rara, épica, lendária); renova à meia-noite.
+const Loja := preload("res://scripts/loja.gd")
+var shop_tab := "arma"
+var shop_msg := ""
+
 func _view_shop(col: VBoxContainer) -> void:
-	_header(col, "Loja", "Loja", [[Data.MOEDA_PLURAL + ": %d" % Data.moedas, PURPLE]], "Itens de cada herói (armas, luvas...) em breve", [])
+	_header(col, "Loja diária", "Loja", [[Data.MOEDA_PLURAL + ": %d" % Data.moedas, PURPLE], ["Renova em " + Loja.reset_text(), TEAL]],
+		"As ofertas mudam todo dia à meia-noite", [])
+	# abas: uma por tipo de item
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	col.add_child(tabs)
+	for t in Itens.ORDEM:
+		var nome := str(Itens.TIPOS[t]["nome"]).get_slice(" ", 0)
+		tabs.add_child(_button("%s  %s" % [Itens.TIPOS[t]["icone"], nome], func():
+			shop_tab = t
+			shop_msg = ""
+			_rebuild(), t == shop_tab, 16))
 	var row := _row(col)
-	var a := _card("Em breve", "a loja abre numa próxima versão")
+	var a := _card(str(Itens.TIPOS[shop_tab]["nome"]), "ofertas de hoje · a peça vai para a bolsa")
 	_grow(a[0])
 	row.add_child(a[0])
-	var big := HBoxContainer.new()
-	big.add_theme_constant_override("separation", 18)
-	a[1].add_child(big)
-	var ic: Control = Moeda.new()
-	ic.custom_minimum_size = Vector2(96, 96)
-	big.add_child(ic)
-	var v := VBoxContainer.new()
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	big.add_child(v)
-	v.add_child(_label(Data.MOEDA_PLURAL.to_upper(), 16, PURPLE, true))
-	v.add_child(_label("%d" % Data.moedas, 44, Color("e6dcff"), true))
-	a[1].add_child(_wrap("A Moeda Fantasmagórica é a moeda do jogo. Aqui você vai comprar os itens de cada personagem, como armas e luvas. Ganhe vencendo capítulos: quanto mais longe o mapa, mais moedas.", 16, CREAM, 820))
-	var note := PanelContainer.new()
-	note.add_theme_stylebox_override("panel", panel_style(Color(1, 1, 1, 0.03), NAVY_LINE, 8, 1))
-	a[1].add_child(note)
-	note.add_child(_wrap("Espaço reservado: as vitrines de itens de cada herói entram aqui.", 14, DIM, 800))
-	var b := _card("Quanto cada capítulo paga", "primeira vitória paga em dobro")
-	b[0].custom_minimum_size.x = 470
+	var grid := HBoxContainer.new()
+	grid.add_theme_constant_override("separation", 14)
+	a[1].add_child(grid)
+	for off in Loja.offers(shop_tab):
+		grid.add_child(_offer_card(off))
+	if shop_msg != "":
+		a[1].add_child(_label(shop_msg, 16, ACCENT))
+	a[1].add_child(_label("Bolsa: %d de %d" % [Itens.bag().size(), Itens.BAG_SIZE], 14, DIM))
+	# direita: saldo e quanto cada capítulo paga
+	var b := _card("Como ganhar moedas", "primeira vitória paga em dobro")
+	b[0].custom_minimum_size.x = 430
 	row.add_child(b[0])
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 8)
-	b[1].add_child(grid)
+	var big := HBoxContainer.new()
+	big.add_theme_constant_override("separation", 12)
+	b[1].add_child(big)
+	var ic: Control = Moeda.new()
+	ic.custom_minimum_size = Vector2(54, 54)
+	big.add_child(ic)
+	var bal := _label("%d" % Data.moedas, 36, Color("e6dcff"), true)
+	bal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	big.add_child(bal)
+	var tbl := GridContainer.new()
+	tbl.columns = 4
+	tbl.add_theme_constant_override("h_separation", 8)
+	tbl.add_theme_constant_override("v_separation", 6)
+	b[1].add_child(tbl)
 	for i in Data.chapters.size():
 		var ch: Dictionary = Data.chapters[i]
 		var done: bool = ch.get("id", "") in Data.completed
-		var n := _label("%s · %s" % [_chapter_number(ch), _chapter_short(ch).replace("Ilha da Fome: ", "")], 15, CREAM if Data.chapter_unlocked(i) else DIM)
+		var n := _label("%s · %s" % [_chapter_number(ch), _chapter_short(ch).replace("Ilha da Fome: ", "")], 13, CREAM if Data.chapter_unlocked(i) else DIM)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(n)
+		tbl.add_child(n)
 		var ic2: Control = Moeda.new()
-		ic2.custom_minimum_size = Vector2(20, 20)
+		ic2.custom_minimum_size = Vector2(16, 16)
 		ic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		grid.add_child(ic2)
-		var amt := _label("%d" % Data.recompensa(i, not done), 16, PURPLE, true)
-		amt.custom_minimum_size.x = 44
+		tbl.add_child(ic2)
+		var amt := _label("%d" % Data.recompensa(i, not done), 14, PURPLE, true)
+		amt.custom_minimum_size.x = 36
 		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		grid.add_child(amt)
-		grid.add_child(_label("(1ª vez)" if not done else "", 13, DIM))
+		tbl.add_child(amt)
+		tbl.add_child(_label("(1ª vez)" if not done else "", 12, DIM))
+
+func _offer_card(off: Dictionary) -> Control:
+	var item: Dictionary = off["item"]
+	var rar: Dictionary = Itens.RARIDADES[item["raridade"]]
+	var cor: Color = rar["cor"]
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", panel_style(Color(cor.r, cor.g, cor.b, 0.08), cor if not off["comprado"] else NAVY_LINE, 10, 2))
+	p.custom_minimum_size = Vector2(240, 360)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	var icon := _label(str(Itens.TIPOS[item["tipo"]]["icone"]), 56, cor if not off["comprado"] else DIM)
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(icon)
+	v.add_child(_chip(str(rar["nome"]).to_upper(), cor))
+	v.add_child(_wrap(Itens.full_name(item), 16, CREAM, 210))
+	v.add_child(_wrap(Itens.describe(item), 14, MUTED, 210))
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sp)
+	var pr := HBoxContainer.new()
+	pr.add_theme_constant_override("separation", 6)
+	var ic: Control = Moeda.new()
+	ic.custom_minimum_size = Vector2(24, 24)
+	pr.add_child(ic)
+	pr.add_child(_label("%d" % off["preco"], 22, PURPLE if Data.moedas >= int(off["preco"]) else RED, true))
+	v.add_child(pr)
+	var b := _button("COMPRADO" if off["comprado"] else "COMPRAR", func():
+		match Loja.buy(off):
+			"ok": shop_msg = "Comprou %s! Está na bolsa (Heróis › Inventário)." % Itens.full_name(item)
+			"moedas": shop_msg = "Faltam %d moedas." % (int(off["preco"]) - Data.moedas)
+			"bolsa": shop_msg = "Bolsa cheia! Jogue algo fora no Inventário."
+			"comprado": shop_msg = "Essa você já comprou hoje."
+		_rebuild(), not off["comprado"], 16)
+	b.disabled = off["comprado"]
+	v.add_child(b)
+	return p
 
 # ---------- ESTATÍSTICAS ----------
 
