@@ -63,6 +63,8 @@ func of(character_id: String) -> Dictionary:
 func add(character_id: String, campo: String, amount: float = 1.0) -> void:
 	if character_id == "" or not CAMPOS.has(campo) or amount <= 0.0:
 		return
+	if Net.in_camp:
+		return # Santuário da SB é treino: nada conta (dano, golpes, habilidades, bonecos...)
 	var d := of(character_id)
 	if campo in MAXIMOS:
 		d[campo] = max(float(d[campo]), amount)
@@ -71,6 +73,8 @@ func add(character_id: String, campo: String, amount: float = 1.0) -> void:
 	_mark()
 
 func kill(character_id: String, kind: String) -> void:
+	if Net.in_camp or kind == "boneco":
+		return
 	add(character_id, "abates")
 	if not _abates_tipo.has(character_id):
 		_abates_tipo[character_id] = {}

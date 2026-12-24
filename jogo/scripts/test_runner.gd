@@ -3068,6 +3068,15 @@ func _run_camp() -> void:
 	var t0 := Stats.value("raquetador", "tempo")
 	await frames(30)
 	check(Stats.value("raquetador", "tempo") == t0, "tempo no acampamento não conta como jogado")
+	var antes: Dictionary = Stats.of("raquetador").duplicate()
+	var dd: Node = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "boneco")[1]
+	for i in 3:
+		p.hit_enemy(dd, 30.0, Vector3.FORWARD, 0.0, {})
+		await frames(2)
+	p.kit.slot_cd = {}
+	p.kit.use_slot("e")
+	await frames(3)
+	check(Stats.of("raquetador") == antes, "bater, derrubar boneco e usar habilidade no Santuário não conta nas estatísticas")
 	# fogueira e vestiário abrem
 	w.camp.open_invite()
 	check(w.camp.panel_open(), "fogueira abre o painel de chamar amigos")

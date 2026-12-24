@@ -47,7 +47,7 @@ Chegue perto de algo e aperte **[F]**:
 
 - Amigos podem entrar enquanto o grupo está no Santuário (na missão, não).
 - Ao terminar uma missão, "Voltar ao Santuário da SB".
-- Tempo no Santuário não conta nas Estatísticas.
+- Nada feito no Santuário conta nas Estatísticas (tempo, dano, golpes, habilidades, bonecos).
 - Mapa: `Data.ACAMPAMENTO` (scripts/autoload/data.gd), índice -1. Símbolos: S início, 1 mesa, 2 vestiário, 3 fogueira, 4 boneco, 5 espaço reservado, 6 totem.
 - Cenário e estações: scripts/acampamento.gd.
 
