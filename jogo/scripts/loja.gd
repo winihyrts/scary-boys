@@ -1,9 +1,10 @@
 extends RefCounted
-## Loja diária: uma vitrine para cada tipo de item (arma, luva, pulseira, armadura, escudo, bota, colar).
-## Cada vitrine tem uma peça de cada raridade (comum, rara, épica, lendária). As ofertas são as mesmas
+## Loja diária: UMA peça de cada tipo (arma, luva, pulseira, armadura, escudo, bota, colar).
+## A raridade de cada peça é sorteada com as chances de CHANCES. As ofertas são as mesmas
 ## o dia inteiro e mudam à meia-noite (hora do computador). Compra com Moedas Fantasmagóricas; a peça vai pra bolsa.
 
-const RARIDADES := ["comum", "raro", "epico", "lendario"]
+## Chance de cada raridade aparecer (em %). PROVISÓRIO: os números finais serão definidos depois.
+const CHANCES := {"comum": 50.0, "raro": 30.0, "epico": 15.0, "lendario": 5.0}
 ## Preço base por raridade (sobe um pouco conforme o progresso, junto com a força das peças).
 const PRECO := {"comum": 40, "raro": 100, "epico": 220, "lendario": 450}
 const PRECO_POR_TIER := 0.25
@@ -28,18 +29,31 @@ static func tier() -> int:
 static func price(raridade: String) -> int:
 	return int(round(PRECO[raridade] * (1.0 + PRECO_POR_TIER * tier())))
 
-## Ofertas de hoje para um tipo: [{id, item, preco, comprado}]. Mesmo dia = mesmas peças.
-static func offers(tipo: String) -> Array:
+## Sorteia a raridade com as chances de CHANCES (r entre 0 e 1).
+static func roll_rarity(r: float) -> String:
+	var total := 0.0
+	for k in CHANCES:
+		total += float(CHANCES[k])
+	var acc := 0.0
+	for k in CHANCES:
+		acc += float(CHANCES[k]) / total
+		if r < acc:
+			return k
+	return CHANCES.keys()[-1]
+
+## Oferta de hoje de um tipo: {id, item, preco, comprado}. Mesmo dia = mesma peça.
+static func offer(tipo: String) -> Dictionary:
 	_check_day()
-	var out := []
-	var day := today()
-	for r in RARIDADES:
-		var id := "%s:%s:%s" % [day, tipo, r]
-		seed(hash(id))
-		var item := Itens.make(tipo, r, tier())
-		randomize()
-		out.append({"id": id, "item": item, "preco": price(r), "comprado": id in Data.loja_comprados})
-	return out
+	var id := "%s:%s" % [today(), tipo]
+	seed(hash(id))
+	var rar := roll_rarity(randf())
+	var item := Itens.make(tipo, rar, tier())
+	randomize()
+	return {"id": id, "item": item, "preco": price(rar), "comprado": id in Data.loja_comprados}
+
+## Todas as ofertas de hoje: uma de cada tipo, na ordem do equipamento.
+static func offers() -> Array:
+	return Itens.ORDEM.map(func(t): return offer(t))
 
 ## Compra: "ok", "comprado" (já levou hoje), "moedas" (falta dinheiro) ou "bolsa" (bolsa cheia).
 static func buy(offer: Dictionary) -> String:

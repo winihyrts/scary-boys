@@ -858,69 +858,51 @@ func _refresh_coins() -> void:
 	if is_instance_valid(_coin_label):
 		_coin_label.text = str(Data.moedas)
 
-## Loja diária: uma aba por tipo de item; 4 peças por aba (comum, rara, épica, lendária); renova à meia-noite.
+## Loja diária: uma peça de cada tipo, raridade sorteada; renova à meia-noite.
 const Loja := preload("res://scripts/loja.gd")
-var shop_tab := "arma"
 var shop_msg := ""
 
 func _view_shop(col: VBoxContainer) -> void:
 	_header(col, "Loja diária", "Loja", [[Data.MOEDA_PLURAL + ": %d" % Data.moedas, PURPLE], ["Renova em " + Loja.reset_text(), TEAL]],
-		"As ofertas mudam todo dia à meia-noite", [])
-	# abas: uma por tipo de item
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	col.add_child(tabs)
-	for t in Itens.ORDEM:
-		var nome := str(Itens.TIPOS[t]["nome"]).get_slice(" ", 0)
-		tabs.add_child(_button("%s  %s" % [Itens.TIPOS[t]["icone"], nome], func():
-			shop_tab = t
-			shop_msg = ""
-			_rebuild(), t == shop_tab, 16))
+		"Uma peça de cada tipo · raridade sorteada · muda todo dia à meia-noite", [])
 	var row := _row(col)
-	var a := _card(str(Itens.TIPOS[shop_tab]["nome"]), "ofertas de hoje · a peça vai para a bolsa")
+	var a := _card("Ofertas de hoje", "a peça comprada vai para a bolsa")
 	_grow(a[0])
 	row.add_child(a[0])
 	var grid := HBoxContainer.new()
-	grid.add_theme_constant_override("separation", 14)
+	grid.add_theme_constant_override("separation", 10)
 	a[1].add_child(grid)
-	for off in Loja.offers(shop_tab):
+	for off in Loja.offers():
 		grid.add_child(_offer_card(off))
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 18)
+	a[1].add_child(foot)
+	foot.add_child(_label("Bolsa: %d de %d" % [Itens.bag().size(), Itens.BAG_SIZE], 14, DIM))
+	var ch_txt := []
+	for k in Loja.CHANCES:
+		ch_txt.append("%s %d%%" % [Itens.RARIDADES[k]["nome"], int(Loja.CHANCES[k])])
+	foot.add_child(_label("Chances: " + " · ".join(ch_txt), 14, DIM))
 	if shop_msg != "":
 		a[1].add_child(_label(shop_msg, 16, ACCENT))
-	a[1].add_child(_label("Bolsa: %d de %d" % [Itens.bag().size(), Itens.BAG_SIZE], 14, DIM))
-	# direita: saldo e quanto cada capítulo paga
-	var b := _card("Como ganhar moedas", "primeira vitória paga em dobro")
-	b[0].custom_minimum_size.x = 430
-	row.add_child(b[0])
-	var big := HBoxContainer.new()
-	big.add_theme_constant_override("separation", 12)
-	b[1].add_child(big)
-	var ic: Control = Moeda.new()
-	ic.custom_minimum_size = Vector2(54, 54)
-	big.add_child(ic)
-	var bal := _label("%d" % Data.moedas, 36, Color("e6dcff"), true)
-	bal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	big.add_child(bal)
-	var tbl := GridContainer.new()
-	tbl.columns = 4
-	tbl.add_theme_constant_override("h_separation", 8)
-	tbl.add_theme_constant_override("v_separation", 6)
-	b[1].add_child(tbl)
+	# embaixo: saldo e quanto cada capítulo paga
+	var b := _card("Como ganhar moedas", "vença capítulos · a primeira vitória paga em dobro")
+	b[0].size_flags_vertical = Control.SIZE_SHRINK_END
+	col.add_child(b[0])
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 22)
+	b[1].add_child(line)
 	for i in Data.chapters.size():
 		var ch: Dictionary = Data.chapters[i]
 		var done: bool = ch.get("id", "") in Data.completed
-		var n := _label("%s · %s" % [_chapter_number(ch), _chapter_short(ch).replace("Ilha da Fome: ", "")], 13, CREAM if Data.chapter_unlocked(i) else DIM)
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tbl.add_child(n)
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 4)
+		cell.add_child(_label("Cap. %d" % (i + 1), 14, CREAM if Data.chapter_unlocked(i) else DIM))
 		var ic2: Control = Moeda.new()
 		ic2.custom_minimum_size = Vector2(16, 16)
 		ic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tbl.add_child(ic2)
-		var amt := _label("%d" % Data.recompensa(i, not done), 14, PURPLE, true)
-		amt.custom_minimum_size.x = 36
-		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		tbl.add_child(amt)
-		tbl.add_child(_label("(1ª vez)" if not done else "", 12, DIM))
+		cell.add_child(ic2)
+		cell.add_child(_label("%d" % Data.recompensa(i, not done), 14, PURPLE, true))
+		line.add_child(cell)
 
 func _offer_card(off: Dictionary) -> Control:
 	var item: Dictionary = off["item"]
@@ -928,17 +910,18 @@ func _offer_card(off: Dictionary) -> Control:
 	var cor: Color = rar["cor"]
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", panel_style(Color(cor.r, cor.g, cor.b, 0.08), cor if not off["comprado"] else NAVY_LINE, 10, 2))
-	p.custom_minimum_size = Vector2(240, 360)
+	p.custom_minimum_size = Vector2(190, 400)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	p.add_child(v)
-	var icon := _label(str(Itens.TIPOS[item["tipo"]]["icone"]), 56, cor if not off["comprado"] else DIM)
+	var icon := _label(str(Itens.TIPOS[item["tipo"]]["icone"]), 48, cor if not off["comprado"] else DIM)
 	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(icon)
 	v.add_child(_chip(str(rar["nome"]).to_upper(), cor))
-	v.add_child(_wrap(Itens.full_name(item), 16, CREAM, 210))
-	v.add_child(_wrap(Itens.describe(item), 14, MUTED, 210))
+	v.add_child(_label(str(Itens.TIPOS[item["tipo"]]["nome"]).to_upper(), 13, DIM, true))
+	v.add_child(_wrap(Itens.full_name(item), 15, CREAM, 165))
+	v.add_child(_wrap(Itens.describe(item), 13, MUTED, 165))
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sp)

@@ -3105,11 +3105,16 @@ func _run_camp() -> void:
 	Data._save_progress()
 	# Loja diária
 	var LJ := preload("res://scripts/loja.gd")
-	check(Itens.ORDEM.all(func(t): return LJ.offers(t).size() == 4), "loja: uma aba por tipo de item, 4 ofertas em cada")
-	var o1: Array = LJ.offers("luva")
-	var o2: Array = LJ.offers("luva")
-	check(Itens.full_name(o1[2]["item"]) == Itens.full_name(o2[2]["item"]) and o1[2]["item"]["stats"] == o2[2]["item"]["stats"], "loja: mesmas ofertas o dia todo")
-	check(o1.map(func(o): return o["item"]["raridade"]) == ["comum", "raro", "epico", "lendario"], "loja: comum, rara, épica e lendária")
+	var offs: Array = LJ.offers()
+	check(offs.size() == Itens.ORDEM.size() and offs.map(func(o): return o["item"]["tipo"]) == Itens.ORDEM, "loja: uma peça de cada tipo (%d)" % offs.size())
+	var o1: Array = [LJ.offer("luva")]
+	var o2: Array = [LJ.offer("luva")]
+	check(Itens.full_name(o1[0]["item"]) == Itens.full_name(o2[0]["item"]) and o1[0]["item"]["stats"] == o2[0]["item"]["stats"], "loja: mesma oferta o dia todo")
+	var cnt := {}
+	for k in 4000:
+		var r := LJ.roll_rarity(randf())
+		cnt[r] = int(cnt.get(r, 0)) + 1
+	check(cnt.get("comum", 0) > cnt.get("raro", 0) and cnt.get("raro", 0) > cnt.get("epico", 0) and cnt.get("epico", 0) > cnt.get("lendario", 0) and cnt.get("lendario", 0) > 0, "loja: raridade sorteada, rara aparece menos (%s)" % cnt)
 	check(LJ.seconds_to_reset() > 0 and LJ.seconds_to_reset() <= 86400, "loja: renova à meia-noite")
 	var mm := Data.moedas
 	var bag0 := Itens.bag().size()
@@ -3117,9 +3122,9 @@ func _run_camp() -> void:
 	check(LJ.buy(o1[0]) == "moedas", "loja: sem moedas não compra")
 	Data.moedas = 10000
 	check(LJ.buy(o1[0]) == "ok" and Data.moedas == 10000 - int(o1[0]["preco"]) and Itens.bag().size() == bag0 + 1, "loja: comprar desconta as moedas e põe na bolsa")
-	check(LJ.buy(o1[0]) == "comprado" and LJ.offers("luva")[0]["comprado"], "loja: cada oferta só uma vez por dia")
+	check(LJ.buy(o1[0]) == "comprado" and LJ.offer("luva")["comprado"], "loja: cada oferta só uma vez por dia")
 	Data.loja_dia = "1999-01-01"
-	check(not LJ.offers("luva")[0]["comprado"], "loja: virou o dia, ofertas novas")
+	check(not LJ.offer("luva")["comprado"], "loja: virou o dia, ofertas novas")
 	Data.moedas = mm
 	Data.loja_comprados = []
 	Itens.reset_for_tests()
@@ -3879,11 +3884,7 @@ func _run_poderes_photos() -> void:
 		menu.show_tab("loja")
 		await frames(10)
 		await _shot(dir + "/14_loja.png")
-		menu.shop_tab = "colar"
-		menu._rebuild()
-		await frames(10)
-		await _shot(dir + "/15_loja_colar.png")
-		menu.shop_tab = "arma"
+
 		Data.moedas = m_old
 		Data.moedas_changed.emit()
 		menu.show_tab("estatisticas")
