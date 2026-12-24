@@ -26,8 +26,8 @@ const RED := Color("ff8a7a")
 const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"]] # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Elenco: 1 clique mostra a ficha, 2 cliques abrem o menu", "Raquetador ataca só com a raquete e a bolinha",
-	"Topo do menu só com Jogar, Heróis e Mapa", "Menu do herói: Habilidades, Inventário e Descrição"]
+const NOVIDADES := ["Santuário da SB: ilha antes das missões ([F] nas estações)", "Mesa de Mapas, Vestiário, Fogueira e bonecos de treino",
+	"Chame os amigos pela Fogueira, direto no Santuário", "Nova aba Estatísticas com os números de cada herói"]
 
 var main: Node
 var message := ""
