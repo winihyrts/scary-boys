@@ -289,7 +289,7 @@ Todo chefe derrotado dá **o seu item único** (vermelho) pra cada jogador, alé
 ## Drops
 
 Cada monstro derrotado: 42% de chance de comida e 12% de vida (mais com sorte).
-Chance de peça (máximo 10%, mesmo com sorte): morcego 0,5%, aranha 1%, zumbi 1,5%, arqueiro 2%, fantasma 2,5%, cultista 3%, lamentadora 4%, bruto 6%, ninho 6,5%, golem 7%, armadura 8%, gladiador 9%, mímico 10% (vezes 1 + sorte, até 10%). Baús e chefes continuam iguais. Tabela em `ITEM_DROP` (scripts/world.gd).
+Chance base de peça (máximo 10%; a sorte do Colar e dos heróis com sorte multiplica e pode passar disso): morcego 0,5%, aranha 1%, zumbi 1,5%, arqueiro 2%, fantasma 2,5%, cultista 3%, lamentadora 4%, bruto 6%, ninho 6,5%, golem 7%, armadura 8%, gladiador 9%, mímico 10% (vezes 1 + sorte). Baús e chefes continuam iguais. Tabela em `ITEM_DROP` (scripts/world.gd).
 
 ## Save (progresso salvo)
 

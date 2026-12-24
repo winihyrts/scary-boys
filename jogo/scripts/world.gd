@@ -56,7 +56,8 @@ var _end_panel: PanelContainer
 ## Drops: chance de comida/vida por monstro, e de equipamento por tipo de monstro.
 const FOOD_DROP := 0.42
 const LIFE_DROP := 0.12
-## Chance de um monstro comum soltar item (máximo 10%, mesmo com sorte). Baús e chefes à parte.
+## Chance base de um monstro comum soltar item (no máximo 10%). A sorte do grupo multiplica
+## e pode passar disso. Baús e chefes à parte.
 const ITEM_DROP_MAX := 0.10
 const ITEM_DROP := {"morcego": 0.005, "aranha": 0.01,
 	"zumbi": 0.015, "rastejante": 0.015, "catador": 0.015, "faminto": 0.015,
@@ -542,7 +543,7 @@ func on_enemy_died(enemy: Node3D) -> void:
 		spawn_pickup(PickupScript.random_food(), enemy.position)
 	elif roll < food_chance + LIFE_DROP * (1.0 + luck * 0.5):
 		spawn_pickup("vida", enemy.position)
-	var item_chance: float = minf(ITEM_DROP_MAX, ITEM_DROP.get(enemy.kind, 0.02) * (1.0 + luck))
+	var item_chance: float = ITEM_DROP.get(enemy.kind, 0.02) * (1.0 + luck) # sorte (colar, heróis com sorte) pode passar dos 10%
 	if randf() < item_chance:
 		spawn_item(Itens.roll(chapter_index, luck), enemy.position + Vector3(0.6, 0, 0.6))
 
