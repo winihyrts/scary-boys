@@ -3520,6 +3520,23 @@ func _run_poderes_photos() -> void:
 		menu._rebuild()
 		await frames(20)
 		await _shot(dir + "/03_mochila_armas.png")
+		menu.gear_filter = ""
+		menu.item_sel = {}
+		menu.show_tab("herois")
+		await frames(10)
+		await _shot(dir + "/04_elenco.png")
+		var n := 5
+		for h in ["devorador", "raquetador"]:
+			menu._open_hero(h)
+			for sub in ["habilidades", "inventario", "descricao"]:
+				menu.hero_sub = sub
+				menu._rebuild()
+				await frames(20)
+				await _shot(dir + "/%02d_%s_%s.png" % [n, h, sub])
+				n += 1
+		check(menu.hero_open, "menu do herói abre ao clicar no personagem")
+		menu.show_tab("herois")
+		check(not menu.hero_open, "clicar em Heróis volta pro elenco")
 		Itens.reset_for_tests()
 		_finish()
 		return

@@ -36,6 +36,9 @@ var tab := ""
 var chapter_sel := -1
 var item_sel := {} # {"onde": "vestido"/"bolsa", "chave": tipo ou índice}
 var gear_filter := "" # mochila: tipo escolhido na esquerda ("" = tudo)
+var hero_open := false # aba Heróis: menu do herói aberto (Habilidades · Inventário · Descrição)
+var hero_sub := "habilidades"
+var _embedded := false # dentro do menu do herói: as abas não desenham o próprio cabeçalho
 var hab_slot := "r"
 var hab_filter := "personagem"
 var updater: Control
@@ -387,6 +390,11 @@ func _build_update_strip() -> void:
 # ---------- troca de aba ----------
 
 func show_tab(name: String) -> void:
+	if name == "herois" and hero_open:
+		hero_open = false # clicar em Heróis de novo volta pro elenco
+		if tab == "herois":
+			_rebuild(true)
+			return
 	if name == tab:
 		return
 	tab = name
@@ -418,7 +426,7 @@ func _rebuild(animate := false) -> void:
 	view.add_child(col)
 	match tab:
 		"jogar": _view_play(col)
-		"herois": _view_heroes(col)
+		"herois": _view_hero_menu(col) if hero_open else _view_heroes(col)
 		"mapa": _view_map(col)
 		"equipamento": _view_gear(col)
 		"habilidades": _view_abilities(col)
@@ -427,6 +435,8 @@ func _rebuild(animate := false) -> void:
 		create_tween().tween_property(view, "modulate:a", 1.0, 0.25)
 
 func _header(col: VBoxContainer, kicker: String, title: String, chips: Array, info: String, buttons: Array) -> void:
+	if _embedded:
+		return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	col.add_child(row)
@@ -633,9 +643,9 @@ func _view_heroes(col: VBoxContainer) -> void:
 	var c: Dictionary = Data.character(hero)
 	var cls := Fichas.classe(hero)
 	_header(col, "Escolha seu herói", _hero_name(hero), [[Fichas.CLASSE_NOME[cls], Fichas.CLASSE_COR[cls]], [info["papel"].get_slice(" · ", 1), TEAL], ["Nível %d" % Prog.nivel(hero), ACCENT]], "",
-		[_button("Ver habilidades", show_tab.bind("habilidades")), _button("Jogar com ele", _solo.bind(-1), true)])
+		[_button("Abrir menu do herói", _open_hero.bind(hero)), _button("Jogar com ele", _solo.bind(-1), true)])
 	var row := _row(col)
-	var a := _card("Elenco", "clique para escolher")
+	var a := _card("Elenco", "clique para abrir o menu")
 	row.add_child(a[0])
 	# separados por classe: Tanque, Dano, Controlador
 	var grid: HBoxContainer
@@ -651,7 +661,7 @@ func _view_heroes(col: VBoxContainer) -> void:
 			a[1].add_child(grid)
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
-		cell.add_child(_clickable(_portrait(id, 84, id == hero), _pick_hero.bind(id)))
+		cell.add_child(_clickable(_portrait(id, 84, id == hero), _open_hero.bind(id)))
 		var short := _hero_name(id).get_slice(" ", 0) if id != "devorador" else "Devorador"
 		var n := _label("%s · %d" % [short, Prog.nivel(id)], 13, ACCENT if id == hero else MUTED, true)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -701,6 +711,87 @@ func _view_heroes(col: VBoxContainer) -> void:
 	for k in ["q", "r", "e"]:
 		icons.add_child(_icon(lo[k], k.to_upper(), 48))
 	f[1].add_child(icons)
+
+# ---------- MENU DO HERÓI ----------
+
+func _open_hero(id: String) -> void:
+	if id != hero:
+		gear_filter = ""
+	hero_open = true
+	_pick_hero(id)
+
+## Menu de um herói: três abas (Habilidades, Inventário, Descrição) que mudam por personagem.
+func _view_hero_menu(col: VBoxContainer) -> void:
+	var c: Dictionary = Data.character(hero)
+	var info: Dictionary = Fichas.HEROIS[hero]
+	var cls := Fichas.classe(hero)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	col.add_child(top)
+	var back := _button("◀ Elenco", func():
+		hero_open = false
+		_rebuild(true), false, 15)
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(back)
+	top.add_child(_portrait(hero, 76, true))
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", 4)
+	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(names)
+	names.add_child(_title(_hero_name(hero), 36))
+	var chips := HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 8)
+	chips.add_child(_chip(Fichas.CLASSE_NOME[cls], Fichas.CLASSE_COR[cls]))
+	chips.add_child(_chip(str(info["papel"]).get_slice(" · ", 1), TEAL))
+	chips.add_child(_chip("Nível %d" % Prog.nivel(hero), ACCENT))
+	names.add_child(chips)
+	_grow(names)
+	var subs := HBoxContainer.new()
+	subs.add_theme_constant_override("separation", 8)
+	subs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for t in [["habilidades", "Habilidades"], ["inventario", "Inventário"], ["descricao", "Descrição"]]:
+		subs.add_child(_button(t[1], func():
+			hero_sub = t[0]
+			item_sel = {}
+			_rebuild(), t[0] == hero_sub, 16))
+	top.add_child(subs)
+	top.add_child(_button("Jogar com ele", _solo.bind(-1), true))
+	_embedded = true
+	match hero_sub:
+		"habilidades": _view_abilities(col)
+		"inventario": _view_gear(col)
+		_: _view_description(col, c, info)
+	_embedded = false
+
+## Aba Descrição: por enquanto a ficha básica. Cada herói vai ganhar o seu texto completo aqui.
+func _view_description(col: VBoxContainer, c: Dictionary, info: Dictionary) -> void:
+	var row := _row(col)
+	var mid := PanelContainer.new()
+	mid.add_theme_stylebox_override("panel", panel_style(Color(0.02, 0.05, 0.1, 0.55), NAVY_LINE, 10, 1))
+	mid.custom_minimum_size.x = 460
+	row.add_child(mid)
+	var preview: Control = Preview.new()
+	preview.custom_minimum_size = Vector2(440, 480)
+	mid.add_child(preview)
+	preview.show_model("personagens", hero, c["cor"])
+	var d := _card("Descrição", "em construção")
+	_grow(d[0])
+	row.add_child(d[0])
+	d[1].add_child(_wrap(info["historia"], 17, CREAM, 820))
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation", 28)
+	d[1].add_child(stats)
+	for st in [["Vida", "%d" % int(Prog.max_hp(hero))], ["Dano", "%d/5" % int(info["dano"])], ["Velocidade", "%d/5" % int(info["velocidade"])], ["Alcance", "%d/5" % int(info["alcance"])], ["Dificuldade", "%d/5" % int(info["dificuldade"])]]:
+		var v := VBoxContainer.new()
+		v.add_child(_label(st[0].to_upper(), 12, DIM, true))
+		v.add_child(_label(st[1], 22, ACCENT, true))
+		stats.add_child(v)
+	d[1].add_child(_label("PASSIVA · " + str(c.get("passiva", "")).to_upper(), 15, ACCENT, true))
+	d[1].add_child(_wrap(str(c.get("passiva_desc", "")), 15, MUTED, 820))
+	var note := PanelContainer.new()
+	note.add_theme_stylebox_override("panel", panel_style(Color(1, 1, 1, 0.03), NAVY_LINE, 8, 1))
+	d[1].add_child(note)
+	note.add_child(_wrap("Espaço reservado: aqui entra a descrição completa do herói (história, estilo de jogo, dicas, combos e curiosidades). Vamos preencher personagem por personagem.", 14, DIM, 800))
 
 # ---------- MAPA ----------
 
