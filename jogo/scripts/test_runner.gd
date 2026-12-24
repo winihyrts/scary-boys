@@ -264,7 +264,7 @@ func _run_solo() -> void:
 	z_st.take_hit(5.0, Vector3.RIGHT, 0.0, p.peer_id, {})
 	await frames(3)
 	check(Stats.value("palito", "abates") >= ab0 + 1 and Stats.favorite_kill("palito")[0] != "", "estatística: monstro derrotado conta pra quem matou")
-	check(Stats.format("tempo", 3725) == "1h 02min" and Stats.format("tempo", 75) == "1min 15s", "estatística: formato do tempo")
+	check(Stats.format("tempo", 3725) == "1h 02min" and Stats.format("tempo", 75) == "1min" and Stats.format("tempo", 30) == "0min", "estatística: formato do tempo")
 	# --- Níveis e melhorias ---
 	Prog._data.erase("palito")
 	p._apply_progress(true)

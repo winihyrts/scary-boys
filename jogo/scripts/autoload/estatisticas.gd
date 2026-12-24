@@ -107,9 +107,7 @@ static func format(campo: String, v: float) -> String:
 			var s := int(v)
 			if s >= 3600:
 				return "%dh %02dmin" % [s / 3600, (s % 3600) / 60]
-			if s >= 60:
-				return "%dmin %02ds" % [s / 60, s % 60]
-			return "%ds" % s
+			return "%dmin" % (s / 60) # só minutos, sem segundos
 		_:
 			var n := int(round(v))
 			if n >= 1000000:
