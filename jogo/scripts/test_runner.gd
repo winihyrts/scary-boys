@@ -3489,11 +3489,14 @@ func _run_poderes_photos() -> void:
 	for n in get_parent().find_children("*", "Control", true, false):
 		if n.get_script() == preload("res://scripts/ui/menu_principal.gd"):
 			menu = n
-	menu.hab_filter = "SB-Poderes"
+	menu.hab_filter = "personagem"
 	menu.hab_slot = "e"
 	menu.show_tab("habilidades")
 	await frames(15)
-	await _shot(dir + "/01_menu_sb_poderes.png")
+	await _shot(dir + "/01_menu_habilidades.png")
+	if "menu_only" in OS.get_cmdline_user_args():
+		_finish()
+		return
 	Net.start_solo()
 	var shots := [["devorador", "p_devorador_4", "e", 0.3], ["joelho", "p_joelho_4", "e", 1.0], ["eclipse", "p_eclipse_2", "r", 0.4], ["elimar", "p_elimar_2", "r", 0.6]]
 	var i := 2

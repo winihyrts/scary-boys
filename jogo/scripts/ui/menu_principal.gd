@@ -36,7 +36,7 @@ var tab := ""
 var chapter_sel := -1
 var item_sel := {} # {"onde": "vestido"/"bolsa", "chave": tipo ou índice}
 var hab_slot := "r"
-var hab_filter := "todas"
+var hab_filter := "personagem"
 var updater: Control
 
 var _tab_buttons := {}
@@ -972,7 +972,7 @@ func _view_abilities(col: VBoxContainer) -> void:
 	row.add_child(b[0])
 	var filters := HBoxContainer.new()
 	filters.add_theme_constant_override("separation", 8)
-	for f in [["todas", "Todas"], ["personagem", "Do personagem"], ["universal", "Universais"], ["SB-Poderes", "SB-Poderes"], ["Defesas novas", "Defesas novas"], ["expansão", "Expansão"]]:
+	for f in [["personagem", "Do personagem"], ["universal", "Universais"]]:
 		filters.add_child(_button(f[1], func():
 			hab_filter = f[0]
 			_rebuild(), f[0] == hab_filter, 13))
@@ -986,12 +986,10 @@ func _view_abilities(col: VBoxContainer) -> void:
 	_grow(list)
 	scroll.add_child(list)
 	for id in Habilidades.options(hab_slot, hero):
-		var origem := Habilidades.origem(id)
+		var origem := Habilidades.aba(id)
 		if hab_filter == "universal" and origem != "universal":
 			continue
-		if hab_filter in ["expansão", "SB-Poderes", "Defesas novas"] and origem != hab_filter:
-			continue
-		if hab_filter == "personagem" and origem in ["universal", "expansão", "SB-Poderes", "Defesas novas"]:
+		if hab_filter == "personagem" and origem == "universal":
 			continue
 		var sel: bool = id == lo[hab_slot]
 		var p := PanelContainer.new()
@@ -1010,11 +1008,12 @@ func _view_abilities(col: VBoxContainer) -> void:
 		v.add_child(_label(Habilidades.nome(hero, id), 16, CREAM))
 		v.add_child(_wrap(Habilidades.desc(hero, id), 12, DIM, 420))
 		h.add_child(v)
-		var tag := origem
+		var tag := ""
 		for other in lo:
 			if lo[other] == id:
 				tag += " · no [%s]" % other.to_upper()
-		h.add_child(_chip(tag, TEAL if origem in ["expansão", "SB-Poderes", "Defesas novas"] else DIM))
+		if tag != "":
+			h.add_child(_chip(tag.trim_prefix(" · "), ACCENT))
 		var cdl := Habilidades.cd_total(hero, id)
 		var cdlab := _label("%d s" % int(cdl) if cdl > 0 else "kit", 14, DIM)
 		cdlab.custom_minimum_size.x = 40

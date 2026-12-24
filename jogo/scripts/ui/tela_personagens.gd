@@ -461,7 +461,8 @@ func _open_picker(slot: String) -> void:
 		inner.offset_right = -10
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var cd := Habilidades.cd_total(shown, id)
-		var tag := Habilidades.origem(id) + ("  ·  %d s" % int(cd) if cd > 0 else "")
+		var tag := ("universal" if Habilidades.aba(id) == "universal" else "") + ("  ·  %d s" % int(cd) if cd > 0 else "")
+		tag = tag.trim_prefix("  ·  ")
 		for other in lo:
 			if lo[other] == id:
 				tag += "  ·  no [%s]" % other.to_upper()

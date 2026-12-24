@@ -149,7 +149,11 @@ static func desc(character_id: String, id: String) -> String:
 		"extra": return str(EXTRAS.get(character_id, {}).get("desc", ""))
 	return str(UNIVERSAIS.get(id, {}).get("desc", ""))
 
-## De onde vem a habilidade (pra mostrar no menu).
+## Aba do menu: "personagem" (tudo que é do herói) ou "universal".
+static func aba(id: String) -> String:
+	return "universal" if UNIVERSAIS.has(id) else "personagem"
+
+## De onde a habilidade veio (só pra organizar o código e os testes; o menu não mostra).
 static func origem(id: String) -> String:
 	if Expansao.is_expansion(id):
 		return "expansão"
