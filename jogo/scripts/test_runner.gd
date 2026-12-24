@@ -3585,6 +3585,23 @@ func _run_poderes_photos() -> void:
 		menu.show_tab("herois")
 		await frames(10)
 		await _shot(dir + "/04_elenco.png")
+		var areas := menu.find_children("*", "Control", true, false).filter(func(x): return x.get_class() == "Control" and x.gui_input.get_connections().size() > 0 and x.mouse_filter == Control.MOUSE_FILTER_STOP)
+		check(areas.size() >= 9, "retratos do elenco aceitam clique (%d)" % areas.size())
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		areas[1].gui_input.emit(click)
+		await frames(3)
+		check(not menu.hero_open, "1 clique: só mostra a ficha (%s)" % menu.hero)
+		await _shot(dir + "/04b_um_clique.png")
+		areas = menu.find_children("*", "Control", true, false).filter(func(x): return x.get_class() == "Control" and x.gui_input.get_connections().size() > 0 and x.mouse_filter == Control.MOUSE_FILTER_STOP)
+		click.double_click = true
+		areas[1].gui_input.emit(click)
+		await frames(3)
+		check(menu.hero_open, "2 cliques: abre o menu do herói")
+		menu.hero_open = false
+		menu._rebuild()
+		await frames(3)
 		var n := 5
 		for h in ["devorador", "raquetador"]:
 			menu._open_hero(h)

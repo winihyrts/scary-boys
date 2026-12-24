@@ -270,6 +270,22 @@ func _clickable(c: Control, action: Callable) -> Control:
 	c.add_child(b)
 	return c
 
+## Um clique faz "single"; dois cliques seguidos fazem "double" (o 1º clique já rodou o single).
+func _clickable_double(c: Control, single: Callable, double: Callable) -> Control:
+	var area := Control.new()
+	area.mouse_filter = Control.MOUSE_FILTER_STOP
+	area.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	area.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+			Som.play("clique")
+			if ev.double_click:
+				double.call()
+			else:
+				single.call())
+	c.add_child(area)
+	return c
+
 func _grow(c: Control, ratio := 1.0) -> Control:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.size_flags_stretch_ratio = ratio
@@ -657,7 +673,7 @@ func _view_heroes(col: VBoxContainer) -> void:
 	_header(col, "Escolha seu herói", _hero_name(hero), [[Fichas.CLASSE_NOME[cls], Fichas.CLASSE_COR[cls]], [info["papel"].get_slice(" · ", 1), TEAL], ["Nível %d" % Prog.nivel(hero), ACCENT]], "",
 		[_button("Abrir menu do herói", _open_hero.bind(hero)), _button("Jogar com ele", _solo.bind(-1), true)])
 	var row := _row(col)
-	var a := _card("Elenco", "clique para abrir o menu")
+	var a := _card("Elenco", "1 clique: ficha · 2 cliques: menu do herói")
 	row.add_child(a[0])
 	# separados por classe: Tanque, Dano, Controlador
 	var grid: HBoxContainer
@@ -673,7 +689,7 @@ func _view_heroes(col: VBoxContainer) -> void:
 			a[1].add_child(grid)
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
-		cell.add_child(_clickable(_portrait(id, 84, id == hero), _open_hero.bind(id)))
+		cell.add_child(_clickable_double(_portrait(id, 84, id == hero), _pick_hero.bind(id), _open_hero.bind(id)))
 		var short := _hero_name(id).get_slice(" ", 0) if id != "devorador" else "Devorador"
 		var n := _label("%s · %d" % [short, Prog.nivel(id)], 13, ACCENT if id == hero else MUTED, true)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
