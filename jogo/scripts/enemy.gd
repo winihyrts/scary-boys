@@ -2,8 +2,9 @@ extends CharacterBody3D
 ## Monstro. Só o anfitrião roda a inteligência e aplica dano; os outros veem pelo Synchronizer.
 
 const TYPES := {
-	# Boneco de Treino (acampamento): não anda, não ataca e não morre; mostra o dano somado.
-	"boneco": {"nome": "Boneco de Treino", "hp": 999.0, "speed": 0.0, "damage": 0.0, "range": 0.0, "windup": 1.0,
+	# Boneco de Treino (Santuário da SB): não anda nem ataca; a vida cai como a de um monstro e,
+	# quando acaba, ele cai e renasce inteiro 2 s depois. Mostra o dano somado.
+	"boneco": {"nome": "Boneco de Treino", "hp": 25.0, "speed": 0.0, "damage": 0.0, "range": 0.0, "windup": 1.0,
 		"cooldown": 1.0, "radius": 0.5, "scale": 1.0, "color": Color(0.85, 0.7, 0.4), "detail": Color(0.6, 0.42, 0.22),
 		"estatico": true, "treino": true},
 	"zumbi": {"nome": "Zumbi", "hp": 14.0, "speed": 3.0, "damage": 3.0, "range": 1.5, "windup": 0.45,
@@ -1555,6 +1556,14 @@ func _fx_line(dir: Vector3, length: float, width: float, duration: float, color:
 
 func _dummy_tick(delta: float) -> void:
 	_stun = 0.0
+	_bleed_hits = 0
+	_poison_hits = 0
+	if _dummy_down > 0.0:
+		_dummy_down -= delta
+		if _dummy_down <= 0.0:
+			hp = max_hp
+			Net.call_all(world, "fx_named", ["subir_nivel", position, 1.2, Color(1, 0.85, 0.4, 0.9), 0.5])
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 1.2, "Renasceu!", Color(0.6, 1, 0.6)])
 	if _dummy_total <= 0.0:
 		return
 	_dummy_idle += delta
@@ -1564,7 +1573,6 @@ func _dummy_tick(delta: float) -> void:
 		Net.call_all(world, "fx_text", [position + Vector3.UP * 1.2, "Total %d · %.1f por segundo" % [int(round(_dummy_total)), _dummy_total / secs], Color(1, 0.85, 0.4)])
 		_dummy_total = 0.0
 		_dummy_time = 0.0
-		hp = max_hp
 
 func _nest_tick(delta: float) -> void:
 	_attack_cd -= delta
@@ -1850,15 +1858,23 @@ func _wall_slam() -> void:
 var _dummy_total := 0.0
 var _dummy_time := 0.0
 var _dummy_idle := 0.0
+var _dummy_down := 0.0 # caído, esperando renascer
+const DUMMY_RESPAWN := 2.0
 
 func _apply_damage(amount: float, color: Color) -> void:
 	if stats.get("treino", false):
-		# Boneco de Treino: só conta. Depois de 2,5 s sem apanhar, mostra o total e volta inteiro.
+		# Boneco de Treino: a vida cai; zerou, ele cai e renasce (nunca some de vez, não dá XP).
+		if hp <= 0.0:
+			return
 		if amount >= 0.05:
 			Net.call_all(world, "fx_text", [position, str(snapped(amount, 0.1)).trim_suffix(".0"), color])
 		_dummy_total += amount
 		_dummy_idle = 0.0
-		hp = max(1.0, hp - amount)
+		hp = max(0.0, hp - amount)
+		if hp <= 0.0:
+			_dummy_down = DUMMY_RESPAWN
+			Net.call_all(world, "fx_named", ["monstro_morte", position, radius, stats["color"], 0.45])
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 1.2, "DERRUBADO!", Color(1, 0.85, 0.4)])
 		return
 	if _rec_t > 0:
 		_rec += amount
@@ -2026,8 +2042,8 @@ func _update_visuals() -> void:
 		_was_buried = buried
 	if _mound:
 		_mound.visible = buried
-	visual.visible = not buried
-	_bar.visible = _bar.visible and not buried and not disguised
+	visual.visible = not buried and not (stats.get("treino", false) and hp <= 0.0) # boneco caído some até renascer
+	_bar.visible = _bar.visible and not buried and not disguised and visual.visible
 	if _rise_vis > 0:
 		_rise_vis = max(0.0, _rise_vis - delta)
 		var k: float = 1.0 - _rise_vis / SURGE_TIME

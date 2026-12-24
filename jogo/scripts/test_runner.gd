@@ -3031,12 +3031,20 @@ func _run_camp() -> void:
 	# boneco não morre e não ataca
 	var d: Node = dummies[0]
 	p.position = d.position + Vector3(0, 0, 1.2)
-	d.take_hit(5000.0, Vector3.FORWARD, 0.0, p.peer_id, {})
-	await frames(5)
-	check(d.is_alive() and d.hp >= 1.0, "boneco não morre (%.0f)" % d.hp)
+	check(d.max_hp >= 20.0 and d.max_hp <= 30.0, "boneco tem vida de monstro (%.0f)" % d.max_hp)
+	d.take_hit(10.0, Vector3.FORWARD, 0.0, p.peer_id, {})
+	await frames(3)
+	check(absf(d.hp - (d.max_hp - 10.0)) < 0.01, "a vida do boneco cai (%.0f/%.0f)" % [d.hp, d.max_hp])
+	var xp0: int = int(Prog.of(p.character_id)["xp"])
+	d.take_hit(100.0, Vector3.FORWARD, 0.0, p.peer_id, {})
+	await frames(3)
+	check(d.hp <= 0.0 and is_instance_valid(d) and not d.is_alive(), "vida zerou: boneco cai")
+	check(int(Prog.of(p.character_id)["xp"]) == xp0, "boneco não dá XP")
 	var hp0: float = p.hp
-	await get_tree().create_timer(3.0).timeout
-	check(p.hp >= hp0 and d.hp == d.max_hp, "boneco não ataca e volta inteiro depois de 2,5 s")
+	await get_tree().create_timer(2.4).timeout
+	check(is_instance_valid(d) and d.hp == d.max_hp and d.is_alive(), "boneco renasce inteiro")
+	check(p.hp >= hp0, "boneco não ataca")
+	check(get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "boneco").size() == 5, "continuam 5 bonecos")
 	# perto da mesa aparece o [F]
 	for st in w.camp.stations:
 		if st["id"] == "mesa":
@@ -3121,7 +3129,7 @@ func _run_camp_photos() -> void:
 	p.position = dm.position + Vector3(0, 0, 2.0)
 	await frames(40)
 	for i in 4:
-		dm.take_hit(7.0 + i, Vector3.FORWARD, 0.0, p.peer_id, {})
+		dm.take_hit(3.0 + i, Vector3.FORWARD, 0.0, p.peer_id, {})
 		await frames(4)
 	await _shot(dir + "/06_treino.png")
 	for st in w.camp.stations:

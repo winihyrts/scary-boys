@@ -42,7 +42,7 @@ Chegue perto de algo e aperte **[F]**:
 | Vestiário | troca de herói (todo mundo volta para a fogueira com a troca) |
 | Fogueira | chamar amigos: abre a sala (se estava sozinho) e mostra o IP |
 | Totem do Treino | liga/desliga recarga rápida das habilidades (só no Santuário) |
-| Bonecos de Treino (5) | não andam, não atacam e não morrem; mostram o dano total e por segundo |
+| Bonecos de Treino (5) | 25 de vida, não andam nem atacam; quando a vida zera caem e renascem 2 s depois (sem XP); mostram o dano total e por segundo |
 | Espaços Reservados 1 a 5 | cercados vazios para as próximas novidades |
 
 - Amigos podem entrar enquanto o grupo está no Santuário (na missão, não).
