@@ -56,12 +56,17 @@ var _end_panel: PanelContainer
 ## Drops: chance de comida/vida por monstro, e de equipamento por tipo de monstro.
 const FOOD_DROP := 0.42
 const LIFE_DROP := 0.12
-const ITEM_DROP := {"zumbi": 0.04, "arqueiro": 0.05, "aranha": 0.025, "bruto": 0.15, "ninho": 0.18,
-	"fantasma": 0.06, "golem": 0.2, "cultista": 0.08, "eco": 0.15,
-	"rastejante": 0.04, "carnical": 0.08, "morcego": 0.01, "inchado": 0.06, "lamentadora": 0.1, "olho": 0.1,
-	"armadura": 0.22, "cova": 0.2,
-	"catador": 0.04, "faminto": 0.04, "ladrao": 0.08, "cozinheiro": 0.15, "guardiao_despensa": 0.22, "padeiro": 0.06, "mimico": 0.5,
-	"corredor": 0.05, "armadilhador": 0.08, "desafiador": 0.15, "gladiador": 0.25, "apoiador": 0.1, "atirador": 0.08}
+## Chance de um monstro comum soltar item (máximo 10%, mesmo com sorte). Baús e chefes à parte.
+const ITEM_DROP_MAX := 0.10
+const ITEM_DROP := {"morcego": 0.005, "aranha": 0.01,
+	"zumbi": 0.015, "rastejante": 0.015, "catador": 0.015, "faminto": 0.015,
+	"arqueiro": 0.02, "padeiro": 0.02, "corredor": 0.02,
+	"fantasma": 0.025, "inchado": 0.025,
+	"cultista": 0.03, "carnical": 0.03, "ladrao": 0.03, "armadilhador": 0.03, "atirador": 0.03,
+	"lamentadora": 0.04, "olho": 0.04, "apoiador": 0.04,
+	"bruto": 0.06, "eco": 0.06, "cozinheiro": 0.06, "desafiador": 0.06,
+	"ninho": 0.065, "golem": 0.07, "cova": 0.07,
+	"armadura": 0.08, "guardiao_despensa": 0.08, "gladiador": 0.09, "mimico": 0.10}
 const BOSS_ITEMS := 2
 const MONSTER_SYMBOLS := {"z": "zumbi", "a": "arqueiro", "r": "aranha", "o": "bruto", "n": "ninho",
 	"f": "fantasma", "g": "golem", "u": "cultista", "e": "eco",
@@ -537,7 +542,7 @@ func on_enemy_died(enemy: Node3D) -> void:
 		spawn_pickup(PickupScript.random_food(), enemy.position)
 	elif roll < food_chance + LIFE_DROP * (1.0 + luck * 0.5):
 		spawn_pickup("vida", enemy.position)
-	var item_chance: float = ITEM_DROP.get(enemy.kind, 0.05) * (1.0 + luck)
+	var item_chance: float = minf(ITEM_DROP_MAX, ITEM_DROP.get(enemy.kind, 0.02) * (1.0 + luck))
 	if randf() < item_chance:
 		spawn_item(Itens.roll(chapter_index, luck), enemy.position + Vector3(0.6, 0, 0.6))
 

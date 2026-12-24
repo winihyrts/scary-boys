@@ -3103,6 +3103,11 @@ func _run_camp() -> void:
 	Data.moedas = m0
 	Data.completed = old_done
 	Data._save_progress()
+	# Drop de item dos monstros: no máximo 10%
+	var WS := preload("res://scripts/world.gd")
+	check(WS.ITEM_DROP.values().all(func(v): return v > 0.0 and v <= 0.10) and WS.ITEM_DROP_MAX == 0.10, "drop de item: todo monstro no máximo 10%")
+	check(WS.MONSTER_SYMBOLS.values().all(func(k): return WS.ITEM_DROP.has(k)), "drop de item: todo monstro tem sua chance")
+	check(WS.ITEM_DROP["mimico"] > WS.ITEM_DROP["bruto"] and WS.ITEM_DROP["bruto"] > WS.ITEM_DROP["zumbi"] and WS.ITEM_DROP["zumbi"] > WS.ITEM_DROP["morcego"], "drop de item: monstro mais forte solta mais")
 	# Loja diária
 	var LJ := preload("res://scripts/loja.gd")
 	var offs: Array = LJ.offers()
