@@ -535,7 +535,7 @@ func _solo(chapter := -1) -> void:
 	Net.choose_character(hero)
 	if chapter >= 0 and Data.chapter_unlocked(chapter):
 		Net.choose_chapter(chapter)
-	main.show_map()
+	Net.go_to_camp() # primeiro o acampamento: lá escolhe o mapa, troca de herói e chama amigos
 
 func _host() -> void:
 	Data.save_config()
@@ -544,13 +544,13 @@ func _host() -> void:
 		main.show_title("Não consegui criar a sala na porta %d (erro %d). Ela já está em uso?" % [Net.PORT, err])
 		return
 	Net.choose_character(hero)
-	main.show_lobby()
+	Net.go_to_camp()
 
 func _on_players_changed() -> void:
-	# quem entrou na sala de um amigo vai para a escolha de heróis assim que é registrado
-	if is_instance_valid(_join) and Net.online and not Net.is_host() and Net.players.has(Net.my_id()):
+	# quem entrou na sala de um amigo leva o herói escolhido; o anfitrião chama todo mundo pro acampamento
+	if is_instance_valid(_join) and Net.online and not Net.is_host() and Net.players.has(Net.my_id()) and not _join.has_meta("sent"):
+		_join.set_meta("sent", true)
 		Net.choose_character(hero)
-		main.show_lobby()
 
 # ---------- JOGAR ----------
 

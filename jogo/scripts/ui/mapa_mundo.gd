@@ -26,6 +26,9 @@ var _start: Button
 var _wait: Label
 var _players: Label
 
+signal closed
+var in_camp := false # aberto pela Mesa de Mapas do acampamento
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
@@ -124,7 +127,11 @@ func _ready() -> void:
 	col.add_child(_tutorial)
 
 	# Rodapé
-	var back: Button = main.button("◀  Heróis", func(): main.show_lobby())
+	var back: Button = main.button("◀  Acampamento" if in_camp else "◀  Heróis", func():
+		if in_camp:
+			closed.emit()
+		else:
+			main.show_lobby())
 	back.position = Vector2(36, 840)
 	root.add_child(back)
 	_players = main.label("", 16, Color("c9d6e2"))

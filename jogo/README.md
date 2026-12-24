@@ -31,6 +31,26 @@ Pela linha de comando: `godot --headless --export-release "Windows Desktop" ../b
 
 Para levantar um amigo caído, fique perto dele por 3 segundos. Se todos caírem, a missão falha.
 
+## Acampamento (ilha entre as missões)
+
+Depois de escolher o herói no menu (Jogar ou Criar sala), o grupo vai para o **Acampamento**, uma ilha pequena de dia.
+Chegue perto de algo e aperte **[F]**:
+
+| Estação | O que faz |
+|---|---|
+| Mesa de Mapas | abre o mapa do mundo; o anfitrião escolhe o capítulo e começa |
+| Vestiário | troca de herói (todo mundo volta para a fogueira com a troca) |
+| Fogueira | chamar amigos: abre a sala (se estava sozinho) e mostra o IP |
+| Totem do Treino | liga/desliga recarga rápida das habilidades (só no acampamento) |
+| Bonecos de Treino (5) | não andam, não atacam e não morrem; mostram o dano total e por segundo |
+| Espaços Reservados 1 a 5 | cercados vazios para as próximas novidades |
+
+- Amigos podem entrar enquanto o grupo está no acampamento (na missão, não).
+- Ao terminar uma missão, "Voltar ao acampamento".
+- Tempo no acampamento não conta nas Estatísticas.
+- Mapa: `Data.ACAMPAMENTO` (scripts/autoload/data.gd), índice -1. Símbolos: S início, 1 mesa, 2 vestiário, 3 fogueira, 4 boneco, 5 espaço reservado, 6 totem.
+- Cenário e estações: scripts/acampamento.gd.
+
 ## Menu principal (v15)
 
 A tela inicial tem abas no topo; à direita ficam a versão, **Criar sala**, **Entrar** e a engrenagem de configurações.
@@ -561,6 +581,8 @@ godot --headless -- --teste v11     # habilidades Q/R/E, armas, itens de chefe, 
 godot --headless -- --teste expansao # as 90 habilidades da expansão, uma por uma
 godot --headless -- --teste poderes  # os 36 poderes novos do SB-Poderes, um por um, e as combinações
 godot --headless -- --teste defesas  # as 15 defesas novas dos tanques
+godot --headless -- --teste acampamento  # ilha entre as missões (estações, bonecos, troca de herói)
+# rede no acampamento: rode host_acampamento e cliente_acampamento juntos
 godot --headless -- --teste atualizador # botão de atualizar: versões, zip, troca do .exe
 ```
 

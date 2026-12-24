@@ -17,6 +17,8 @@ func _ready() -> void:
 		"solo": _run_solo()
 		"host": _run_host()
 		"cliente": _run_client()
+		"host_acampamento": _run_camp_host()
+		"cliente_acampamento": _run_camp_client()
 		"foto": _run_photos()
 		"arte": _run_art_report()
 		"nomes": _nomes()
@@ -37,6 +39,8 @@ func _ready() -> void:
 		"expansao": _run_expansao()
 		"poderes": _run_poderes()
 		"defesas": _run_defesas()
+		"acampamento": _run_camp()
+		"fotos_acampamento": _run_camp_photos()
 		"fotos_v13": _run_v13_photos()
 		"fotos_impacto": _run_impact_photos()
 		"atualizador": _run_updater()
@@ -331,6 +335,70 @@ func _run_solo() -> void:
 	_finish()
 
 # ---------- Rede: anfitrião e cliente ----------
+
+## Rede no acampamento: o anfitrião já está lá; o amigo entra no meio, troca de herói e os dois vão pra missão.
+func _run_camp_host() -> void:
+	Data.player_name = "Anfitrião"
+	check(Net.host_game() == OK, "sala criada")
+	Net.choose_character("tatame")
+	Net.go_to_camp()
+	await frames(10)
+	check(_world() != null and _world().hub, "anfitrião no acampamento")
+	var waited := 0
+	while waited < 1500:
+		await frames(1)
+		waited += 1
+		var w := _world()
+		if Net.players.size() == 2 and w and w.hub and get_tree().get_nodes_in_group("players").size() == 2:
+			var cid: int = Net.players.keys().filter(func(id): return id != 1)[0]
+			var node: Node = w.entities.get_node_or_null("P%d" % cid)
+			if node and node.character_id == "eclipse":
+				break
+	check(Net.players.size() == 2, "amigo entrou com a gente no acampamento")
+	check(get_tree().get_nodes_in_group("players").size() == 2, "os dois aparecem no acampamento")
+	var cid2: int = Net.players.keys().filter(func(id): return id != 1)[0]
+	var nd: Node = _world().entities.get_node_or_null("P%d" % cid2)
+	check(nd != null and nd.character_id == "eclipse", "troca de herói do amigo chegou (Eclipse)")
+	await frames(30)
+	Net.start_game(0)
+	waited = 0
+	while (_world() == null or _world().hub or get_tree().get_nodes_in_group("players").size() < 2) and waited < 600:
+		await frames(1)
+		waited += 1
+	check(not _world().hub and get_tree().get_nodes_in_group("players").size() == 2, "do acampamento os dois vão pra missão")
+	waited = 0
+	while Net.players.size() == 2 and waited < 600:
+		await frames(1)
+		waited += 1
+	_finish()
+
+func _run_camp_client() -> void:
+	Data.player_name = "Amigo"
+	await frames(60)
+	check(Net.join_game("127.0.0.1") == OK, "conectando")
+	var waited := 0
+	while (_world() == null or not _world().hub) and waited < 900:
+		await frames(1)
+		waited += 1
+	check(_world() != null and _world().hub and Net.in_camp, "amigo caiu direto no acampamento")
+	await frames(20)
+	Net.choose_character("eclipse")
+	waited = 0
+	while waited < 900:
+		await frames(1)
+		waited += 1
+		var w := _world()
+		if w and w.hub and is_instance_valid(w.local_player) and w.local_player.character_id == "eclipse":
+			break
+	check(is_instance_valid(_world().local_player) and _world().local_player.character_id == "eclipse", "amigo trocou de herói no acampamento")
+	waited = 0
+	while (_world() == null or _world().hub) and waited < 900:
+		await frames(1)
+		waited += 1
+	check(_world() != null and not _world().hub and _world().chapter.get("id", "") == "cap1", "amigo foi junto pra missão")
+	await frames(30)
+	Net.leave()
+	_finish()
 
 func _run_host() -> void:
 	Data.player_name = "Anfitrião"
@@ -2937,6 +3005,141 @@ func _def_hit(p: Node3D, amount: float) -> float:
 	p.take_damage(amount, p.position + Vector3(0, 0, -1.5))
 	await frames(2)
 	return before - p.hp
+
+## Acampamento: entrar, estações, bonecos, totem, trocar de herói e ir pra missão.
+func _run_camp() -> void:
+	Itens.reset_for_tests()
+	Dev.reset()
+	Net.start_solo()
+	Net.choose_character("raquetador")
+	check(Data.chapter_unlocked(Data.ACAMPAMENTO_INDEX), "acampamento sempre liberado")
+	Net.go_to_camp()
+	await frames(12)
+	var w := _world()
+	check(w != null and w.hub and Net.in_camp, "entrou no acampamento")
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	check(p != null and p.character_id == "raquetador", "o herói escolhido aparece no acampamento")
+	var ids := {}
+	for st in w.camp.stations:
+		ids[st["id"]] = int(ids.get(st["id"], 0)) + 1
+	check(ids.get("mesa", 0) == 1 and ids.get("vestiario", 0) == 1 and ids.get("fogueira", 0) == 1 and ids.get("totem", 0) == 1, "tem mesa, vestiário, fogueira e totem (%s)" % ids)
+	check(ids.get("reservado", 0) >= 5, "tem espaços reservados para novidades (%d)" % ids.get("reservado", 0))
+	var dummies := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "boneco")
+	check(dummies.size() == 5, "5 bonecos de treino (%d)" % dummies.size())
+	check(get_tree().get_nodes_in_group("enemies").size() == dummies.size(), "nenhum monstro de verdade no acampamento")
+	# boneco não morre e não ataca
+	var d: Node = dummies[0]
+	p.position = d.position + Vector3(0, 0, 1.2)
+	d.take_hit(5000.0, Vector3.FORWARD, 0.0, p.peer_id, {})
+	await frames(5)
+	check(d.is_alive() and d.hp >= 1.0, "boneco não morre (%.0f)" % d.hp)
+	var hp0: float = p.hp
+	await get_tree().create_timer(3.0).timeout
+	check(p.hp >= hp0 and d.hp == d.max_hp, "boneco não ataca e volta inteiro depois de 2,5 s")
+	# perto da mesa aparece o [F]
+	for st in w.camp.stations:
+		if st["id"] == "mesa":
+			p.position = st["pos"] + Vector3(1.0, 0, 1.0)
+	await frames(3)
+	check(w.camp.near.get("id", "") == "mesa" and w.camp._prompt.visible, "perto da mesa aparece [F] Mesa de Mapas")
+	w.camp.interact()
+	await frames(3)
+	check(is_instance_valid(w.camp._map) and w.input_blocked, "[F] na mesa abre o mapa")
+	w.camp.close_panels()
+	check(not w.camp.panel_open() and not w.input_blocked, "fechar o mapa volta pro acampamento")
+	# totem: recarga rápida só aqui
+	p.kit.tech_cd = 0.0
+	p.kit.slot_cd = {}
+	w.camp.treino_rapido = true
+	p.kit.use_slot("q")
+	var cd0: float = p.kit.slot_cooldown("q")
+	await get_tree().create_timer(0.5).timeout
+	check(cd0 > 0.0 and p.kit.slot_cooldown("q") < cd0 * 0.3 + 0.01, "totem do treino: recarga quase instantânea (%.2f → %.2f)" % [cd0, p.kit.slot_cooldown("q")])
+	w.camp.treino_rapido = false
+	var t0 := Stats.value("raquetador", "tempo")
+	await frames(30)
+	check(Stats.value("raquetador", "tempo") == t0, "tempo no acampamento não conta como jogado")
+	# fogueira e vestiário abrem
+	w.camp.open_invite()
+	check(w.camp.panel_open(), "fogueira abre o painel de chamar amigos")
+	w.camp.open_wardrobe()
+	check(w.camp.panel_open(), "vestiário abre a escolha de herói")
+	w.camp.pick_hero("devorador")
+	await frames(15)
+	w = _world()
+	check(w.hub and is_instance_valid(w.local_player) and w.local_player.character_id == "devorador", "trocar no vestiário recarrega com o herói novo")
+	# começar missão a partir da mesa
+	Net.choose_chapter(0)
+	Net.start_game(0)
+	await frames(12)
+	w = _world()
+	check(not w.hub and not Net.in_camp and w.chapter.get("id", "") == "cap1", "a mesa leva para a missão")
+	Net.go_to_camp()
+	await frames(12)
+	check(_world().hub, "voltar ao acampamento depois da missão")
+	Itens.reset_for_tests()
+	_finish()
+
+func _run_camp_photos() -> void:
+	var dir: String = OS.get_cmdline_user_args()[-1]
+	Net.start_solo()
+	Net.choose_character("devorador")
+	Net.go_to_camp()
+	await frames(15)
+	var w := _world()
+	w._story_panel.visible = false
+	var p: Node3D = w.local_player
+	await frames(30)
+	await _shot(dir + "/01_chegada.png")
+	var cam_off := Vector3(0, 30, 20)
+	w.set_process(false)
+	w.camera.position = p.position + cam_off + Vector3(4, 8, 6)
+	w.camera.look_at(p.position + Vector3(4, 0, 0))
+	await frames(10)
+	await _shot(dir + "/02_ilha_inteira.png")
+	w.set_process(true)
+	for st in w.camp.stations:
+		if st["id"] == "mesa":
+			p.position = st["pos"] + Vector3(0, 0, 1.6)
+	await frames(40)
+	await _shot(dir + "/03_mesa.png")
+	w.camp.interact()
+	await frames(20)
+	await _shot(dir + "/04_mapa.png")
+	w.camp.close_panels()
+	for st in w.camp.stations:
+		if st["id"] == "vestiario":
+			p.position = st["pos"] + Vector3(0, 0, 1.8)
+	await frames(40)
+	w.camp.tick()
+	w.camp.open_wardrobe()
+	await frames(10)
+	await _shot(dir + "/05_vestiario.png")
+	w.camp.close_panels()
+	var dm := get_tree().get_nodes_in_group("enemies")[0]
+	p.position = dm.position + Vector3(0, 0, 2.0)
+	await frames(40)
+	for i in 4:
+		dm.take_hit(7.0 + i, Vector3.FORWARD, 0.0, p.peer_id, {})
+		await frames(4)
+	await _shot(dir + "/06_treino.png")
+	for st in w.camp.stations:
+		if st["id"] == "fogueira":
+			p.position = st["pos"] + Vector3(0, 0, 1.5)
+	await frames(40)
+	w.camp.tick()
+	w.camp.open_invite()
+	await frames(10)
+	await _shot(dir + "/07_fogueira.png")
+	w.camp.close_panels()
+	for st in w.camp.stations:
+		if st["id"] == "reservado":
+			p.position = st["pos"] + Vector3(0, 0, 4.0)
+			break
+	await frames(40)
+	await _shot(dir + "/08_espaco_reservado.png")
+	_finish()
 
 func _run_defesas() -> void:
 	var DF := preload("res://scripts/kits/defesas.gd")

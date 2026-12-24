@@ -17,6 +17,7 @@ const MAX_PLAYERS := 4
 var players: Dictionary = {}
 var online := false
 var in_game := false
+var in_camp := false # no acampamento: dá pra entrar, trocar de herói e escolher o mapa
 var chapter_index := 0 # capítulo escolhido pelo anfitrião
 
 func _ready() -> void:
@@ -52,7 +53,7 @@ func _clamp_chapter() -> void:
 		chapter_index += 1
 
 func choose_chapter(index: int) -> void:
-	if is_host() and not in_game and index >= 0 and index < Data.chapters.size() and Data.chapter_unlocked(index):
+	if is_host() and (not in_game or in_camp) and index >= 0 and index < Data.chapters.size() and Data.chapter_unlocked(index):
 		call_all(self, "_receive_chapter", [index])
 
 @rpc("authority", "reliable")
@@ -92,6 +93,7 @@ func leave(emit := true) -> void:
 	players.clear()
 	online = false
 	in_game = false
+	in_camp = false
 	if emit:
 		players_changed.emit()
 
@@ -130,7 +132,7 @@ func choose_character(character_id: String) -> void:
 
 @rpc("any_peer", "reliable")
 func _set_character(character_id: String) -> void:
-	if not is_host() or in_game:
+	if not is_host() or (in_game and not in_camp):
 		return
 	var id := sender_id()
 	if players.has(id) and Data.is_playable(character_id):
@@ -145,6 +147,10 @@ func _receive_players(list: Dictionary) -> void:
 	players = list
 	players_changed.emit()
 
+## Vai todo mundo para o acampamento (o anfitrião decide).
+func go_to_camp() -> void:
+	start_game(Data.ACAMPAMENTO_INDEX)
+
 ## Só o anfitrião inicia.
 func start_game(index: int) -> void:
 	if is_host() and Data.chapter_unlocked(index):
@@ -153,7 +159,9 @@ func start_game(index: int) -> void:
 @rpc("authority", "reliable")
 func _begin_game(index: int) -> void:
 	in_game = true
-	chapter_index = index
+	in_camp = index == Data.ACAMPAMENTO_INDEX
+	if not in_camp:
+		chapter_index = index
 	game_started.emit(index)
 
 func return_to_lobby() -> void:
@@ -163,6 +171,7 @@ func return_to_lobby() -> void:
 @rpc("authority", "reliable")
 func _back_to_lobby() -> void:
 	in_game = false
+	in_camp = false
 	lobby_requested.emit()
 
 # ---------- Eventos de conexão ----------
@@ -176,8 +185,8 @@ func _register(player_name: String, levels: Dictionary = {}) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if in_game:
-		rpc_id(id, "_rejected", "A partida já começou. Espere voltarem para a sala.")
+	if in_game and not in_camp:
+		rpc_id(id, "_rejected", "A partida já começou. Espere voltarem para o acampamento.")
 		return
 	if players.size() >= MAX_PLAYERS:
 		rpc_id(id, "_rejected", "A sala está cheia (máximo %d)." % MAX_PLAYERS)

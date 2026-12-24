@@ -783,6 +783,10 @@ com honra batem 50% mais fraco), guarda-costas entre jogadores (`request_guardia
 Arte opcional: ícones em `assets/ui/habilidades/d_<personagem>_<nº>.png` (64×64) e efeitos com os nomes de `defesas.gd`
 (ex.: `marmita_cura`, `placas_escudo`, `dojo_aura`). Sem arquivo, o código desenha.
 
+## 9m. Acampamento
+
+Ilha de dia entre as missões (índice de capítulo -1, `Data.ACAMPAMENTO`). Estações com [F]: Mesa de Mapas, Vestiário, Fogueira (chamar amigos), Totem do Treino, 5 Bonecos de Treino (monstro "boneco") e 5 Espaços Reservados para novidades. Código em scripts/acampamento.gd. Arte que ajudaria: mesa, guarda-roupa, fogueira, barracas, boneco de palha (assets/monstros/boneco/boneco.glb).
+
 ## 10. Estrutura de pastas do projeto
 
 ```

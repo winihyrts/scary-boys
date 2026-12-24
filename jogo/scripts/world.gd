@@ -79,10 +79,13 @@ const AMBUSH_DEFAULT := ["zumbi", "rastejante", "rastejante"]
 var _ambushes: Array = []
 var _hp_scale := 1.0
 var input_blocked := false
+var hub := false # acampamento (Data.ACAMPAMENTO_INDEX): sem missão, com estações e bonecos de treino
+var camp: Node3D # scripts/acampamento.gd
 
 func _ready() -> void:
 	add_to_group("world_root")
 	chapter = Data.chapter(chapter_index)
+	hub = chapter_index == Data.ACAMPAMENTO_INDEX
 	_rows = PackedStringArray(chapter.get("mapa", []))
 	_build_environment()
 	_build_level()
@@ -104,7 +107,9 @@ func _ready() -> void:
 	camera.look_at(camera.position - Vector3(0, 17, 11))
 
 	_build_hud()
-	_show_story(chapter.get("titulo", ""), chapter.get("introducao", []), 9.0)
+	if not hub or not Data.get_meta("camp_seen", false):
+		_show_story(chapter.get("titulo", ""), chapter.get("introducao", []), 9.0 if not hub else 6.0)
+		Data.set_meta("camp_seen", true)
 	Net.players_changed.connect(_on_players_changed)
 	Net.call_host(self, "_peer_ready")
 
@@ -205,7 +210,7 @@ func _build_level() -> void:
 					continue
 				walls.append(Transform3D(Basis(), center + Vector3(0, WALL_HEIGHT / 2.0, 0)))
 				var shade := rng.randf_range(0.85, 1.1)
-				wall_colors.append(Color(0.33, 0.3, 0.36) * shade)
+				wall_colors.append(preload("res://scripts/acampamento.gd").wall_color(rng) if hub else Color(0.33, 0.3, 0.36) * shade)
 				var shape := CollisionShape3D.new()
 				shape.shape = wall_shape
 				shape.position = center + Vector3(0, WALL_HEIGHT / 2.0, 0)
@@ -213,7 +218,7 @@ func _build_level() -> void:
 			else:
 				floors.append(Transform3D(Basis(), center + Vector3(0, -0.1, 0)))
 				var checker := 1.0 if (x + y) % 2 == 0 else 0.9
-				floor_colors.append(Color(0.24, 0.21, 0.2) * checker * rng.randf_range(0.92, 1.05))
+				floor_colors.append(preload("res://scripts/acampamento.gd").floor_color(x, y, rng) if hub else Color(0.24, 0.21, 0.2) * checker * rng.randf_range(0.92, 1.05))
 
 	_add_sectors(floor_mesh, floors, floor_colors)
 	_add_sectors(wall_mesh, walls, wall_colors)
@@ -232,6 +237,11 @@ func _build_level() -> void:
 	ground.add_child(ground_shape)
 	add_child(ground)
 
+	if hub:
+		camp = preload("res://scripts/acampamento.gd").new()
+		add_child(camp)
+		camp.build(self)
+		return
 	var ruins := preload("res://assets/mapa/ruinas.gd").new()
 	add_child(ruins)
 	ruins.build(self)
@@ -263,6 +273,12 @@ func _add_sectors(mesh: Mesh, transforms: Array[Transform3D], colors: Array[Colo
 		add_child(layer)
 
 func _map_material(map_name: String, roughness: float) -> Material:
+	if hub:
+		# acampamento: grama e madeira lisas (a cor vem de cada casa)
+		var plain := StandardMaterial3D.new()
+		plain.vertex_color_use_as_albedo = true
+		plain.roughness = roughness
+		return plain
 	var custom := "res://assets/mapa/%s.tres" % map_name
 	if ResourceLoader.exists(custom):
 		return load(custom)
@@ -352,6 +368,10 @@ func _try_start() -> void:
 		spawner.spawn({"k": "player", "name": "P%d" % id, "id": id, "c": info["personagem"], "n": info["nome"],
 			"p": _cell_center(starts[i % starts.size()])})
 	# Mais vida com mais jogadores, e cada capítulo é mais difícil ("dificuldade" no capitulos.json)
+	if hub:
+		for cell in _cells_of("4"):
+			spawn_enemy("boneco", _cell_center(cell), 1.0)
+		return
 	var hp_scale: float = (1.0 + 0.35 * (ids.size() - 1)) * float(chapter.get("dificuldade", 1.0))
 	_hp_scale = hp_scale
 	for symbol in MONSTER_SYMBOLS:
@@ -480,7 +500,17 @@ func _on_players_changed() -> void:
 	for p in get_tree().get_nodes_in_group("players"):
 		if not Net.players.has(p.peer_id):
 			p.queue_free()
+	if hub and _started and not _camp_reload:
+		# alguém entrou ou trocou de herói: todo mundo volta pra fogueira com o elenco novo
+		for id in Net.players:
+			var node := entities.get_node_or_null("P%d" % id)
+			if node == null or node.character_id != str(Net.players[id]["personagem"]):
+				_camp_reload = true
+				Net.go_to_camp.call_deferred()
+				return
 	_try_start()
+
+var _camp_reload := false
 
 ## Chamado pelo monstro no anfitrião quando morre.
 func on_enemy_died(enemy: Node3D) -> void:
@@ -904,7 +934,12 @@ func _process(delta: float) -> void:
 	_update_mood(delta)
 	if not _ended:
 		Som.music("chefe" if is_instance_valid(boss) and boss.aggro else str(chapter.get("musica", "masmorra")))
-		Som.ambience("ambiente")
+		Som.ambience("ambiente" if not hub else "")
+	if hub and camp:
+		camp.tick()
+		if Input.is_action_just_pressed("interagir") and not typing() and not melhorias_open() and not _pause_panel.visible:
+			camp.interact()
+		return
 	if Net.is_host() and _started and not _ended:
 		_check_timer -= delta
 		if _check_timer <= 0:
@@ -915,6 +950,10 @@ func _process(delta: float) -> void:
 			_check_ambushes()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if hub and camp and camp.panel_open() and event.is_action_pressed("pausar"):
+		camp.close_panels()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pausar") and not _ended:
 		_pause_panel.visible = not _pause_panel.visible
 		input_blocked = _pause_panel.visible
@@ -1193,6 +1232,11 @@ func _build_vignette() -> void:
 
 func _update_mood(delta: float) -> void:
 	_flicker_t += delta
+	if hub:
+		if _vignette:
+			_vignette.set_shader_parameter("perigo", 0.0)
+			_vignette.set_shader_parameter("escuro", 0.0)
+		return
 	if _vignette:
 		_vignette.set_shader_parameter("tempo", _flicker_t)
 		var danger := 0.0
@@ -1225,7 +1269,8 @@ func _update_mood(delta: float) -> void:
 var _heart_t := 0.0
 
 func _build_hud() -> void:
-	_build_vignette()
+	if not hub:
+		_build_vignette() # acampamento é de dia: sem vinheta escura
 	hud = CanvasLayer.new()
 	add_child(hud)
 	melhorias_panel = preload("res://scripts/ui/painel_melhorias.gd").new()
@@ -1246,6 +1291,8 @@ func _build_hud() -> void:
 	_team = _hud_label(root, 18, Vector2(20, 16), HORIZONTAL_ALIGNMENT_LEFT)
 	_objective = _hud_label(root, 20, Vector2(0, 16), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_objective.text = chapter.get("objetivo", "")
+	if hub and camp:
+		camp.build_hud(root)
 	_toast = _hud_label(root, 24, Vector2(0, 120), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_toast.add_theme_color_override("font_color", Color(1, 0.85, 0.5))
 
@@ -1334,13 +1381,13 @@ func _build_hud() -> void:
 	_pause_panel = _center_panel(root)
 	var pbox := _pause_panel.get_child(0) as VBoxContainer
 	pbox.add_child(main.label("Pausa", 36, main.ACCENT))
-	pbox.add_child(main.label("WASD andar · Mouse mirar · Clique atacar\nEspaço rolar · Q técnica · E especial\nTab melhorias · I equipamentos\nPara levantar um amigo caído, fique perto dele.", 18))
+	pbox.add_child(main.label("WASD andar · Mouse mirar · Clique atacar\nEspaço rolar · Q dano · R defesa · E controle\nTab melhorias · I equipamentos · F usar (acampamento)\nPara levantar um amigo caído, fique perto dele.", 18))
 	pbox.add_child(main.volume_row())
 	pbox.add_child(main.button("Continuar", func():
 		_pause_panel.visible = false
 		input_blocked = false))
-	if Net.is_host():
-		pbox.add_child(main.button("Voltar para a sala", func(): Net.return_to_lobby()))
+	if Net.is_host() and not hub:
+		pbox.add_child(main.button("Voltar ao acampamento", func(): Net.go_to_camp()))
 	pbox.add_child(main.button("Sair para o menu", _quit_to_title))
 	_pause_panel.visible = false
 	hud.add_child(melhorias_panel) # janela de melhorias por cima do resto do HUD
@@ -1412,7 +1459,7 @@ func _show_end(won: bool) -> void:
 			box.add_child(main.button("Próximo capítulo ▶", func():
 				Net.chapter_index = chapter_index + 1
 				Net.start_game(chapter_index + 1)))
-		box.add_child(main.button("Voltar para a sala", func(): Net.return_to_lobby()))
+		box.add_child(main.button("Voltar ao acampamento", func(): Net.go_to_camp()))
 	else:
 		box.add_child(main.label("Esperando o anfitrião...", 17, Color(0.7, 0.7, 0.75)))
 	box.add_child(main.button("Sair para o menu", _quit_to_title))

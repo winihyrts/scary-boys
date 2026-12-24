@@ -2,6 +2,10 @@ extends CharacterBody3D
 ## Monstro. Só o anfitrião roda a inteligência e aplica dano; os outros veem pelo Synchronizer.
 
 const TYPES := {
+	# Boneco de Treino (acampamento): não anda, não ataca e não morre; mostra o dano somado.
+	"boneco": {"nome": "Boneco de Treino", "hp": 999.0, "speed": 0.0, "damage": 0.0, "range": 0.0, "windup": 1.0,
+		"cooldown": 1.0, "radius": 0.5, "scale": 1.0, "color": Color(0.85, 0.7, 0.4), "detail": Color(0.6, 0.42, 0.22),
+		"estatico": true, "treino": true},
 	"zumbi": {"nome": "Zumbi", "hp": 14.0, "speed": 3.0, "damage": 3.0, "range": 1.5, "windup": 0.45,
 		"cooldown": 1.3, "radius": 0.45, "scale": 1.0, "color": Color(0.35, 0.6, 0.3), "detail": Color(0.3, 0.25, 0.45)},
 	"arqueiro": {"nome": "Arqueiro Ossudo", "hp": 9.0, "speed": 2.6, "damage": 2.0, "range": 11.0, "windup": 0.6,
@@ -780,6 +784,9 @@ func _think(delta: float) -> void:
 	if disguised:
 		_disguise_tick()
 		return
+	if stats.get("treino", false):
+		_dummy_tick(delta)
+		return
 	if stats.get("estatico", false):
 		_nest_tick(delta)
 		return
@@ -1546,6 +1553,19 @@ func _fx_line(dir: Vector3, length: float, width: float, duration: float, color:
 
 # ---------- Ninho ----------
 
+func _dummy_tick(delta: float) -> void:
+	_stun = 0.0
+	if _dummy_total <= 0.0:
+		return
+	_dummy_idle += delta
+	_dummy_time += delta
+	if _dummy_idle >= 2.5:
+		var secs: float = max(1.0, _dummy_time - _dummy_idle)
+		Net.call_all(world, "fx_text", [position + Vector3.UP * 1.2, "Total %d · %.1f por segundo" % [int(round(_dummy_total)), _dummy_total / secs], Color(1, 0.85, 0.4)])
+		_dummy_total = 0.0
+		_dummy_time = 0.0
+		hp = max_hp
+
 func _nest_tick(delta: float) -> void:
 	_attack_cd -= delta
 	_children = _children.filter(func(c): return is_instance_valid(c))
@@ -1827,7 +1847,19 @@ func _wall_slam() -> void:
 	if not _dead:
 		_apply_damage(_shove_extra, Color(1, 0.6, 0.2))
 
+var _dummy_total := 0.0
+var _dummy_time := 0.0
+var _dummy_idle := 0.0
+
 func _apply_damage(amount: float, color: Color) -> void:
+	if stats.get("treino", false):
+		# Boneco de Treino: só conta. Depois de 2,5 s sem apanhar, mostra o total e volta inteiro.
+		if amount >= 0.05:
+			Net.call_all(world, "fx_text", [position, str(snapped(amount, 0.1)).trim_suffix(".0"), color])
+		_dummy_total += amount
+		_dummy_idle = 0.0
+		hp = max(1.0, hp - amount)
+		return
 	if _rec_t > 0:
 		_rec += amount
 	hp = max(0.0, hp - amount)

@@ -104,6 +104,7 @@ func _setup_inputs() -> void:
 	_key("pausar", [KEY_ESCAPE])
 	_key("melhorias", [KEY_TAB, KEY_U])
 	_key("equipamentos", [KEY_I])
+	_key("interagir", [KEY_F])
 	if not InputMap.has_action("atacar"):
 		InputMap.add_action("atacar")
 		var mouse := InputEventMouseButton.new()
@@ -125,7 +126,53 @@ func character(id: String) -> Dictionary:
 func is_playable(id: String) -> bool:
 	return CHARACTERS.has(id) and CHARACTERS[id].get("jogavel", false)
 
+## Acampamento (índice -1): ilha pequena onde o grupo escolhe o mapa, troca de herói, chama amigos e treina.
+## Símbolos: S início, 1 mesa de mapas, 2 vestiário, 3 fogueira (chamar amigos), 4 boneco de treino,
+## 5 espaço reservado (novidades futuras), 6 totem do treino.
+const ACAMPAMENTO_INDEX := -1
+const ACAMPAMENTO := {
+	"id": "acampamento", "titulo": "Acampamento", "acampamento": true, "musica": "menu",
+	"ambiente": {"fundo": "8fc9e8", "luz": "fff1d6", "luz_forca": 0.85, "neblina": "cfe6f2", "neblina_densidade": 0.002,
+		"sol": "fff0d0", "sol_forca": 1.25, "tochas": "ffc070"},
+	"objetivo": "Acampamento: chegue perto de algo e aperte [F]",
+	"introducao": ["Bem-vindo ao acampamento!", "Mesa de Mapas: escolha a missão. Vestiário: troque de herói.", "Fogueira: chame os amigos. Bonecos: teste suas habilidades."],
+	"mapa": [
+		"################################################",
+		"################################################",
+		"####################........####################",
+		"###############...............##################",
+		"#############..................#################",
+		"###########............5.........###############",
+		"##########.........................#############",
+		"#########.............................##########",
+		"########.....1....................2.....########",
+		"########..................................######",
+		"#######....................................#####",
+		"#######.....................................####",
+		"#######..............S...S..................####",
+		"#######......................................###",
+		"#######.5..............3.....................###",
+		"#######......................................###",
+		"#######..............S...S........6..........###",
+		"#######.....................................####",
+		"#######.....................................####",
+		"#######........................4..4..4.....#####",
+		"#######...................................######",
+		"########.....5...........................#######",
+		"########........................4...4..#########",
+		"#########............................###########",
+		"#########...........5.......5......#############",
+		"##########.......................###############",
+		"############...................#################",
+		"################################################",
+		"################################################",
+		"################################################"
+	],
+}
+
 func chapter(index: int) -> Dictionary:
+	if index == ACAMPAMENTO_INDEX:
+		return ACAMPAMENTO
 	if index < 0 or index >= chapters.size():
 		return {}
 	return chapters[index]
@@ -230,4 +277,4 @@ func save_summary() -> String:
 
 ## Capítulo liberado: o primeiro sempre; os outros depois de vencer o anterior.
 func chapter_unlocked(index: int) -> bool:
-	return index == 0 or (index > 0 and index < chapters.size() and chapters[index - 1].get("id", "") in completed)
+	return index == 0 or index == ACAMPAMENTO_INDEX or (index > 0 and index < chapters.size() and chapters[index - 1].get("id", "") in completed)

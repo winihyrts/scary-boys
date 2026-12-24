@@ -472,7 +472,7 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta)
 
 func _control(delta: float) -> void:
-	if not world._ended:
+	if not world._ended and not world.hub:
 		Stats.add(character_id, "tempo", delta)
 	var max_rolls: int = kit.roll_charges() if kit else 1
 	if rolls_left < max_rolls:

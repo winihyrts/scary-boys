@@ -21,7 +21,7 @@ func special_name() -> String:
 	return "Especial"
 
 func tick(delta: float) -> void:
-	var speed := Prog.cooldown_speed(p.character_id) * (20.0 if Dev.no_cooldown else 1.0) # árvore: Recarga
+	var speed := Prog.cooldown_speed(p.character_id) * (20.0 if Dev.no_cooldown or (p.world.hub and p.world.camp and p.world.camp.treino_rapido) else 1.0) # árvore: Recarga
 	tech_cd = max(0.0, tech_cd - delta * speed)
 	special_cd = max(0.0, special_cd - delta * speed)
 	for id in slot_cd:
