@@ -98,6 +98,19 @@ func _run_solo() -> void:
 	check(kit.charges == 5 and is_equal_approx(p.hp, 20.0), "hambúrguer vale 2 e a vida não passa do máximo")
 	p.eat_food(1)
 	check(kit.charges == 6, "maçã vale 1")
+	# vida máxima com fração (0,8 por nível) não pode aparecer como "33/32"
+	var old_lvl: Dictionary = Prog.of("devorador").duplicate()
+	Prog.of("devorador")["nivel"] = 8
+	p._apply_progress(false)
+	check(not is_equal_approx(p.max_hp, roundf(p.max_hp)), "vida máxima com fração para o teste (%.2f)" % p.max_hp)
+	p.heal(999.0)
+	p.eat_food(3)
+	w._update_hud(0.0)
+	var shown: String = w._hp_text.text
+	var nums := shown.replace("Vida ", "").split("/")
+	check(p.hp <= p.max_hp and nums.size() == 2 and int(nums[0]) == int(nums[1]), "comer com vida cheia não passa do máximo (%s)" % shown)
+	Prog.of("devorador")["nivel"] = old_lvl.get("nivel", 1)
+	p._apply_progress(false)
 	kit.charges = 0
 	var pick_kinds := []
 	for node in w.get_node("Entities").get_children():

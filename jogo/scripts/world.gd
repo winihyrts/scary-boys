@@ -1308,7 +1308,9 @@ func _update_hud(delta: float) -> void:
 		return
 	_hp_bar.max_value = p.max_hp
 	_hp_bar.value = p.hp
-	_hp_text.text = "Vida %d/%d" % [ceil(p.hp), int(p.max_hp)]
+	# vida e máximo arredondados do mesmo jeito (o nível dá 0,8 de vida): nunca aparece "33/32"
+	var hp_max := ceili(p.max_hp - 0.001)
+	_hp_text.text = "Vida %d/%d" % [mini(ceili(p.hp - 0.001), hp_max), hp_max]
 	if p.downed:
 		_status.text = "Você caiu! Um amigo precisa ficar perto para te levantar (%d%%)" % int(p.revive_progress * 100) \
 			if Net.players.size() > 1 else "Você caiu!"
