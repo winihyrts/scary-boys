@@ -45,8 +45,11 @@ func _ready() -> void:
 	_load()
 
 ## XP que falta do nível n para o n+1.
+## Curva de XP: começa parecida e fica bem mais puxada no fim (subir de nível é mais grind).
+## Nível 1→2: 50 · 10→11: 653 · 20→21: 1.573 · 29→30: 3.522 · total até o 30: ~40.800 (antes ~13.300).
 static func xp_para_subir(nivel: int) -> int:
-	return 40 + 30 * (nivel - 1)
+	var n := nivel - 1
+	return 50 + 40 * n + 3 * n * n
 
 func of(character_id: String) -> Dictionary:
 	if not _data.has(character_id):

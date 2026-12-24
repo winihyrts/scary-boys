@@ -278,7 +278,11 @@ func _run_solo() -> void:
 	p.hp = 5.0
 	p.gain_xp(100)
 	var d: Dictionary = Prog.of("palito")
-	check(p.nivel == 2 and d["xp"] == 60 and d["pontos"] == 1, "100 XP: nível 2, sobra 60, 1 ponto (%s)" % d)
+	check(p.nivel == 2 and d["xp"] == 50 and d["pontos"] == 1, "100 XP: nível 2, sobra 50, 1 ponto (%s)" % d)
+	var total_xp := 0
+	for n in range(1, Prog.MAX_LEVEL):
+		total_xp += Prog.xp_para_subir(n)
+	check(Prog.xp_para_subir(1) == 50 and Prog.xp_para_subir(29) == 3522 and total_xp > 40000, "subir de nível ficou mais puxado (total até o 30: %d XP)" % total_xp)
 	check(p.hp == p.max_hp, "subir de nível cura tudo")
 	check(is_equal_approx(p.max_hp, 14.6), "nível 2: a vida máxima cresce sozinha (%.1f)" % p.max_hp)
 	check(Prog.upgrade("palito", "vida") and is_equal_approx(p.max_hp, 17.6) and is_equal_approx(p.hp, 17.6), "melhoria de Vida: +3 (%.1f)" % p.max_hp)

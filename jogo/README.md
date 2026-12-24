@@ -214,7 +214,7 @@ Matar monstro dá XP pro grupo todo. Cada nível:
 | Golpe Crítico | 15 | +5% de chance de dano dobrado (número laranja) | 6 |
 | Segundo Fôlego | 20 | volta de pé com +15% de vida e é levantado mais rápido | 3 |
 
-"Redistribuir pontos" devolve tudo pra gastar de novo. O nível máximo é 30.
+"Redistribuir pontos" devolve tudo pra gastar de novo. O nível máximo é 30. XP para subir: 50 + 40·(n−1) + 3·(n−1)² (1→2: 50, 29→30: 3.522; ~40.800 no total), em `Prog.xp_para_subir`.
 
 ## Menu de desenvolvedor (F1)
 
