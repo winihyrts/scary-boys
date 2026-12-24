@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Moeda Fantasmagórica: vença capítulos para ganhar", "Loja diária: uma peça de cada tipo, renova à meia-noite",
-	"Bonecos do Santuário perdem vida e renascem", "Menos itens dos monstros (a sorte ainda ajuda)"]
+const NOVIDADES := ["Novo herói: CEO das Apostas (habilidades custam moedas)", "Dificuldades: Médio, Difícil, Pesadelo e Assustador",
+	"Tab abre o menu do herói · teclas configuráveis", "Retratos novos do Palito e do Mestre do Tatame"]
 
 var main: Node
 var message := ""
