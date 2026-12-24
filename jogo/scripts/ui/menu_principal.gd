@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Santuário da SB: ilha antes das missões ([F] nas estações)", "Mesa de Mapas, Vestiário, Fogueira e bonecos de treino",
-	"Chame os amigos pela Fogueira, direto no Santuário", "Nova aba Estatísticas com os números de cada herói"]
+const NOVIDADES := ["Moeda Fantasmagórica: vença capítulos para ganhar", "Loja diária: uma peça de cada tipo, renova à meia-noite",
+	"Bonecos do Santuário perdem vida e renascem", "Menos itens dos monstros (a sorte ainda ajuda)"]
 
 var main: Node
 var message := ""
