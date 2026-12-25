@@ -4387,8 +4387,12 @@ func _run_ato1() -> void:
 				check(m.lidos.size() == 6 and Data.registros.size() == 6, "explorando acha os 6 registros secretos e eles ficam no save")
 				check(m._counter.text.contains("Registros secretos 6/6"), "contador aparece depois de achar (%s)" % m._counter.text)
 				m.lidos.clear()
+				var haste: Node3D = m._nodes["alavanca_beco"].get_node("Haste")
 				await _use_obj(w, "alavanca_beco")
 				check(m.abertos.has("beco"), "alavanca abre o atalho do beco")
+				check(m._nodes["alavanca_beco"].visible and m._lever_busy.has("alavanca_beco"), "alavanca não some: a haste anima ao puxar")
+				await get_tree().create_timer(0.8).timeout
+				check(is_equal_approx(haste.rotation.x, 0.6) and m._nodes["alavanca_beco"].visible, "haste terminou abaixada e a alavanca continua lá")
 				m.fogo = "fogo_patio"
 				p._go_down()
 				await get_tree().create_timer(3.8).timeout
@@ -4440,6 +4444,30 @@ func _run_see_through_photos() -> void:
 		await frames(20)
 		await _shot(dir + "/mapa_m.png")
 		w.toggle_map()
+		spots = []
+	if OS.get_cmdline_user_args().has("alavanca"):
+		var cam3 := Camera3D.new()
+		w.add_child(cam3)
+		var lid := ""
+		for oid in w.missao.objs:
+			if str(w.missao.objs[oid]["tipo"]) == "alavanca" and lid == "":
+				lid = oid
+		var lp: Vector3 = (w.missao._nodes[lid] as Node3D).global_position
+		p.position = lp + Vector3(-2.2, 0, -1.4)
+		p.position.y = w.ground_y(p.position)
+		cam3.position = lp + Vector3(2.8, 2.6, 3.2)
+		cam3.look_at(lp + Vector3(0, 0.7, 0))
+		cam3.make_current()
+		await frames(40)
+		await _shot(dir + "/alav_0.png")
+		w.missao._pull_lever(lid)
+		var t0 := Time.get_ticks_msec()
+		for k in [1, 2, 3, 4]:
+			while Time.get_ticks_msec() - t0 < [0, 110, 300, 380, 700][k]:
+				await get_tree().process_frame
+			await _shot(dir + "/alav_%d.png" % k)
+		w.camera.make_current()
+		cam3.queue_free()
 		spots = []
 	if OS.get_cmdline_user_args().has("casas"):
 		var cam2 := Camera3D.new()

@@ -297,6 +297,39 @@ func _ring(id: String) -> void:
 		tw.tween_property(bell, "rotation:z", -0.45, 0.22)
 		tw.tween_property(bell, "rotation:z", 0.0, 0.3)
 
+## Animação da alavanca: a haste desce com tranco, volta um pouco, faísca e "clanc". Nada some de repente.
+var _lever_side := {} # id -> lado em que a haste ficou (a de portões alterna a cada puxada)
+var _lever_busy := {} # id -> animação rodando (o _apply_visuals não mexe na haste)
+func _pull_lever(id: String) -> void:
+	var n: Node3D = _nodes.get(id)
+	var stick := n.get_node_or_null("Haste") as Node3D if n else null
+	if stick == null:
+		return
+	var o: Dictionary = objs[id]
+	var to: float
+	if str(o["tipo"]) == "alavanca_atalho":
+		to = 0.6
+	else:
+		_lever_side[id] = not _lever_side.get(id, false)
+		to = 0.6 if _lever_side[id] else -0.6
+	_lever_busy[id] = true
+	var from := stick.rotation.x
+	var tw := create_tween()
+	tw.tween_property(stick, "rotation:x", from - signf(to - from) * 0.18, 0.12).set_trans(Tween.TRANS_SINE) # pega impulso
+	tw.tween_property(stick, "rotation:x", to + signf(to - from) * 0.15, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		Som.play("abrir_bau", n.global_position, 0.9, 0.0)
+		world.fx_named("poof", n.global_position + Vector3(0, 1.0, 0), 0.8, Color(1.0, 0.8, 0.4), 0.35)
+		world.shake(0.08, n.global_position))
+	tw.tween_property(stick, "rotation:x", to, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): _lever_busy.erase(id))
+	# a base dá um tranquinho
+	var base_y := n.position.y
+	var tw2 := create_tween()
+	tw2.tween_interval(0.34)
+	tw2.tween_property(n, "position:y", base_y - 0.06, 0.05)
+	tw2.tween_property(n, "position:y", base_y, 0.15)
+
 ## Próxima migalha do rastro (a de menor ordem que falta).
 func _next_trail(grupo: String) -> String:
 	var best := ""
@@ -519,6 +552,8 @@ func _sync(s: int, f: Dictionary, l: Dictionary, a: Dictionary, sq: Array, fg: S
 	seq = sq
 	fogo = fg
 	fim = fm
+	if objs.has(id) and str(objs[id]["tipo"]) in ["alavanca", "alavanca_atalho"]:
+		_pull_lever(id)
 	_apply_visuals()
 	for gname in abertos:
 		if not old_open.has(gname):
@@ -1095,7 +1130,7 @@ func _apply_visuals() -> void:
 						create_tween().tween_property(rot, "rotation:y", want, 0.35)
 			"alavanca_atalho":
 				var stick := n.get_node_or_null("Haste") as Node3D
-				if stick:
+				if stick and not _lever_busy.has(id):
 					stick.rotation.x = 0.6 if abertos.has(str(o["portao"])) else -0.6
 			"usar":
 				if id == "comporta":
@@ -1112,4 +1147,15 @@ func _apply_visuals() -> void:
 			var show := _interactable(id) and (tipo == "registro" and not lidos.has(id) or tipo != "registro" and _allowed(id))
 			if tipo == "registro":
 				show = not lidos.has(id)
-			(_marks[id] as Node3D).visible = show
+			var mk := _marks[id] as Node3D
+			if show:
+				mk.visible = true
+				mk.scale = Vector3.ONE
+			elif mk.visible and not mk.has_meta("sumindo"):
+				mk.set_meta("sumindo", true)
+				var twm := create_tween()
+				twm.tween_interval(0.5)
+				twm.tween_property(mk, "scale", Vector3.ONE * 0.01, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+				twm.tween_callback(func():
+					mk.visible = false
+					mk.remove_meta("sumindo"))

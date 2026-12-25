@@ -123,6 +123,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = 45
 	camera.far = 200
+	camera.near = 0.5 # a câmera fica longe (17 m+): mais precisão de profundidade, sem textura brigando
 	add_child(camera)
 	camera.position = _cell_center(_first_cell("S")) + Vector3(0, 17, 11)
 	camera.look_at(camera.position - Vector3(0, 17, 11))
@@ -1144,6 +1145,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		input_blocked = _pause_panel.visible
 		get_viewport().set_input_as_handled()
 
+var _cam_tapado := 0.0 # há quanto tempo algo alto tapa o herói
 var _cam_alto := 0.0 # segundos que a câmera ainda fica no alto depois que algo tapou o herói
 
 func toggle_map() -> void:
@@ -1169,14 +1171,20 @@ func _update_camera(delta: float) -> void:
 			want_off = Vector3(0, 19, 6)
 		else:
 			# sem transparência: se uma parede, rocha ou o farol tapar o herói, a câmera sobe e olha mais de cima
+			# Só conta o que tapa de verdade (parede, casa, rocha alta): pedrinhas, tocos e degraus baixos não.
+			# Com folga pra entrar e pra sair, senão a câmera fica pulando (parece "bug de textura").
 			var head := local_player.position + Vector3(0, 1.2, 0)
 			var q := PhysicsRayQueryParameters3D.create(focus + want_off, head, MASK_WORLD)
-			if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
-				_cam_alto = 1.0
+			var hit := get_world_3d().direct_space_state.intersect_ray(q)
+			var tapa: bool = not hit.is_empty() and (hit["position"] as Vector3).y > local_player.position.y + 1.6 \
+				and (hit["position"] as Vector3).distance_to(head) > 1.5
+			_cam_tapado = minf(_cam_tapado + delta, 1.0) if tapa else 0.0
+			if _cam_tapado >= 0.3:
+				_cam_alto = 2.5
 			if _cam_alto > 0.0:
 				_cam_alto -= delta
 				want_off = Vector3(0, 21, 4.5)
-	_cam_off = _cam_off.lerp(want_off, clamp(delta * 3.0, 0, 1))
+	_cam_off = _cam_off.lerp(want_off, clamp(delta * 2.0, 0, 1))
 	var target := focus + _cam_off
 	camera.position = camera.position.lerp(target, clamp(delta * 6.0, 0, 1))
 	camera.look_at(camera.position - _cam_off)
