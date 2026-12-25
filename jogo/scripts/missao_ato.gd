@@ -96,9 +96,17 @@ func build_hud(root: Control) -> void:
 	_counter.add_theme_constant_override("outline_size", 6)
 	_counter.add_theme_color_override("font_outline_color", Color.BLACK)
 	_counter.add_theme_color_override("font_color", Color(0.95, 0.88, 0.7))
-	_counter.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_counter.position = Vector2(0, 46)
-	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_counter.position = Vector2(20, 74)
+	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# objetivo no canto superior esquerdo (sem seta guiando: o texto já diz o que fazer)
+	if world._objective:
+		var ob: Label = world._objective
+		ob.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		ob.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ob.position = Vector2(20, 14)
+		ob.size = Vector2(620, 0)
+		ob.custom_minimum_size = Vector2(620, 0)
 	_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_counter)
 	_prompt = Label.new()
@@ -302,7 +310,7 @@ func _next_trail(grupo: String) -> String:
 func _allowed(id: String) -> bool:
 	var o: Dictionary = objs[id]
 	var tipo := str(o["tipo"])
-	if tipo in ["registro", "deco_texto", "alavanca_atalho", "fogueira"]:
+	if tipo in ["registro", "deco_texto", "alavanca_atalho", "fogueira", "bau"]:
 		return true
 	if not etapa_de.has(id):
 		return false
@@ -316,6 +324,7 @@ func _interactable(id: String) -> bool:
 	var o: Dictionary = objs[id]
 	match str(o["tipo"]):
 		"registro", "deco_texto": return true
+		"bau": return not feito.has(id)
 		"fogueira": return false
 		"alavanca_atalho": return not abertos.has(str(o["portao"]))
 		"investigar", "coletar", "morador", "usar":
@@ -346,7 +355,7 @@ func nearest(pos: Vector3) -> String:
 # ---------- Interação ----------
 
 const VERBO := {"registro": "Ler", "deco_texto": "Ler", "investigar": "Investigar", "coletar": "Pegar", "morador": "Falar com",
-	"rastro": "Examinar", "usar": "Usar", "lampiao": "Acender", "sino": "Tocar", "espantalho": "Girar", "alavanca": "Puxar", "alavanca_atalho": "Puxar"}
+	"rastro": "Examinar", "usar": "Usar", "lampiao": "Acender", "sino": "Tocar", "espantalho": "Girar", "alavanca": "Puxar", "alavanca_atalho": "Puxar", "bau": "Abrir"}
 
 func interact() -> void:
 	if _reader and _reader.visible:
@@ -398,6 +407,12 @@ func _request(id: String) -> void:
 		Net.call_peer(self, who, "_feedback", ["Ainda não... Objetivo: %s" % str(cur.get("texto", "")), "", false])
 		return
 	match tipo:
+		"bau":
+			feito[id] = true
+			for pl in get_tree().get_nodes_in_group("players"):
+				if int(pl.peer_id) == who or (who == 0 and int(pl.peer_id) == Net.my_id()):
+					Net.call_peer(pl, int(pl.peer_id), "receive_item", [Itens.roll(world.chapter_index + 1, world.team_luck())])
+			Net.call_all(world, "fx_named", ["bau_abrir", cell_pos(o) + Vector3(0, 0.6, 0), 1.4, Color(1, 0.8, 0.3, 0.9), 0.6])
 		"registro":
 			lidos[id] = true
 		"investigar", "morador":
@@ -562,7 +577,7 @@ func _process(delta: float) -> void:
 				_banner.text = area_name(a).to_upper()
 				_banner_t = 3.5
 				Som.play("portal", null, 0.4)
-		_guide(p, delta)
+		pass # sem seta: o objetivo fica escrito no canto superior esquerdo
 	if Net.is_host() and not fim and world._started:
 		_check -= delta
 		if _check <= 0:
@@ -760,22 +775,42 @@ func _diamond(c: Color, s: float) -> MeshInstance3D:
 func _build_obj(o: Dictionary) -> void:
 	var id := str(o["id"])
 	var tipo := str(o["tipo"])
-	if tipo in ["bau", "comida", "barril_mar"]:
+	if tipo in ["comida", "barril_mar"]:
 		return
 	var n := Node3D.new()
 	n.position = cell_pos(o)
 	add_child(n)
 	_nodes[id] = n
 	match tipo:
-		"registro":
-			_cube(n, Vector3(0.15, 1.3, 0.15), Vector3(0, 0.65, 0), Color(0.4, 0.27, 0.15))
-			_cube(n, Vector3(0.9, 0.7, 0.08), Vector3(0, 1.3, 0), Color(0.45, 0.3, 0.17))
-			_cube(n, Vector3(0.7, 0.5, 0.1), Vector3(0, 1.3, 0.02), Color(0.95, 0.92, 0.8), 0.12).name = "Papel"
+		"registro", "investigar":
+			_book_table(n, o)
 		"deco_texto":
 			_cube(n, Vector3(0.15, 1.4, 0.15), Vector3(0, 0.7, 0), Color(0.4, 0.27, 0.15))
 			_cube(n, Vector3(1.3, 0.5, 0.1), Vector3(0, 1.3, 0), Color(0.6, 0.45, 0.25))
-		"investigar":
-			_cube(n, Vector3(0.6, 0.1, 0.6), Vector3(0, 0.05, 0), Color(0.9, 0.8, 0.4), 0.6).name = "Brilho"
+			if o.get("placa", false):
+				var lb := Label3D.new()
+				lb.text = str(o["nome"])
+				lb.font_size = 44
+				lb.outline_size = 10
+				lb.pixel_size = 0.01
+				lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				lb.modulate = Color(1.0, 0.95, 0.8)
+				lb.position = Vector3(0, 2.0, 0)
+				lb.visibility_range_end = 26.0
+				lb.no_depth_test = false
+				n.add_child(lb)
+		"bau":
+			var wood := Color(0.5, 0.32, 0.16)
+			var gold := Color(0.85, 0.65, 0.25)
+			_cube(n, Vector3(1.1, 0.6, 0.7), Vector3(0, 0.3, 0), wood)
+			for k in 2:
+				_cube(n, Vector3(0.1, 0.62, 0.72), Vector3(-0.35 + k * 0.7, 0.3, 0), gold.darkened(0.2))
+			var lid := Node3D.new()
+			lid.name = "Tampa"
+			lid.position = Vector3(0, 0.6, -0.35)
+			n.add_child(lid)
+			_cube(lid, Vector3(1.12, 0.25, 0.72), Vector3(0, 0.12, 0.35), wood.lightened(0.08))
+			_cube(lid, Vector3(0.18, 0.2, 0.06), Vector3(0, 0.0, 0.73), gold)
 		"coletar":
 			var nome := str(o["nome"]).to_lower()
 			var metal := Color(0.4, 0.4, 0.45)
@@ -895,11 +930,61 @@ func _build_obj(o: Dictionary) -> void:
 			fl.set_meta("base", 1.8)
 			n.add_child(fl)
 			_lights[id] = fl
-	if tipo in ["investigar", "coletar", "morador", "rastro", "usar", "lampiao", "sino", "espantalho", "alavanca", "alavanca_atalho"]:
+	# física: placas, sinos, espantalhos, lampiões, mecanismos e alavancas não se atravessam
+	var col := {"deco_texto": Vector3(0.4, 1.6, 0.4), "bau": Vector3(1.1, 0.9, 0.75), "registro": Vector3(1.7, 0.9, 1.15), "investigar": Vector3(1.7, 0.9, 1.15), "sino": Vector3(2.0, 2.6, 0.4), "espantalho": Vector3(1.4, 2.4, 1.4),
+		"lampiao": Vector3(0.35, 2.4, 0.35), "alavanca": Vector3(0.8, 1.0, 0.6), "alavanca_atalho": Vector3(0.8, 1.0, 0.6)}
+	if tipo == "usar" and not id in ["moinho", "comporta"]:
+		_solid(n, Vector3(1.0, 1.2, 1.0))
+	elif col.has(tipo):
+		_solid(n, col[tipo])
+	if tipo in ["coletar", "morador", "rastro", "usar", "lampiao", "sino", "espantalho", "alavanca", "alavanca_atalho"]:
 		var mk := _diamond(Color(1.0, 0.85, 0.3) if tipo != "registro" else Color(0.95, 0.95, 1.0), 0.32)
 		mk.position = Vector3(0, 2.3, 0)
 		n.add_child(mk)
 		_marks[id] = mk
+
+## Mesa com um livro grande aberto (registros e investigações): encostada na parede, virada pro meio da casa.
+func _book_table(n: Node3D, o: Dictionary) -> void:
+	var c := Vector2i(int(o["cel"][0]), int(o["cel"][1]))
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if world._cell_at_raw(c.x + d.x, c.y + d.y) in ["W", "P"]:
+			n.rotation.y = atan2(float(d.x), float(d.y))
+			n.position -= Vector3(d.x, 0, d.y) * -0.35 # encosta na parede
+			break
+	var wood := Color(0.42, 0.28, 0.16)
+	_cube(n, Vector3(1.7, 0.1, 1.15), Vector3(0, 0.8, 0), wood)
+	for k in 4:
+		_cube(n, Vector3(0.12, 0.8, 0.12), Vector3(-0.72 + 1.44 * (k % 2), 0.4, -0.48 + 0.96 * (k / 2)), wood.darkened(0.2))
+	var book := Node3D.new()
+	book.name = "Livro"
+	book.position = Vector3(0, 0.86, 0)
+	book.scale = Vector3.ONE * 1.55 # livro bem grande: de longe já dá pra ver que tem algo pra ler
+	n.add_child(book)
+	var capa := Color(0.6, 0.12, 0.12) if str(o["tipo"]) == "registro" else Color(0.2, 0.3, 0.55)
+	for sgn in [-1, 1]: # duas metades abertas, um pouco inclinadas, bem grandes pra ver de cima
+		var half := Node3D.new()
+		half.rotation.z = -0.12 * sgn
+		book.add_child(half)
+		_cube(half, Vector3(0.5, 0.05, 0.7), Vector3(0.26 * sgn, 0.02, 0), capa)
+		_cube(half, Vector3(0.46, 0.06, 0.64), Vector3(0.25 * sgn, 0.06, 0), Color(0.96, 0.93, 0.84)).name = "Paginas"
+		for li in 4:
+			_cube(half, Vector3(0.34, 0.005, 0.03), Vector3(0.25 * sgn, 0.095, -0.2 + li * 0.13), Color(0.3, 0.27, 0.25))
+	_cube(book, Vector3(0.06, 0.1, 0.7), Vector3(0, 0.05, 0), capa.darkened(0.3)) # lombada
+	_cube(n, Vector3(0.12, 0.2, 0.12), Vector3(0.72, 0.95, 0.42), Color(0.95, 0.92, 0.8)) # vela
+	_cube(n, Vector3(0.05, 0.08, 0.05), Vector3(0.72, 1.09, 0.42), Color(1.0, 0.7, 0.3), 1.5)
+
+## Corpo sólido simples no pé de um objeto da missão.
+func _solid(n: Node3D, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = world.MASK_WORLD
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position.y = size.y / 2.0
+	body.add_child(shape)
+	n.add_child(body)
 
 func _build_gate(gname: String) -> void:
 	var cells: Array = portoes[gname]
@@ -971,13 +1056,15 @@ func _apply_visuals() -> void:
 			"coletar":
 				n.visible = not feito.has(id)
 			"investigar":
-				n.visible = not feito.has(id)
+				n.visible = true
+			"bau":
+				var lid := n.get_node_or_null("Tampa") as Node3D
+				if lid:
+					lid.rotation.x = -1.9 if feito.has(id) else 0.0
 			"rastro":
 				n.visible = true
 			"registro":
-				var paper := n.get_node_or_null("Papel") as MeshInstance3D
-				if paper:
-					(paper.material_override as StandardMaterial3D).emission_energy_multiplier = 0.0 if lidos.has(id) else 0.12
+				pass
 			"morador":
 				var body := n.get_node_or_null("Corpo") as Node3D
 				var head := n.get_node_or_null("Cabeca") as Node3D

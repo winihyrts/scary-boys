@@ -16,8 +16,9 @@ R = random.Random(20261225)
 g = [['~'] * W for _ in range(H)]
 BLOCK = set('#WPT|X~')
 DOORS = []
+HOUSES = []   # (x0, y0, w, h, lado da porta, posição, largura da porta, parede)
 FIX = {}      # alturas fixas (rampas, mirantes, borda do penhasco, torre do farol)
-FAROL = [7, 119, 15, 128]
+FAROL = []    # farol de pé (o mistério da ilha): retângulo da base, escolhido mais abaixo
 HILLS = [(165, 48, 11, 2.5), (195, 66, 11, 2.5), (192, 110, 9, 2.0)]   # colinas dos espantalhos  # retângulo da torre do farol (paredes altas e quebradas)
 
 def inside(x, y):
@@ -60,6 +61,7 @@ def house(x0, y0, w, h, door, wall='W', floor='_', door_w=2):
     rect(x0, y0, x0 + w - 1, y0 + h - 1, floor)
     frame(x0, y0, x0 + w - 1, y0 + h - 1, wall)
     side, pos = door
+    HOUSES.append((x0, y0, w, h, side, pos, door_w, wall))
     for k in range(door_w):
         DOORS.append((x0 + pos + k if side in 'ns' else (x0 if side == 'o' else x0 + w - 1),
                       y0 + pos + k if side in 'ol' else (y0 if side == 'n' else y0 + h - 1), side))
@@ -166,22 +168,17 @@ for k in range(4):
 # morro do farol: rochas com trilha sinuosa
 rect(6, 118, 22, 140, '#')
 line([(20, 146), (18, 140), (13, 137), (16, 132), (11, 129), (12, 127)], 2.2, ',')
-# torre do farol em ruínas (paredes x7..15, y119..128): saguão embaixo, rampa subindo pelo lado leste e topo a oeste
+# alto da colina (onde antes ficava o farol): um mirante gramado no topo do morro
 HF = 6.0  # altura do alto do morro
-rect(7, 119, 15, 128, 'P')
-rect(8, 127, 14, 127, '-')                         # saguão (entrada pelo sul)
-put(11, 128, '-'); put(12, 128, '-')
-for i, y in enumerate(range(126, 119, -1)):          # rampa leste subindo pro norte
-    put(14, y, '-'); FIX[(14, y)] = HF + 0.5 * (i + 1)
-for i, x in enumerate(range(13, 7, -1)):             # topo: corredor oeste subindo até o mirante do farol
-    put(x, 120, '-'); FIX[(x, 120)] = min(HF + 4.0 + 0.5 * (i + 1), HF + 6.0)
-put(8, 121, '-'); put(9, 121, '-'); FIX[(8, 121)] = HF + 6.0; FIX[(9, 121)] = HF + 6.0
-for x in range(8, 15):
-    FIX[(x, 127)] = HF
-FIX[(11, 128)] = HF; FIX[(12, 128)] = HF
-# porta dos fundos do saguão pro penhasco oeste
-put(7, 127, '-'); FIX[(7, 127)] = HF
-# penhasco oeste: borda estreita subindo da praia até a porta dos fundos do farol
+rect(8, 120, 14, 127, '.')
+put(11, 128, ','); put(12, 128, ',')
+for y in range(120, 128):
+    for x in range(8, 15):
+        FIX[(x, y)] = HF
+FIX[(11, 128)] = HF - 0.25; FIX[(12, 128)] = HF - 0.25
+# a trilha do penhasco oeste chega no alto da colina
+put(7, 127, '.'); FIX[(7, 127)] = HF
+# penhasco oeste: borda estreita subindo da praia até o alto da colina
 rect(3, 116, 5, 152, '~')
 rect(7, 129, 9, 147, '#')
 for i, y in enumerate(range(148, 126, -1)):
@@ -439,6 +436,12 @@ for (dx0, dy0, side) in DOORS:
         cx, cy = dx0 + ox * k, dy0 + oy * k
         if inside(cx, cy) and g[cy][cx] == 'T':
             g[cy][cx] = '.'
+    # e um quadrado em volta da saída (cerca do lado + árvore na frente fechava o caminho)
+    for ey in range(-2, 3):
+        for ex in range(-2, 3):
+            cx, cy = dx0 + ox * 2 + ex, dy0 + oy * 2 + ey
+            if inside(cx, cy) and g[cy][cx] == 'T':
+                g[cy][cx] = '.'
 
 # ---------------------------------------------------------------- objetos, etapas e textos
 OBJ = []
@@ -480,10 +483,9 @@ registro(1, 45, 147)
 registro(2, 14, 165)
 obj('fogueira', 'fogo_cais', 40, 152, 'Fogueira do cais')
 obj('investigar', 'capitania', 51, 129, 'Mesa da capitania', grupo='capitania',
-    texto='Livro de registros da capitania, última anotação: "Por ordem do novo responsável, a ponte levadiça fica erguida. As três manivelas foram escondidas: uma no farol, uma no armazém do peixe e uma no pátio das redes."')
-obj('coletar', 'manivela_farol', 8, 121, 'Manivela de ferro', grupo='manivela', texto='Lá no alto do farol destruído, presa atrás do espelho quebrado. Dá pra ver a ilha inteira daqui!')
-obj('deco_texto', 'topo_farol', 9, 120, 'Topo do farol', texto='O vento sopra forte aqui em cima. A lente gigante do farol está rachada, e há um mecanismo estranho, enferrujado, ao lado dela... (talvez sirva pra alguma coisa um dia)')
-obj('deco_texto', 'placa_penhasco', 7, 148, 'Placa gasta', texto='"Trilha dos faroleiros — só para quem tem pé firme. Vá devagar, colado na pedra."')
+    texto='Livro de registros da capitania, última anotação: "Por ordem do novo responsável, a ponte levadiça fica erguida. As três manivelas foram escondidas: uma no alto da colina, uma no armazém do peixe e uma no pátio das redes."')
+obj('coletar', 'manivela_colina', 9, 121, 'Manivela de ferro', grupo='manivela', texto='No alto da colina, presa entre as pedras. O vento sopra forte, e dá pra ver a ilha inteira daqui... e um farol de pé lá longe, no nordeste.')
+obj('deco_texto', 'placa_penhasco', 7, 148, 'Placa gasta', texto='"Trilha da colina — só para quem tem pé firme. Vá devagar, colado na pedra."')
 obj('comida', 'comida_borda_oeste', 6, 136, 'Comida')
 obj('coletar', 'manivela_peixe', 26, 135, 'Manivela de ferro', grupo='manivela', texto='Escondida entre caixas de peixe podre. Que cheiro!')
 obj('coletar', 'manivela_redes', 68, 137, 'Manivela de ferro', grupo='manivela', texto='Enrolada numa rede de pesca velha.')
@@ -492,7 +494,7 @@ obj('fogueira', 'fogo_ponte', 66, 144, 'Fogueira da ponte')
 for (fx, fy) in [(66, 146), (65, 146), (67, 146), (66, 147)]:   # espaço pros heróis 3 e 4 renascerem
     if g[fy][fx] == 'T':
         g[fy][fx] = '.'
-obj('deco_texto', 'placa_farol', 19, 144, 'Placa', texto='FAROL DA ILHA ↑  —  Trilha íngreme, cuidado com as pedras.')
+obj('deco_texto', 'placa_colina', 19, 144, 'Placa', texto='MIRANTE DA COLINA ↑  —  Trilha íngreme, cuidado com as pedras.')
 
 # ---- Vila
 casas = [(83, 121, 'Casa dos Moraes', 'A mesa ainda está posta, mas os pratos estão vazios e lambidos. Alguém comeu tudo com pressa.'),
@@ -522,7 +524,7 @@ obj('sino', 'sino_praca', 119, 129, 'Sino da praça', grupo='sinos', simbolo='pr
 obj('sino', 'sino_terraco', 116, 118, 'Sino do terraço alto', grupo='sinos', simbolo='terraco')
 obj('coletar', 'chave_adega', 142, 131, 'Chave da porteira', grupo='chave', texto='Atrás dos barris da adega: sacos rasgados e a chave da porteira leste!')
 obj('bau', 'bau_mirante_vila', 118, 107, 'Baú')
-obj('deco_texto', 'mirante_vila', 117, 108, 'Mirante da vila', texto='Daqui de cima dá pra ver os telhados descendo até a praia, o porto e a torre quebrada do farol.')
+obj('deco_texto', 'mirante_vila', 117, 108, 'Mirante da vila', texto='Daqui de cima dá pra ver os telhados descendo até a praia, o porto e, lá longe, o farol: o único de pé na ilha inteira.')
 obj('usar', 'fechadura_porteira', 146, 131, 'Fechadura da porteira', texto='A chave gira. A porteira dos campos se abre.')
 obj('fogueira', 'fogo_praca', 106, 137, 'Fogueira da praça')
 
@@ -622,6 +624,29 @@ for (x, y) in [(44, 140), (88, 142), (118, 141), (170, 128), (175, 70), (186, 30
     obj('comida', 'comida_%d_%d' % (x, y), x, y, 'Comida')
 
 # ---------------------------------------------------------------- baús espalhados (alguns são lugar do Mímico, que chega depois)
+# ---- Farol de pé: a única construção que o Clone não tocou (o mistério da ilha)
+def _farol_spot():
+    best = None
+    for cy in range(6, 40):
+        for cx in range(160, W - 6):
+            ok = all(0 <= cy + dy < H and g[cy + dy][cx + dx] in '.T' for dy in range(-4, 5) for dx in range(-4, 5))
+            if ok and all(abs(o['cel'][0] - cx) > 6 or abs(o['cel'][1] - cy) > 6 for o in OBJ):
+                d = math.hypot(cx - 204, cy - 8)
+                if best is None or d < best[0]:
+                    best = (d, cx, cy)
+    return best[1], best[2]
+FX, FY = _farol_spot()
+FAROL[:] = [FX - 2, FY - 2, FX + 2, FY + 2]
+rect(FX - 2, FY - 2, FX + 2, FY + 2, '#')
+for dy in range(-4, 5):
+    for dx in range(-4, 5):
+        if g[FY + dy][FX + dx] == 'T':
+            g[FY + dy][FX + dx] = '.'
+obj('deco_texto', 'farol_porta', FX, FY + 3, 'Porta do farol',
+    texto='A porta de ferro está trancada por dentro. Não há um arranhão, nem uma mordida, nem uma gota de gosma: é a única construção da ilha que o Clone não tocou. E a luz lá em cima continua girando... quem acende?')
+
+
+
 def free_near(x, y):
     taken = {tuple(o['cel']) for o in OBJ}
     for r in range(0, 6):
@@ -677,10 +702,119 @@ AREAS = [
     {'nome': 'Grande Celeiro', 'rect': [73, 0, 147, 48]},
 ]
 
+
+# ---------------------------------------------------------------- casas: nome na placa, cor, baús e livros lá dentro
+def _area_of(x, y):
+    for i, a in enumerate(AREAS):
+        for r in [a['rect']] + a.get('extra', []):
+            if r[0] <= x <= r[2] and r[1] <= y <= r[3]:
+                return i
+    return -1
+
+def _inside(hz, x, y):
+    x0, y0, w, h = hz[:4]
+    return x0 < x < x0 + w - 1 and y0 < y < y0 + h - 1
+
+SOBRENOMES = ['Pereira', 'Costa', 'Ramos', 'Teixeira', 'Barros', 'Nogueira', 'Pacheco', 'Vieira', 'Rocha', 'Lima',
+              'Andrade', 'Farias', 'Queiroz', 'Siqueira', 'Coelho', 'Duarte', 'Freitas', 'Macedo', 'Peixoto', 'Brandão', 'Cardoso']
+CASAS = []   # para o motor: retângulo, nome e cor de cada casa
+_sob = 0
+_arm = 0
+for hi, hz in enumerate(HOUSES):
+    x0, y0, w, h, side, pos, dw, wall = hz
+    nome = None
+    for o in OBJ:
+        if o['tipo'] == 'investigar' and _inside(hz, *o['cel']) and o['nome'].lower().startswith(('casa', 'mesa da capitania')):
+            nome = o['nome'] if o['nome'].lower().startswith('casa') else 'Capitania do porto'
+    area = _area_of(x0 + w // 2, y0 + h // 2)
+    if nome is None:
+        if w * h >= 600: nome = 'Grande Celeiro'
+        elif (x0, y0) == (22, 131): nome = 'Armazém do peixe'
+        elif (x0, y0) == (179, 16): nome = 'Moinho'
+        elif (x0, y0) == (188, 120): nome = 'Galpão do feno'
+        elif (x0, y0) == (24, 102): nome = 'Depósito dos trabalhadores'
+        elif (x0, y0) == (38, 26): nome = 'Posto da guarda'
+        elif (x0, y0) == (54, 30): nome = 'Depósito de ferramentas'
+        elif (x0, y0) == (8, 47): nome = 'Casa do capataz'
+        elif (x0, y0) == (10, 9): nome = 'Cozinha dos armazéns'
+        elif (x0, y0) == (138, 127): nome = 'Adega da vila'
+        elif (x0, y0) == (196, 138): nome = 'Casinha do caseiro'
+        elif wall == 'P' and area == 4 and h == 8 and w == 9: nome = 'Silo de grãos'
+        elif area == 4: _arm += 1; nome = 'Armazém %d' % _arm
+        elif area == 3: nome = 'Loja da família %s' % SOBRENOMES[_sob % len(SOBRENOMES)]; _sob += 1
+        else: nome = 'Casa dos %s' % SOBRENOMES[_sob % len(SOBRENOMES)]; _sob += 1
+    CASAS.append({'rect': [x0, y0, x0 + w - 1, y0 + h - 1], 'nome': nome, 'cor': (hi * 5) % 8, 'pedra': wall == 'P'})
+    # placa do lado da porta, do lado de fora
+    ox, oy = {'n': (0, -1), 's': (0, 1), 'o': (-1, 0), 'l': (1, 0)}[side]
+    dx0 = x0 + pos if side in 'ns' else (x0 if side == 'o' else x0 + w - 1)
+    dy0 = y0 + pos if side in 'ol' else (y0 if side == 'n' else y0 + h - 1)
+    ax, ay = (1, 0) if side in 'ns' else (0, 1)
+    taken = {tuple(o['cel']) for o in OBJ}
+    for c in [(dx0 + ox - ax, dy0 + oy - ay), (dx0 + ox + ax * dw, dy0 + oy + ay * dw), (dx0 + ox * 2 - ax, dy0 + oy * 2 - ay)]:
+        if inside(*c) and g[c[1]][c[0]] in '._,=-:' and c not in taken:
+            obj('deco_texto', 'placa_casa_%d' % hi, c[0], c[1], nome, placa=True,
+                texto='Placa na porta: "%s".' % nome)
+            break
+
+def _spot_in(hz, avoid_door=True):
+    """Canto/encosto livre dentro da casa (encostado na parede, longe da porta e de outros objetos)."""
+    x0, y0, w, h, side, pos, dw, wall = hz
+    taken = {tuple(o['cel']) for o in OBJ}
+    best = None
+    for y in range(y0 + 1, y0 + h - 1):
+        for x in range(x0 + 1, x0 + w - 1):
+            if g[y][x] != '_' or any((x + ax, y + ay) in taken for ax in (-1, 0, 1) for ay in (-1, 0, 1)):
+                continue
+            walls = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if g[y + dy][x + dx] in 'WP')
+            near_door = any(g[y + dy][x + dx] == '_' and not (x0 < x + dx < x0 + w - 1 and y0 < y + dy < y0 + h - 1)
+                            for dx in range(-2, 3) for dy in range(-2, 3) if inside(x + dx, y + dy))
+            if walls == 0 or near_door:
+                continue
+            score = walls * 10 + R.random()
+            if best is None or score > best[0]:
+                best = (score, x, y)
+    return None if best is None else (best[1], best[2])
+
+# livros: registros e investigações que estavam fora de casa vão pra uma mesa dentro de uma casa da mesma área
+for o in OBJ:
+    if o['tipo'] in ('registro', 'investigar') and not any(_inside(hz, *o['cel']) for hz in HOUSES):
+        ar = _area_of(*o['cel'])
+        cands = sorted([hz for hz in HOUSES if _area_of(hz[0] + hz[2] // 2, hz[1] + hz[3] // 2) == ar and hz[2] * hz[3] < 600],
+                       key=lambda hz: abs(hz[0] - o['cel'][0]) + abs(hz[1] - o['cel'][1]))
+        for hz in cands:
+            sp = _spot_in(hz)
+            if sp:
+                o['cel'] = [sp[0], sp[1]]
+                break
+# investigações já dentro de casa também ficam encostadas na parede (mesa com livro)
+for o in OBJ:
+    if o['tipo'] in ('registro', 'investigar'):
+        for hz in HOUSES:
+            if _inside(hz, *o['cel']):
+                x, y = o['cel']
+                if not any(g[y + dy][x + dx] in 'WP' for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    o['cel'] = [-99, -99]
+                    sp = _spot_in(hz)
+                    o['cel'] = [sp[0], sp[1]] if sp else [x, y]
+                break
+
+# baús: todos dentro das casas (abre com F); alguns marcados pro mímico
+mim_n = sum(1 for o in OBJ if o['tipo'] == 'bau' and o.get('mimico'))
+OBJ[:] = [o for o in OBJ if o['tipo'] != 'bau']
+_ordem = sorted(range(len(HOUSES)), key=lambda i: (HOUSES[i][2] * HOUSES[i][3] >= 600, R.random()))
+_baus = []
+for hi in _ordem:
+    sp = _spot_in(HOUSES[hi])
+    if sp:
+        _baus.append(obj('bau', 'bau_casa_%d' % hi, sp[0], sp[1], 'Baú'))
+R.shuffle(_baus)
+for b in _baus[:mim_n]:
+    b['mimico'] = True
+
 ETAPAS = [
     # Porto
     {'id': 'p3', 'area': 0, 'tipo': 'investigar', 'grupo': 'capitania', 'n': 1, 'texto': 'A ponte levadiça está erguida. Procure pistas na capitania'},
-    {'id': 'p4', 'area': 0, 'tipo': 'coletar', 'grupo': 'manivela', 'n': 3, 'texto': 'Encontre as 3 manivelas (farol, armazém do peixe e pátio das redes)'},
+    {'id': 'p4', 'area': 0, 'tipo': 'coletar', 'grupo': 'manivela', 'n': 3, 'texto': 'Encontre as 3 manivelas (colina, armazém do peixe e pátio das redes)'},
     {'id': 'p5', 'area': 0, 'tipo': 'usar', 'alvo': 'mecanismo_ponte', 'abre': ['ponte'], 'texto': 'Encaixe as manivelas no mecanismo da ponte'},
     # Vila
     {'id': 'v1', 'area': 1, 'tipo': 'investigar', 'grupo': 'casas', 'n': 7, 'texto': 'Investigue as 7 casas da vila'},
@@ -1082,6 +1216,7 @@ ATO1 = {
     'legenda': '~ água · , areia · . grama · = estrada · - calçamento · _ tábuas · : plantação · + portão · # rocha · W madeira · P pedra · T árvore · | cerca · X caixotes · S início',
     'missao': {'areas': AREAS, 'objetos': OBJ, 'etapas': ETAPAS, 'portoes': GATES},
     'farol': FAROL,
+    'casas': CASAS,
     'nado': sorted([list(c) for c in SWIM]),
     'relevo': RELEVO,
     'mapa': rows,

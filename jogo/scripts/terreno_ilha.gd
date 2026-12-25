@@ -36,12 +36,31 @@ const PEDRA := Color(0.42, 0.39, 0.35)
 const MADEIRA_VELHA := Color(0.62, 0.56, 0.46) # madeira lavada pelo mar
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
-var farol: Array = [] # retângulo da torre do farol (paredes altas e quebradas)
+var farol: Array = [] # base do farol de pé (o único lugar que o Clone não tocou)
+var _luz_farol: Node3D # facho girando no alto do farol
+var _solidos: Array = [] # [centro, tamanho, giro] dos enfeites que bloqueiam (móveis, barris, troncos...); arbustos não
+var total_solidos := 0
+var casas: Array = [] # [{rect, nome, cor, pedra}] do gerador: cada casa com a sua cor
+
+## Cada casa tem uma cor própria (madeira pintada ou pedra de tom diferente) pra dar pra reconhecer de longe.
+const CORES_MADEIRA := [Color(0.42, 0.27, 0.16), Color(0.28, 0.42, 0.55), Color(0.6, 0.25, 0.2), Color(0.32, 0.48, 0.3),
+	Color(0.72, 0.58, 0.3), Color(0.82, 0.8, 0.72), Color(0.5, 0.33, 0.5), Color(0.25, 0.5, 0.5)]
+const CORES_PEDRA := [Color(0.5, 0.48, 0.45), Color(0.62, 0.55, 0.45), Color(0.45, 0.47, 0.52), Color(0.6, 0.47, 0.42),
+	Color(0.7, 0.68, 0.62), Color(0.42, 0.4, 0.36), Color(0.55, 0.52, 0.4), Color(0.5, 0.42, 0.48)]
+
+func _cor_casa(x: int, y: int, padrao: Color, wood: bool) -> Color:
+	for h in casas:
+		var r: Array = h["rect"]
+		if x >= int(r[0]) and x <= int(r[2]) and y >= int(r[1]) and y <= int(r[3]):
+			return (CORES_MADEIRA if wood else CORES_PEDRA)[int(h["cor"]) % 8]
+	return padrao
 var material: ShaderMaterial # do terreno (o "ver através" segue o herói)
-var ver_atraves := true
+var ver_atraves := false # transparência desligada: a câmera sobe quando algo tapa o herói
 
 ## Liga/desliga o efeito de ver através das paredes e atualiza onde o herói está.
 func seguir(pos: Vector3) -> void:
+	if is_instance_valid(_luz_farol):
+		_luz_farol.rotation.y = Time.get_ticks_msec() / 1000.0 * 0.7
 	if material:
 		material.set_shader_parameter("alvo", pos)
 		material.set_shader_parameter("ativo", 1.0 if ver_atraves else 0.0)
@@ -51,6 +70,7 @@ func build(w: Node3D) -> void:
 	rows = w._rows
 	areas = w.chapter.get("missao", {}).get("areas", [])
 	farol = w.chapter.get("farol", [])
+	casas = w.chapter.get("casas", [])
 	var t0 := Time.get_ticks_msec()
 	_rng.seed = 4242
 	_noise.seed = 77
@@ -92,6 +112,16 @@ func build(w: Node3D) -> void:
 			if x < rows[y].length():
 				_cell(x, y, c)
 	_sea_decor()
+	for sd in _solidos:
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = (sd[1] as Vector3) + Vector3(0, 0.6, 0) # um pouco mais alto: não dá pra subir em cima
+		cs.shape = bx
+		cs.position = (sd[0] as Vector3) + Vector3(0, 0.3, 0)
+		cs.rotation.y = float(sd[2])
+		body.add_child(cs)
+	total_solidos = _solidos.size()
+	_solidos.clear()
 	_flush()
 	print_verbose("[terreno] %d blocos em %d ms" % [total_blocos, Time.get_ticks_msec() - t0])
 	if OS.get_cmdline_user_args().has("--teste"):
@@ -272,6 +302,10 @@ func _nz(x: float, y: float) -> float:
 func _box(center: Vector3, size: Vector3, color: Color, rot := 0.0, layer := SOLIDO, sway := 0.0) -> void:
 	_boxb(center, Basis(Vector3.UP, rot) * Basis.from_scale(size), color, layer, sway)
 
+## Enfeite que bloqueia a passagem (colisão do tamanho dele). Arbustos e capim ficam de fora de propósito.
+func _solido(center: Vector3, size: Vector3, rot := 0.0) -> void:
+	_solidos.append([center, size, rot])
+
 ## Bloco com rotação qualquer (galhos, folhas de palmeira, pedaços tombados).
 func _boxb(center: Vector3, b: Basis, color: Color, layer := SOLIDO, sway := 0.0) -> void:
 	var key := Vector2i(floori(center.x / SETOR), floori(center.z / SETOR))
@@ -352,6 +386,10 @@ func _jit(r := 0.7) -> Vector3:
 func _in_farol(x: int, y: int) -> bool:
 	return farol.size() == 4 and x >= int(farol[0]) and x <= int(farol[2]) and y >= int(farol[1]) and y <= int(farol[3])
 
+## Alto da colina do porto (onde antes ficavam as ruínas do farol).
+func _near_colina(x: int, y: int, r: int) -> bool:
+	return abs(x - 11) <= r + 3 and abs(y - 124) <= r + 4
+
 func _near_farol(x: int, y: int, r: int) -> bool:
 	return farol.size() == 4 and x >= int(farol[0]) - r and x <= int(farol[2]) + r and y >= int(farol[1]) - r and y <= int(farol[3]) + r
 
@@ -399,12 +437,16 @@ func _cell(x: int, y: int, c: String) -> void:
 	if _walk(c):
 		_steps(p, x, y, h, floor_char)
 		_edge_rubble(p, x, y)
-		if _near_farol(x, y, 5) and not _in_farol(x, y):
-			_farol_debris(p, x, y)
+		if _near_colina(x, y, 6):
+			_farol_debris(p, x, y) # pedras e entulho no alto da colina devastada
 	match c:
-		"#": _rock(p, x, y)
-		"W": _wall(p, x, y, Color(0.42, 0.27, 0.16), true)
-		"P": _wall(p, x, y, Color(0.5, 0.48, 0.45), false)
+		"#":
+			if _in_farol(x, y):
+				_farol_cell(p, x, y)
+			else:
+				_rock(p, x, y)
+		"W": _wall(p, x, y, _cor_casa(x, y, Color(0.42, 0.27, 0.16), true), true)
+		"P": _wall(p, x, y, _cor_casa(x, y, Color(0.5, 0.48, 0.45), false), false)
 		"T": _tree(p, x, y)
 		"|": _fence(p, x, y)
 		"X": _prop(p, x, y)
@@ -462,6 +504,97 @@ func _farol_debris(p: Vector3, x: int, y: int) -> void:
 	if _rng.randf() < 0.12:
 		for k in 3:
 			_box(p + _jit(0.8) + Vector3(0, 0.03, 0), Vector3(0.14, 0.04, 0.1), Color(0.7, 0.9, 0.95), _rng.randf() * 3.0, DETALHE)
+
+## Base do farol: cada célula é um bloco de pedra lavrada; a do meio levanta a torre.
+func _farol_cell(p: Vector3, x: int, y: int) -> void:
+	var cx := int(farol[0]) + 2
+	var cy := int(farol[1]) + 2
+	var edge := x == int(farol[0]) or x == int(farol[2]) or y == int(farol[1]) or y == int(farol[3])
+	_box(p + Vector3(0, 0.35 if edge else 0.6, 0), Vector3(CELL, 0.7 if edge else 1.2, CELL), Color(0.62, 0.6, 0.56) if (x + y) % 2 else Color(0.58, 0.56, 0.52))
+	if edge and (x + y) % 2 == 0:
+		_box(p + Vector3(0, 0.03, 0), Vector3(CELL + 0.1, 0.06, CELL + 0.1), Color(0.3, 0.45, 0.22), 0.0, DETALHE) # grama aparada em volta
+	if x == cx and y == cy:
+		_farol_tower(Vector3(p.x, p.y + 1.2, p.z))
+
+## O farol de pé: torre branca com faixas vermelhas, intacta, porta de ferro, varanda e lanterna acesa girando.
+func _farol_tower(base: Vector3) -> void:
+	var alt := 17.0
+	var r0 := 3.1
+	var r1 := 2.2
+	var n := 12
+	var branco := Color(0.93, 0.92, 0.88)
+	var verm := Color(0.75, 0.16, 0.14)
+	for k in n:
+		var t0 := float(k) / n
+		var y := base.y + alt * (t0 + 0.5 / n)
+		var r := lerpf(r0, r1, t0 + 0.5 / n)
+		var col := verm if (k / 2) % 2 == 1 else branco
+		for a in 4: # octógono: 4 caixas giradas
+			_box(Vector3(base.x, y, base.z), Vector3(r * 1.66, alt / n + 0.02, r * 1.66 * 0.414 * 2.0), col, a * PI / 4.0)
+	# porta de ferro trancada (face sul) e janelinhas subindo em espiral
+	_box(base + Vector3(0, 1.1, r0 - 0.15), Vector3(1.3, 2.2, 0.4), Color(0.22, 0.22, 0.25))
+	_box(base + Vector3(0, 2.35, r0 - 0.1), Vector3(1.6, 0.25, 0.45), Color(0.45, 0.42, 0.38))
+	_box(base + Vector3(0.4, 1.1, r0 + 0.07), Vector3(0.12, 0.12, 0.06), Color(0.8, 0.65, 0.25), 0.0, DETALHE) # fechadura
+	for k in 4:
+		var a := k * 1.7 + 0.5
+		var y := base.y + 4.0 + k * 3.0
+		var r := lerpf(r0, r1, (y - base.y) / alt)
+		_box(Vector3(base.x + sin(a) * r, y, base.z + cos(a) * r), Vector3(0.6, 0.9, 0.6), Color(0.15, 0.18, 0.22), a)
+	# varanda com grade
+	var top := base.y + alt
+	_box(Vector3(base.x, top + 0.15, base.z), Vector3(r1 * 2.9, 0.3, r1 * 2.9), Color(0.3, 0.3, 0.32))
+	_box(Vector3(base.x, top + 0.15, base.z), Vector3(r1 * 2.9, 0.3, r1 * 2.9), Color(0.3, 0.3, 0.32), PI / 4.0)
+	for k in 16:
+		var a := k * TAU / 16.0
+		_box(Vector3(base.x + sin(a) * r1 * 1.38, top + 0.75, base.z + cos(a) * r1 * 1.38), Vector3(0.08, 0.9, 0.08), Color(0.18, 0.18, 0.2), 0.0, DETALHE)
+	for a in 4:
+		_box(Vector3(base.x, top + 1.2, base.z), Vector3(r1 * 2.75, 0.08, r1 * 2.75 * 0.414), Color(0.18, 0.18, 0.2), a * PI / 4.0, DETALHE)
+	# casa da lanterna: colunas, vidro aceso e cúpula vermelha
+	for k in 8:
+		var a := k * TAU / 8.0
+		_box(Vector3(base.x + sin(a) * 1.35, top + 1.6, base.z + cos(a) * 1.35), Vector3(0.18, 2.6, 0.18), Color(0.2, 0.2, 0.22), a)
+	for a in 4:
+		_box(Vector3(base.x, top + 3.05, base.z), Vector3(3.2, 0.3, 3.2 * 0.414), verm.darkened(0.1), a * PI / 4.0)
+		_box(Vector3(base.x, top + 3.6, base.z), Vector3(2.2, 0.8, 2.2 * 0.414), verm, a * PI / 4.0)
+	_box(Vector3(base.x, top + 4.3, base.z), Vector3(0.5, 0.6, 0.5), verm.darkened(0.2))
+	_box(Vector3(base.x, top + 4.8, base.z), Vector3(0.12, 0.6, 0.12), Color(0.2, 0.2, 0.22))
+	# luz: lanterna brilhando (material próprio) + facho girando + luz de verdade
+	var lamp := MeshInstance3D.new()
+	var lm := BoxMesh.new()
+	lm.size = Vector3(2.1, 2.2, 2.1)
+	lamp.mesh = lm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.9, 0.55)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.82, 0.4)
+	mat.emission_energy_multiplier = 2.5
+	lamp.material_override = mat
+	lamp.position = Vector3(base.x, top + 1.6, base.z)
+	add_child(lamp)
+	_luz_farol = Node3D.new()
+	_luz_farol.position = lamp.position
+	add_child(_luz_farol)
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.albedo_color = Color(1.0, 0.85, 0.45, 0.1)
+	for sgn in [-1, 1]:
+		var beam := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(5.0, 34.0, 1.2)
+		beam.mesh = pm
+		beam.material_override = bm
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.rotation = Vector3(PI / 2.0 * sgn, 0, 0)
+		beam.position = Vector3(0, 0, 17.0 * sgn)
+		_luz_farol.add_child(beam)
+	var omni := OmniLight3D.new()
+	omni.light_color = Color(1.0, 0.85, 0.5)
+	omni.light_energy = 2.0
+	omni.omni_range = 16.0
+	lamp.add_child(omni)
 
 func _rock(p: Vector3, x: int, y: int) -> void:
 	var hn := _nz(x * 1.7, y * 1.7)
@@ -529,6 +662,8 @@ func _tower_wall(p: Vector3, x: int, y: int) -> void:
 		var hh := _rng.randf_range(1.0, top)
 		_box(p + Vector3(0, hh / 2.0, 0), Vector3(CELL + 0.06, hh, 0.5), _vary(Color(0.26, 0.44, 0.2), 0.1), 0.0, DETALHE, 0.02)
 
+var mordidas: Array = [] # paredes mordidas pelo Clone (fotos de teste)
+
 func _wall(p: Vector3, x: int, y: int, col: Color, wood: bool) -> void:
 	if not wood and _in_farol(x, y):
 		_tower_wall(p, x, y)
@@ -538,6 +673,7 @@ func _wall(p: Vector3, x: int, y: int, col: Color, wood: bool) -> void:
 	var wz := _at(x, y - 1) in ["W", "P"] or _at(x, y + 1) in ["W", "P"]
 	if wx != wz and _rng.randf() < 0.09 + 0.08 * _clone(x, y):
 		_bitten_wall(p, c, wx, wood)
+		mordidas.append(Vector2i(x, y))
 		return
 	_box(p + Vector3(0, ALTURA / 2.0, 0), Vector3(CELL, ALTURA, CELL), c)
 	if wood:
@@ -545,7 +681,7 @@ func _wall(p: Vector3, x: int, y: int, col: Color, wood: bool) -> void:
 		_box(p + Vector3(0, 0.7, 0), Vector3(CELL + 0.02, 0.08, CELL + 0.02), c.darkened(0.3), 0.0, DETALHE)
 		_box(p + Vector3(0, 1.6, 0), Vector3(CELL + 0.02, 0.08, CELL + 0.02), c.darkened(0.3), 0.0, DETALHE)
 		# telhado em beiral (só uma faixa no topo, pra câmera de cima continuar vendo dentro)
-		_box(p + Vector3(0, ALTURA + 0.08, 0), Vector3(CELL + 0.2, 0.16, CELL + 0.2), Color(0.5, 0.26, 0.18) if (x + y) % 3 else Color(0.4, 0.2, 0.14))
+		_box(p + Vector3(0, ALTURA + 0.08, 0), Vector3(CELL + 0.2, 0.16, CELL + 0.2), c.darkened(0.18) if (x + y) % 3 else c.darkened(0.3)) # beiral na cor da casa
 		# esteio grosso nos cantos
 		if wx and wz:
 			_box(p + Vector3(0, ALTURA / 2.0 + 0.1, 0), Vector3(CELL * 0.5, ALTURA + 0.2, CELL * 0.5) + Vector3(0.6, 0, 0.6), c.darkened(0.35))
@@ -585,25 +721,23 @@ func _wall(p: Vector3, x: int, y: int, col: Color, wood: bool) -> void:
 
 ## Parede com uma mordida gigante: um pedaço em arco arrancado de cima, com marcas de dente e gosma escorrendo.
 func _bitten_wall(p: Vector3, c: Color, along_x: bool, wood: bool) -> void:
+	# parede com um pedaço arrancado em cima: base baixa + um ombro de cada lado (blocos simples, sem faixas
+	# finas nem faces no mesmo plano, que piscavam e pareciam listras)
 	var low := _rng.randf_range(0.9, 1.4)
 	_box(p + Vector3(0, low / 2.0, 0), Vector3(CELL, low, CELL), c)
 	var ax := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
 	var thick := Vector3(0, 0, CELL) if along_x else Vector3(CELL, 0, 0)
-	# bordas do arco subindo dos dois lados, em degraus (parece dentada)
+	var rest := ALTURA - low
 	for sgn in [-1, 1]:
-		for k in 3:
-			var hh := low + (k + 1) * (ALTURA - low) / 3.0
-			var wdt := 0.42 - k * 0.12
-			var at: Vector3 = p + ax * sgn * (CELL / 2.0 - wdt / 2.0 - k * 0.0) + ax * sgn * 0.0
-			_box(at + Vector3(0, hh / 2.0, 0), ax * wdt + thick + Vector3(0, hh, 0), c if k < 2 else c.lightened(0.05))
-	# dentes: pontinhas claras na borda da mordida
-	for k in 5:
-		var tx := -0.6 + k * 0.3
-		_box(p + ax * tx + Vector3(0, low + 0.06, 0), ax * 0.1 + thick * 1.02 + Vector3(0, 0.12, 0), c.lightened(0.25) if wood else c.darkened(0.25), 0.0, DETALHE)
-	# lascas no chão e gosma escorrendo
+		var wa := _rng.randf_range(0.45, 0.6)
+		_box(p + ax * sgn * (CELL / 2.0 - wa / 2.0) + Vector3(0, low + rest / 2.0, 0), ax * wa + thick + Vector3(0, rest, 0), c)
+		var hb := rest * _rng.randf_range(0.35, 0.55)
+		_box(p + ax * sgn * (CELL / 2.0 - wa - 0.15) + Vector3(0, low + hb / 2.0, 0), ax * 0.3 + thick * 0.96 + Vector3(0, hb, 0), c.darkened(0.06))
+	# lascas no chão e gosma escorrendo pelas faces (abaixo do topo da base: nada no mesmo plano)
 	for k in 3:
-		_box(p + _jit(0.9) + Vector3(0, 0.04, 0) + Vector3(thick.x, 0, thick.z).normalized() * (0.0), Vector3(0.35, 0.06, 0.12), c.darkened(0.1), _rng.randf() * 3.0, DETALHE)
-	_box(p + Vector3(0, low - 0.25, 0), ax * 0.5 + thick * 1.03 + Vector3(0, 0.5, 0), GOSMA, 0.0, DETALHE)
+		_box(p + _jit(0.9) + Vector3(0, 0.04, 0), Vector3(0.35, 0.06, 0.12), c.darkened(0.1), _rng.randf() * 3.0, DETALHE)
+	var gh := _rng.randf_range(0.3, 0.6)
+	_box(p + ax * _rng.randf_range(-0.3, 0.3) + Vector3(0, low - 0.06 - gh / 2.0, 0), ax * 0.45 + thick * 1.04 + Vector3(0, gh, 0), GOSMA, 0.0, DETALHE)
 
 # ---------- Vegetação ----------
 
@@ -680,7 +814,10 @@ func _grass(p: Vector3, x: int, y: int) -> void:
 		for k in _rng.randi_range(1, 3):
 			var s := _rng.randf_range(0.25, 0.7)
 			var at: Vector3 = p + _jit(0.6)
-			_box(at + Vector3(0, s * 0.3, 0), Vector3(s, s * 0.6, s * 0.85), _vary(Color(0.5, 0.48, 0.44), 0.1), _rng.randf() * 3.0)
+			var rr := _rng.randf() * 3.0
+			_box(at + Vector3(0, s * 0.3, 0), Vector3(s, s * 0.6, s * 0.85), _vary(Color(0.5, 0.48, 0.44), 0.1), rr)
+			if s > 0.45:
+				_solido(at + Vector3(0, s * 0.3, 0), Vector3(s, s * 0.6, s * 0.85), rr)
 			if s > 0.45 and _rng.randf() < 0.5:
 				_box(at + Vector3(0, s * 0.6 + 0.01, 0), Vector3(s * 0.7, 0.03, s * 0.6), Color(0.32, 0.45, 0.22), 0.0, DETALHE)
 	elif r < 0.178:
@@ -700,7 +837,9 @@ func _grass(p: Vector3, x: int, y: int) -> void:
 
 func _stump(at: Vector3) -> void:
 	var s := _rng.randf_range(0.5, 0.75)
-	_box(at + Vector3(0, 0.22, 0), Vector3(s, 0.44, s), _vary(Color(0.38, 0.26, 0.15)), _rng.randf())
+	var sr := _rng.randf()
+	_box(at + Vector3(0, 0.22, 0), Vector3(s, 0.44, s), _vary(Color(0.38, 0.26, 0.15)), sr)
+	_solido(at + Vector3(0, 0.22, 0), Vector3(s, 0.44, s), sr)
 	_box(at + Vector3(0, 0.45, 0), Vector3(s * 0.8, 0.02, s * 0.8), Color(0.7, 0.56, 0.36), 0.0, DETALHE)
 	for k in 3:
 		var a := _rng.randf() * TAU
@@ -710,6 +849,7 @@ func _log(p: Vector3, rot: float) -> void:
 	var l := _rng.randf_range(1.6, 2.4)
 	var wood := _vary(Color(0.4, 0.28, 0.17))
 	_box(p + Vector3(0, 0.2, 0), Vector3(l, 0.4, 0.42), wood, rot)
+	_solido(p + Vector3(0, 0.2, 0), Vector3(l, 0.4, 0.42), rot)
 	_box(p + Vector3(cos(rot), 0, -sin(rot)) * (l / 2.0) + Vector3(0, 0.2, 0), Vector3(0.03, 0.34, 0.36), Color(0.7, 0.56, 0.36), rot, DETALHE)
 	if _rng.randf() < 0.6:
 		_box(p + Vector3(0, 0.42, 0), Vector3(l * 0.5, 0.04, 0.3), Color(0.3, 0.45, 0.22), rot, DETALHE) # musgo
@@ -738,7 +878,7 @@ func _tree(p: Vector3, x: int, y: int) -> void:
 		_palm(at)
 		return
 	var r := _rng.randf()
-	if r < (0.25 if _near_farol(x, y, 14) else 0.07):
+	if r < (0.25 if _near_colina(x, y, 14) else (0.0 if _near_farol(x, y, 6) else 0.07)):
 		_dead_tree(at)
 		return
 	r = _rng.randf()
@@ -1022,6 +1162,7 @@ func _planks(p: Vector3, x: int, y: int) -> void:
 		_box(p + Vector3(0.8, -0.5, 0.8), Vector3(0.25, 1.0, 0.25), Color(0.3, 0.2, 0.12))
 		if _rng.randf() < 0.15:
 			_box(p + Vector3(0.8, 0.35, 0.8), Vector3(0.28, 0.7, 0.28), Color(0.3, 0.2, 0.12)) # poste de amarrar
+			_solido(p + Vector3(0.8, 0.35, 0.8), Vector3(0.28, 0.7, 0.28))
 			_box(p + Vector3(0.8, 0.5, 0.8), Vector3(0.34, 0.1, 0.34), Color(0.75, 0.68, 0.5), 0.0, DETALHE)
 		if not _busy.has(Vector2i(x, y)) and _rng.randf() < 0.06:
 			_box(p + _jit(0.5) + Vector3(0, 0.08, 0), Vector3(0.6, 0.14, 0.6), Color(0.78, 0.7, 0.5), PI / 4.0, DETALHE) # rolo de corda
@@ -1049,7 +1190,9 @@ func _barn_floor(p: Vector3, x: int, y: int, walls: Array, busy: bool) -> void:
 	if walls.size() > 0 and r < 0.05:
 		# saco rasgado e vazio encostado
 		var d: Vector2i = walls[0]
-		_box(p + Vector3(d.x, 0, d.y) * 0.5 + Vector3(0, 0.2, 0), Vector3(0.8, 0.4, 0.6), Color(0.75, 0.66, 0.48), _rng.randf())
+		var sk := _rng.randf()
+		_box(p + Vector3(d.x, 0, d.y) * 0.5 + Vector3(0, 0.2, 0), Vector3(0.8, 0.4, 0.6), Color(0.75, 0.66, 0.48), sk)
+		_solido(p + Vector3(d.x, 0, d.y) * 0.5 + Vector3(0, 0.2, 0), Vector3(0.8, 0.4, 0.6), sk)
 		_box(p + Vector3(d.x, 0, d.y) * 0.1 + Vector3(0, 0.02, 0), Vector3(0.6, 0.02, 0.4), Color(0.88, 0.8, 0.55), _rng.randf(), DETALHE)
 	elif walls.size() > 0 and r < 0.08:
 		# ferramenta caída (forcado / pá)
@@ -1057,7 +1200,10 @@ func _barn_floor(p: Vector3, x: int, y: int, walls: Array, busy: bool) -> void:
 		_box(p + Vector3(0, 0.05, 0), Vector3(1.5, 0.06, 0.06), Color(0.5, 0.36, 0.2), rot, DETALHE)
 		_box(p + Vector3(cos(rot), 0, -sin(rot)) * 0.8 + Vector3(0, 0.05, 0), Vector3(0.12, 0.04, 0.35), Color(0.45, 0.45, 0.48), rot, DETALHE)
 	elif r < 0.1:
-		_box(p + _jit(0.3) + Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), _vary(Color(0.46, 0.3, 0.17)), PI / 4.0) # barril vazio
+		var bj := _jit(0.3)
+		_box(p + bj + Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), _vary(Color(0.46, 0.3, 0.17)), PI / 4.0)
+		if walls.size() <= 1:
+			_solido(p + bj + Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), PI / 4.0) # barril vazio
 		_box(p + Vector3(0, 0.92, 0), Vector3(0.55, 0.02, 0.55), Color(0.12, 0.08, 0.05), PI / 4.0, DETALHE)
 
 func _interior(p: Vector3, x: int, y: int) -> void:
@@ -1095,6 +1241,7 @@ func _interior(p: Vector3, x: int, y: int) -> void:
 		var back := Vector3(d.x, 0, d.y) * 0.62
 		var wide := Vector3(0.45, 1.9, 1.5) if d.x != 0 else Vector3(1.5, 1.9, 0.45)
 		_box(p + back + Vector3(0, 0.95, 0), wide, wood)
+		_solido(p + back + Vector3(0, 0.95, 0), wide)
 		_box(p + back - Vector3(d.x, 0, d.y) * 0.23 + Vector3(0, 0.95, 0), wide * Vector3(0.1 if d.x != 0 else 0.85, 0.88, 0.1 if d.x == 0 else 0.85), Color(0.12, 0.08, 0.05), 0.0, DETALHE)
 		for k in 2:
 			_box(p + back - Vector3(d.x, 0, d.y) * 0.18 + Vector3(0, 0.6 + k * 0.6, 0), wide * Vector3(0.75 if d.x != 0 else 0.85, 0, 0.75 if d.x == 0 else 0.85) + Vector3(0, 0.05, 0), wood.lightened(0.1), 0.0, DETALHE)
@@ -1102,6 +1249,8 @@ func _interior(p: Vector3, x: int, y: int) -> void:
 	elif walls.size() > 0 and r < 0.17:
 		# mesa mordida (falta um canto) com pratos vazios
 		_box(p + Vector3(0.1, 0.75, 0), Vector3(1.0, 0.08, 0.8), wood, 0.0)
+		if walls.size() == 1:
+			_solido(p + Vector3(0.1, 0.4, 0), Vector3(1.0, 0.8, 0.8))
 		_box(p + Vector3(-0.52, 0.75, 0.2), Vector3(0.12, 0.08, 0.35), wood.lightened(0.25), 0.0, DETALHE) # borda mordida
 		for k in 4:
 			_box(p + Vector3(-0.3 + 0.8 * (k % 2), 0.37, -0.3 + 0.6 * (k / 2)), Vector3(0.08, 0.74, 0.08), wood.darkened(0.15))
@@ -1121,6 +1270,8 @@ func _interior(p: Vector3, x: int, y: int) -> void:
 		# cama revirada, colchão rasgado com palha
 		var d: Vector2i = walls[0]
 		_boxb(p + Vector3(d.x, 0, d.y) * 0.3 + Vector3(0, 0.3, 0), _tilt(0.0 if d.x != 0 else PI / 2.0, 0.0, Vector3(1.0, 0.4, 1.8), 0.25), Color(0.75, 0.7, 0.6))
+		if walls.size() == 1:
+			_solido(p + Vector3(d.x, 0, d.y) * 0.3 + Vector3(0, 0.3, 0), Vector3(1.0, 0.5, 1.8), 0.0 if d.x != 0 else PI / 2.0)
 		for k in 4:
 			_box(p + _jit(0.8) + Vector3(0, 0.02, 0), Vector3(0.35, 0.02, 0.05), Color(0.85, 0.72, 0.35), _rng.randf() * 3.0, DETALHE)
 	elif walls.size() == 0 and r < 0.4:
@@ -1130,7 +1281,10 @@ func _interior(p: Vector3, x: int, y: int) -> void:
 		_box(p + Vector3(0.4, 0.03, 0.3), Vector3(0.5, 0.015, 0.4), Color(0.3, 0.2, 0.12), 0.4, DETALHE) # rasgão
 	elif r < 0.45:
 		# barril de comida arrombado e vazio
-		_box(p + _jit(0.3) + Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), _vary(Color(0.46, 0.3, 0.17)), PI / 4.0)
+		var bj := _jit(0.3)
+		_box(p + bj + Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), _vary(Color(0.46, 0.3, 0.17)), PI / 4.0)
+		if walls.size() <= 1:
+			_solido(p + bj + Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), PI / 4.0)
 		_box(p + Vector3(0, 0.92, 0), Vector3(0.55, 0.02, 0.55), Color(0.12, 0.08, 0.05), PI / 4.0, DETALHE)
 
 # ---------- Rastro do Clone do Devorador ----------

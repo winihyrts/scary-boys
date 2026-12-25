@@ -534,6 +534,8 @@ func _spawn_terrain_pickups() -> void:
 				if randf() < float(dif["comida"]):
 					spawn_pickup(PickupScript.random_food(), pos)
 			"bau":
+				if terreno != "":
+					continue # mapa aberto: o baú fica dentro de casa e abre com F (missao_ato)
 				if randf() < float(dif["itens"]):
 					spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "bau", "p": pos, "tier": chapter_index})
 			"barril_mar": # barril boiando: sempre tem item (dá trabalho chegar nadando)
@@ -1130,10 +1132,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		input_blocked = _pause_panel.visible
 		get_viewport().set_input_as_handled()
 
+var _cam_alto := 0.0 # segundos que a câmera ainda fica no alto depois que algo tapou o herói
+
 func _update_camera(delta: float) -> void:
 	if not is_instance_valid(local_player):
 		return
-	# no mapa aberto: dentro de cômodos, no farol e na borda do penhasco a câmera sobe e fica mais de cima,
+	# no mapa aberto: dentro de cômodos, atrás de paredes e na borda do penhasco a câmera sobe e fica mais de cima,
 	# enquadrando o cômodo inteiro (as paredes não tapam a visão)
 	var want_off := Vector3(0, 17, 11)
 	var focus := local_player.position
@@ -1147,8 +1151,15 @@ func _update_camera(delta: float) -> void:
 			focus = focus.lerp(Vector3(c.x, focus.y, c.z), 0.55 if tam < 22.0 else 0.25)
 		elif _cell_at_raw(cell.x, cell.y) == ";":
 			want_off = Vector3(0, 19, 6)
-		elif terreno_node._near_farol(cell.x, cell.y, 1):
-			want_off = Vector3(0, 21, 5)
+		else:
+			# sem transparência: se uma parede, rocha ou o farol tapar o herói, a câmera sobe e olha mais de cima
+			var head := local_player.position + Vector3(0, 1.2, 0)
+			var q := PhysicsRayQueryParameters3D.create(focus + want_off, head, MASK_WORLD)
+			if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+				_cam_alto = 1.0
+			if _cam_alto > 0.0:
+				_cam_alto -= delta
+				want_off = Vector3(0, 21, 4.5)
 	_cam_off = _cam_off.lerp(want_off, clamp(delta * 3.0, 0, 1))
 	var target := focus + _cam_off
 	camera.position = camera.position.lerp(target, clamp(delta * 6.0, 0, 1))

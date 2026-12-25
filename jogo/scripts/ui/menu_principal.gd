@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Nado: entre no mar perto da costa e pegue barris boiando com itens", "Mar com ondas, espuma rolando até a praia e lagos se mexendo",
-	"Mais 22 baús espalhados pelo Ato 1 (alguns guardam um segredo...)", "Multiplayer: amigo não fica mais preso nem cai ao entrar no Ato 1"]
+const NOVIDADES := ["Farol de pé (o mistério da ilha) e o alto do morro do porto virou uma colina", "Casas com cores e placa com o nome na porta; baús dentro das casas (abre com F)",
+	"Leituras num livro grande na mesa; objetivo no canto, sem seta; caixas e móveis com física", "CEO com as habilidades universais; Capítulo 1 ao lado do tutorial no mapa"]
 
 var main: Node
 var message := ""

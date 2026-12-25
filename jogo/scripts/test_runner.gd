@@ -4227,16 +4227,65 @@ func _run_ato1() -> void:
 	check(not m.etapas.any(func(e): return str(e["tipo"]) == "ler" or str(e.get("alvo", "")).begins_with("registro")), "registros são segredo: nenhum objetivo manda ler")
 	check(not m._counter.text.contains("Registros"), "contador não revela os registros antes de achar o primeiro (%s)" % m._counter.text)
 	check(w._objective.text.contains("Porto abandonado"), "objetivo no topo (%s)" % w._objective.text)
-	check(m.guide_target(p.position) != null and m._arrow != null, "seta aponta pro próximo objetivo")
+	await frames(5)
+	check(not m._arrow.visible and w._objective.position.x < 60 and w._objective.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT, "objetivo no canto superior esquerdo, sem seta")
+	# casas: placa com o nome na porta, cor própria; baús dentro das casas abrem com F
+	var casas: Array = w.chapter.get("casas", [])
+	var placas := 0
+	var baus_dentro := 0
+	var baus := []
+	var livros_ok := true
+	for o in w.chapter["missao"]["objetos"]:
+		if o.get("placa", false):
+			placas += 1
+		var dentro := false
+		for h in casas:
+			var r: Array = h["rect"]
+			if int(o["cel"][0]) > int(r[0]) and int(o["cel"][0]) < int(r[2]) and int(o["cel"][1]) > int(r[1]) and int(o["cel"][1]) < int(r[3]):
+				dentro = true
+		if str(o["tipo"]) == "bau":
+			baus.append(str(o["id"]))
+			if dentro:
+				baus_dentro += 1
+		if str(o["tipo"]) in ["registro", "investigar"] and not dentro:
+			livros_ok = false
+	check(casas.size() > 30 and placas >= casas.size() - 2, "placa na frente das casas (%d casas, %d placas)" % [casas.size(), placas])
+	var cores := {}
+	for h in casas:
+		cores[int(h["cor"])] = true
+	check(cores.size() >= 6, "casas com cores diferentes (%d cores)" % cores.size())
+	check(baus.size() > 30 and baus_dentro == baus.size(), "baús dentro das casas (%d/%d)" % [baus_dentro, baus.size()])
+	check(livros_ok, "registros e investigações ficam numa mesa dentro de casa")
+	check(w.entities.get_children().filter(func(n): return n.get("kind") == "bau").is_empty(), "baú não é mais pego passando por cima")
+	var b0: String = baus[0]
+	var bpos: Vector3 = m.cell_pos(m.objs[b0])
+	var ppos0: Vector3 = p.position
+	p.position = bpos + Vector3(1.4, 0, 0)
+	await frames(3)
+	check(m.nearest(p.position) == b0 and m._interactable(b0), "baú: aperta F pra abrir")
+	m.interact()
+	await frames(6)
+	check(m.feito.has(b0) and not m._interactable(b0), "baú aberto (não abre de novo)")
+	check(w.terreno_node.total_solidos > 500, "enfeites com física (%d)" % w.terreno_node.total_solidos)
+	p.position = ppos0
+	await frames(3)
 	# portões começam fechados e bloqueiam
 	check(not m.abertos.has("ponte") and w._cell_at(74, 142) == "#", "ponte levadiça erguida bloqueia a passagem")
 	# relevo: morro do farol, rampa da torre, borda do penhasco, vila em degraus, moinho no alto
-	check(w.cell_h(8, 121) >= 10.0, "topo do farol bem alto (%.1f m)" % w.cell_h(8, 121))
+	check(w.cell_h(9, 121) >= 5.5, "alto da colina do porto (%.1f m)" % w.cell_h(9, 121))
+	var fr: Array = w.chapter.get("farol", [])
+	check(fr.size() == 4 and w._cell_at(int(fr[0]) + 2, int(fr[1]) + 2) == "#" and int(fr[0]) > 150, "farol de pé nos campos, base bloqueada (%s)" % str(fr))
+	check(is_instance_valid(w.terreno_node._luz_farol), "luz do farol girando")
+	check(not w.terreno_node.ver_atraves, "transparência desligada")
+	var nomes := []
+	for o in w.chapter["missao"]["objetos"]:
+		nomes.append(str(o["id"]))
+	check(not "topo_farol" in nomes and "manivela_colina" in nomes and "farol_porta" in nomes, "sem placa do topo do farol; manivela no alto da colina; porta do farol")
 	check(w.cell_h(183, 26) > w.cell_h(170, 110) + 2.0, "moinho no alto da colina (%.1f m)" % w.cell_h(183, 26))
 	check(w.cell_h(115, 120) > w.cell_h(115, 158) + 2.0, "vila desce em degraus até a praia")
-	p.position = w._cell_center(Vector2i(8, 121))
+	p.position = w._cell_center(Vector2i(9, 121))
 	await frames(3)
-	check(p.position.y > 9.5, "herói fica em cima do farol (y %.1f)" % p.position.y)
+	check(p.position.y > 5.0, "herói fica no alto da colina (y %.1f)" % p.position.y)
 	check(w.terrain_speed(w._cell_center(Vector2i(205, 120))) < 0.6 and w.terrain_speed(w._cell_center(Vector2i(6, 135))) < 0.6, "nas bordas do penhasco o herói se esgueira devagar")
 	# nado: mar perto da costa; barris boiando com itens; monstros não entram na água
 	var nado: Array = w.chapter.get("nado", [])
@@ -4374,6 +4423,37 @@ func _run_see_through_photos() -> void:
 		["praia_porto", Vector2i(40, 166)], ["campos", Vector2i(176, 92)], ["plantacao", Vector2i(100, 30)],
 		["mercado", Vector2i(110, 85)], ["vila_rua", Vector2i(112, 141)], ["lago", Vector2i(162, 22)],
 		["celeiro_fora", Vector2i(110, 48)], ["casa_porto", Vector2i(56, 132)]]
+	if OS.get_cmdline_user_args().has("casas"):
+		var cam2 := Camera3D.new()
+		w.add_child(cam2)
+		var c1 := w.missao.objs["casa_1"] as Dictionary
+		var bb := ""
+		for oid in w.missao.objs:
+			if str(w.missao.objs[oid]["tipo"]) == "bau" and bb == "":
+				bb = oid
+		for pair in [["perto_livro", c1], ["perto_bau", w.missao.objs[bb]]]:
+			var tp: Vector3 = w.missao.cell_pos(pair[1])
+			p.position = tp + Vector3(1.5, 0, 1.5)
+			p.position.y = w.ground_y(p.position)
+			cam2.position = tp + Vector3(0, 7, 6)
+			cam2.look_at(tp)
+			cam2.make_current()
+			await frames(40)
+			await _shot(dir + "/%s.png" % pair[0])
+		w.camera.make_current()
+		cam2.queue_free()
+		spots = [["casa_dentro", Vector2i(82, 119)], ["capitania", Vector2i(51, 127)], ["vila_fora", Vector2i(96, 127)], ["loja", Vector2i(108, 56)], ["armazem", Vector2i(14, 71)], ["vila_sul", Vector2i(110, 145)]]
+	if OS.get_cmdline_user_args().has("farol"):
+		var fr: Array = w.chapter["farol"]
+		spots = [["farol_perto", Vector2i(int(fr[0]) + 2, int(fr[3]) + 4)], ["farol_longe", Vector2i(int(fr[0]) - 6, int(fr[3]) + 10)], ["colina_alto", Vector2i(10, 123)], ["colina_trilha", Vector2i(13, 134)]]
+	if OS.get_cmdline_user_args().has("mordida"):
+		spots = []
+		for c in w.terreno_node.mordidas.slice(0, 4):
+			var cc: Vector2i = c
+			for d in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+				if w.terreno_node._walk(w.terreno_node._at(cc.x + d.x, cc.y + d.y)):
+					spots.append(["mordida_%d" % spots.size(), cc + d])
+					break
 	if OS.get_cmdline_user_args().has("agua"):
 		spots = []
 		var nado: Array = w.chapter.get("nado", [])
@@ -4382,6 +4462,22 @@ func _run_see_through_photos() -> void:
 				spots.append(["barril_%d" % spots.size(), Vector2i(int(o["cel"][0]) + 1, int(o["cel"][1]))])
 		spots.append(["praia_vila", Vector2i(110, 166)])
 		spots.append(["praia_campos", Vector2i(207, 60)])
+	if OS.get_cmdline_user_args().has("farol"):
+		# vista de longe, de câmera própria, pra ver a torre inteira
+		var fr2: Array = w.chapter["farol"]
+		var tc: Vector3 = w._cell_center(Vector2i(int(fr2[0]) + 2, int(fr2[1]) + 2))
+		p.position = tc + Vector3(0, 0, 9)
+		p.position.y = w.ground_y(p.position)
+		var cam := Camera3D.new()
+		w.add_child(cam)
+		for k in 2:
+			cam.position = tc + (Vector3(-14, 16, 30) if k == 0 else Vector3(22, 8, 22))
+			cam.look_at(tc + Vector3(0, 9, 0))
+			cam.make_current()
+			await frames(40)
+			await _shot(dir + "/farol_vista_%d.png" % k)
+		w.camera.make_current()
+		cam.queue_free()
 	for s in spots:
 		p.position = w._cell_center(s[1])
 		p.position.y = w.ground_y(p.position)
@@ -4401,7 +4497,7 @@ func _run_ato1_photos() -> void:
 	var p: Node3D = w.local_player
 	await frames(40)
 	await _shot(dir + "/a1_01_chegada_porto.png")
-	var spots := [["a1_02_morro_farol", Vector2i(16, 133)], ["a1_03_farol_ruinas", Vector2i(11, 128)], ["a1_04_topo_farol", Vector2i(9, 121)],
+	var spots := [["a1_02_morro_colina", Vector2i(16, 133)], ["a1_03_trilha_colina", Vector2i(11, 128)], ["a1_04_alto_colina", Vector2i(9, 121)],
 		["a1_05_penhasco_oeste", Vector2i(6, 138)], ["a1_06_vila_degraus", Vector2i(112, 141)], ["a1_07_mirante_vila", Vector2i(117, 108)],
 		["a1_08_sinos_praia", Vector2i(112, 156)], ["a1_09_campos_colinas", Vector2i(176, 92)], ["a1_10_moinho_alto", Vector2i(182, 30)],
 		["a1_11_espantalho", Vector2i(165, 50)], ["a1_12_penhasco_leste", Vector2i(205, 118)], ["a1_13_gruta", Vector2i(202, 101)],
