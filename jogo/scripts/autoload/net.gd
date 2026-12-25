@@ -123,9 +123,10 @@ func call_peer(node: Node, peer_id: int, method: StringName, args: Array = []) -
 
 ## Executa em todos, inclusive aqui. O método precisa ter @rpc SEM "call_local".
 func call_all(node: Node, method: StringName, args: Array = []) -> void:
-	node.callv(method, args)
+	# manda pros outros ANTES de executar aqui: se for algo pesado (montar o mapa aberto), todos montam ao mesmo tempo
 	if online:
 		node.callv("rpc", [method] + args)
+	node.callv(method, args)
 
 ## Quem chamou um @rpc (0 = chamada local, que tratamos como o próprio computador).
 func sender_id() -> int:
@@ -189,6 +190,7 @@ func _back_to_lobby() -> void:
 # ---------- Eventos de conexão ----------
 
 func _on_connected_to_server() -> void:
+	_relax_timeout(1)
 	rpc_id(1, "_register", Data.player_name, Prog.levels())
 	connected_to_host.emit()
 
@@ -219,7 +221,14 @@ func _rejected(reason: String) -> void:
 	leave(false)
 	session_ended.emit(reason)
 
+## Tolerância maior pra conexão: montar o mapa aberto trava o jogo uns segundos e o ENet desconectava em 5 s.
+func _relax_timeout(id: int) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet and enet.get_peer(id):
+		enet.get_peer(id).set_timeout(32, 30000, 60000)
+
 func _on_peer_connected(_id: int) -> void:
+	_relax_timeout(_id)
 	pass  # o jogador se apresenta com _register
 
 func _on_peer_disconnected(id: int) -> void:

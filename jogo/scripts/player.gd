@@ -454,6 +454,7 @@ func _build_sync() -> void:
 		cfg.property_set_replication_mode(NodePath(prop), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	sync.replication_config = cfg
 	add_child(sync)
+	sync.set_multiplayer_authority(peer_id) # filho criado depois não herda: sem isso o anfitrião manda na posição do cliente
 
 func is_alive() -> bool:
 	return not downed
@@ -514,21 +515,28 @@ func _control(delta: float) -> void:
 
 	var blocked: bool = world.input_blocked or world.typing()
 	var move := Vector3.ZERO
+	_update_swim(delta)
 	if not blocked:
 		var input := Input.get_vector("mover_esquerda", "mover_direita", "mover_cima", "mover_baixo")
 		move = Vector3(input.x, 0, input.y)
 		_update_aim(world.mouse_ground())
 
-		if Input.is_action_just_pressed("rolar"):
+		if swimming:
+			if Input.is_action_just_pressed("atacar") or Input.is_action_just_pressed("rolar") or Input.is_action_just_pressed("tecnica"):
+				if _swim_hint <= 0.0:
+					toast("Nadando: não dá pra lutar nem rolar na água")
+					_swim_hint = 4.0
+		elif Input.is_action_just_pressed("rolar"):
 			start_roll(move)
-		if Input.is_action_pressed("atacar") and not world._story_panel.visible and not world.melhorias_open():
-			attack()
-		if Input.is_action_just_pressed("tecnica") and kit:
-			kit.use_slot("q")
-		if Input.is_action_just_pressed("habilidade2") and kit:
-			kit.use_slot("r")
-		if Input.is_action_just_pressed("especial") and kit:
-			kit.use_slot("e")
+		if not swimming:
+			if Input.is_action_pressed("atacar") and not world._story_panel.visible and not world.melhorias_open():
+				attack()
+			if Input.is_action_just_pressed("tecnica") and kit:
+				kit.use_slot("q")
+			if Input.is_action_just_pressed("habilidade2") and kit:
+				kit.use_slot("r")
+			if Input.is_action_just_pressed("especial") and kit:
+				kit.use_slot("e")
 
 	if _roll_time > 0:
 		_roll_time -= delta
@@ -556,9 +564,51 @@ func _control(delta: float) -> void:
 	velocity.y = 0
 	move_and_slide()
 	position.y = world.ground_y(position) # relevo do mapa aberto (masmorra = 0)
+	if swimming:
+		position.y += sin(Time.get_ticks_msec() * 0.004 + peer_id) * 0.06 # boiando
 
 	_combat_time = max(0.0, _combat_time - delta)
 	_update_facing(move, delta)
+
+# ---------- Nado (mar perto da costa no mapa aberto) ----------
+
+var swimming := false
+var _swim_hint := 0.0
+var _swim_ring: MeshInstance3D
+
+func _update_swim(delta: float) -> void:
+	_swim_hint = maxf(0.0, _swim_hint - delta)
+	var now: bool = world.terreno != "" and world.swimming_at(position)
+	if now != swimming:
+		swimming = now
+		if now:
+			if is_multiplayer_authority() and not Data.get_meta("nadou", false):
+				Data.set_meta("nadou", true)
+				toast("Nadando! Devagar, e sem lutar. Pegue os barris boiando.")
+			world.fx_named("bola_impacto", Vector3(position.x, -0.3, position.z), 1.2, Color(0.85, 0.95, 1.0, 0.8), 0.4)
+			_roll_time = 0.0
+			rolling = false
+	if swimming and _swim_ring == null:
+		_swim_ring = MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.55
+		torus.outer_radius = 0.7
+		_swim_ring.mesh = torus
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.9, 0.97, 1.0, 0.7)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_swim_ring.material_override = m
+		_swim_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_swim_ring.top_level = true
+		add_child(_swim_ring)
+	if _swim_ring:
+		_swim_ring.visible = swimming
+		if swimming:
+			var k := 1.0 + fmod(Time.get_ticks_msec() * 0.001, 1.2) * 0.5
+			_swim_ring.global_position = Vector3(position.x, -0.3, position.z)
+			_swim_ring.scale = Vector3(k, 0.3, k)
+			(_swim_ring.material_override as StandardMaterial3D).albedo_color.a = 0.75 - (k - 1.0) * 1.2
 
 ## Mira: o mouse aponta, e se tiver monstro perto do cursor a mira trava nele.
 func _update_aim(mouse_point: Vector3) -> void:

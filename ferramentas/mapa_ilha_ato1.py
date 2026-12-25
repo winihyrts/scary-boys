@@ -621,6 +621,33 @@ for (x, y) in [(44, 140), (88, 142), (118, 141), (170, 128), (175, 70), (186, 30
                (40, 92), (20, 60), (36, 19), (80, 20), (43, 30), (58, 34), (14, 53), (178, 140)]:
     obj('comida', 'comida_%d_%d' % (x, y), x, y, 'Comida')
 
+# ---------------------------------------------------------------- baús espalhados (alguns são lugar do Mímico, que chega depois)
+def free_near(x, y):
+    taken = {tuple(o['cel']) for o in OBJ}
+    for r in range(0, 6):
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                c = (x + dx, y + dy)
+                if inside(*c) and g[c[1]][c[0]] in '._,=-:' and c not in taken and all(
+                        (c[0] + ax, c[1] + ay) not in taken for ax in (-1, 0, 1) for ay in (-1, 0, 1)):
+                    return c
+    return None
+
+BAUS_NOVOS = [
+    # (x, y, mímico?) — mímico: baú sozinho em lugar escondido ou "bom demais pra ser verdade"
+    (24, 150, False), (56, 160, True), (14, 140, False), (98, 165, False), (140, 160, True), (128, 118, False),
+    (90, 124, True), (160, 160, False), (200, 150, True), (190, 40, False), (170, 10, True), (205, 20, False),
+    (120, 60, False), (78, 100, True), (100, 72, False), (10, 30, True), (30, 100, False), (62, 12, False),
+    (90, 10, True), (140, 30, False), (40, 120, True), (196, 80, False),
+]
+for (bx, by, mim) in BAUS_NOVOS:
+    c = free_near(bx, by)
+    if c is None:
+        ERROS.append('sem lugar pro baú perto de %s' % ((bx, by),))
+        continue
+    extra = {'mimico': True} if mim else {}
+    obj('bau', 'bau_extra_%d_%d' % c, c[0], c[1], 'Baú', **extra)
+
 # ---------------------------------------------------------------- bosquinhos nos gramados vazios (só enfeite: não fecham caminho)
 def fill_trees(seed, thr=0.62):
     busy = set()
@@ -785,6 +812,76 @@ rows = [''.join(r) for r in g]
 cells_of = lambda ch: [(x, y) for y in range(H) for x in range(W) if rows[y][x] == ch]
 start = cells_of('S')[0]
 
+# ---------------------------------------------------------------- nado: mar perto da costa
+# Só o mar ligado à borda do mapa, até 4 células da terra, dentro de uma área só (não dá pra nadar de uma área
+# pra outra: a divisa fica sem nado) e sem furar portão nenhum (cada trecho é testado contra vazamento).
+def area_idx(x, y):
+    for i, a in enumerate(AREAS):
+        for r in a.get('extra', []):
+            if r[0] <= x <= r[2] and r[1] <= y <= r[3]:
+                return i
+    for i, a in enumerate(AREAS):
+        r = a['rect']
+        if r[0] <= x <= r[2] and r[1] <= y <= r[3]:
+            return i
+    return -1
+
+SWIM = set()
+sea = set()
+q = collections.deque((x, y) for y in range(H) for x in range(W) if (x in (0, W - 1) or y in (0, H - 1)) and rows[y][x] == '~')
+sea.update(q)
+while q:
+    x, y = q.popleft()
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        n = (x + dx, y + dy)
+        if inside(*n) and n not in sea and rows[n[1]][n[0]] == '~':
+            sea.add(n); q.append(n)
+dland = {}
+q = collections.deque()
+for y in range(H):
+    for x in range(W):
+        if rows[y][x] != '~':
+            dland[(x, y)] = 0; q.append((x, y))
+while q:
+    x, y = q.popleft()
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        n = (x + dx, y + dy)
+        if inside(*n) and n not in dland:
+            dland[n] = dland[(x, y)] + 1; q.append(n)
+cand = set()
+for (x, y) in sea:
+    a = area_idx(x, y)
+    if a < 0 or dland.get((x, y), 99) > 4 or x in (0, W - 1) or y in (0, H - 1):
+        continue
+    if all(rows[y + dy][x + dx] != '~' or area_idx(x + dx, y + dy) == a for dx in (-1, 0, 1) for dy in (-1, 0, 1) if inside(x + dx, y + dy)):
+        cand.add((x, y))
+
+def passable(x, y):
+    return rows[y][x] not in BLOCK or (x, y) in SWIM
+
+def leak_free():
+    # o nado não pode levar a nenhum chão que a pé ainda não dava pra alcançar, em nenhuma etapa
+    global SWIM
+    cl = set(GATES)
+    stages = []
+    for st in ETAPAS:
+        stages.append(set(cl))
+        for k in st.get('abre', []):
+            cl.discard(k)
+        if st['tipo'] == 'alavancas':
+            for k in st['portoes']:
+                cl.discard(k)
+    stages.append(set(cl))
+    keep = SWIM
+    for c in stages:
+        SWIM = set()
+        dry = set(reachable(c))
+        SWIM = keep
+        wet = {p for p in reachable(c) if rows[p[1]][p[0]] != '~'}
+        if not wet <= dry:
+            return False
+    return True
+
 def reachable(closed):
     blocked = set(map(tuple, itertools.chain.from_iterable(GATES[k] for k in closed)))
     seen = {start: 0}
@@ -793,7 +890,7 @@ def reachable(closed):
         x, y = q.popleft()
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             nx, ny = x + dx, y + dy
-            if inside(nx, ny) and rows[ny][nx] not in BLOCK and (nx, ny) not in blocked and (nx, ny) not in seen:
+            if inside(nx, ny) and passable(nx, ny) and (nx, ny) not in blocked and (nx, ny) not in seen:
                 seen[(nx, ny)] = seen[(x, y)] + 1
                 q.append((nx, ny))
     return seen
@@ -814,7 +911,7 @@ def bfs_from(src, closed):
         x, y = q.popleft()
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             nx, ny = x + dx, y + dy
-            if inside(nx, ny) and rows[ny][nx] not in BLOCK and (nx, ny) not in blocked and (nx, ny) not in seen:
+            if inside(nx, ny) and passable(nx, ny) and (nx, ny) not in blocked and (nx, ny) not in seen:
                 seen[(nx, ny)] = seen[(x, y)] + 1
                 q.append((nx, ny))
     return seen
@@ -833,6 +930,39 @@ def step_objects(st):
     found = [o for o in OBJ if o.get('grupo') == st['grupo']]
     assert len(found) >= st.get('n', 1), st
     return found
+
+# trechos de nado: entra um por um, e fica só se não abrir caminho por fora dos portões
+comps = []
+left_c = set(cand)
+while left_c:
+    a = left_c.pop(); grp = {a}; st_ = [a]
+    while st_:
+        cx, cy = st_.pop()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nb = (cx + dx, cy + dy)
+            if nb in left_c:
+                left_c.discard(nb); grp.add(nb); st_.append(nb)
+    comps.append(grp)
+comps.sort(key=lambda c: (-len(c), min(c)))
+cortados = 0
+for grp in comps:
+    SWIM |= grp
+    if not leak_free():
+        SWIM -= grp
+        cortados += 1
+
+# barris boiando (com itens) em trechos de nado, 2 a 3 células da costa, espalhados
+BARRIS = []
+pool = sorted(c for c in SWIM if 2 <= dland[c] <= 3)
+R2 = random.Random(77)
+R2.shuffle(pool)
+for c in pool:
+    if len(BARRIS) >= 14:
+        break
+    if all(abs(c[0] - b[0]) + abs(c[1] - b[1]) > 22 for b in BARRIS):
+        BARRIS.append(c)
+for (x, y) in BARRIS:
+    OBJ.append({'tipo': 'barril_mar', 'id': 'barril_%d_%d' % (x, y), 'cel': [x, y], 'nome': 'Barril boiando'})
 
 closed = set(GATES)
 pos = start
@@ -921,6 +1051,8 @@ print('mapa %dx%d (%d x %d m) · área de terra %d células (%.0f m²)' % (W, H,
 print('caminho mínimo pelas etapas: %d células = %.0f m' % (total_cells, total_cells * 2))
 print('estimativa sem monstros: %.0f min (andar %.0f · explorar %.0f · objetivos/leitura %.0f)' % (est / 60, walk_s / 60, explore_s / 60, extra_s / 60))
 print('árvores novas nos gramados: %d' % N_BOSQUE)
+print('nado: %d células (%d trechos cortados por furar portão) · barris boiando: %d · baús: %d (%d pro mímico)' % (
+    len(SWIM), cortados, len(BARRIS), sum(1 for o in OBJ if o['tipo'] == 'bau'), sum(1 for o in OBJ if o.get('mimico'))))
 print('etapas %d · objetos %d · portões %d' % (len(ETAPAS), len(OBJ), len(GATES)))
 
 ATO1 = {
@@ -950,6 +1082,7 @@ ATO1 = {
     'legenda': '~ água · , areia · . grama · = estrada · - calçamento · _ tábuas · : plantação · + portão · # rocha · W madeira · P pedra · T árvore · | cerca · X caixotes · S início',
     'missao': {'areas': AREAS, 'objetos': OBJ, 'etapas': ETAPAS, 'portoes': GATES},
     'farol': FAROL,
+    'nado': sorted([list(c) for c in SWIM]),
     'relevo': RELEVO,
     'mapa': rows,
 }

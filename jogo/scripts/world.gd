@@ -141,7 +141,19 @@ func _cell_center(cell: Vector2i) -> Vector3:
 
 # ---------- Relevo (mapa aberto) ----------
 
+const NADO_Y := -0.75 # pés do herói nadando (a água fica em -0,32: aparece do peito pra cima)
+const MASK_AGUA := 8 # colisão da água onde se nada: barra monstros e aliados, não os heróis
+var _swim := {} # Vector2i → true (mar perto da costa onde dá pra nadar)
+
+func is_swim(x: int, y: int) -> bool:
+	return _swim.has(Vector2i(x, y))
+
+func swimming_at(pos: Vector3) -> bool:
+	return not _swim.is_empty() and _swim.has(Vector2i(floori(pos.x / CELL), floori(pos.z / CELL)))
+
 func _load_relevo() -> void:
+	for c in chapter.get("nado", []):
+		_swim[Vector2i(int(c[0]), int(c[1]))] = true
 	var rows: Array = chapter.get("relevo", [])
 	if rows.is_empty():
 		return
@@ -168,14 +180,18 @@ func ground_y(pos: Vector3) -> float:
 	var z0 := floori(fz)
 	var tx := fx - x0
 	var tz := fz - z0
-	var here := cell_h(floori(pos.x / CELL), floori(pos.z / CELL))
+	var hx := floori(pos.x / CELL)
+	var hz := floori(pos.z / CELL)
+	var here := NADO_Y if is_swim(hx, hz) else cell_h(hx, hz)
 	var hs := []
 	for k in 4:
 		var cx := x0 + (k % 2)
 		var cz := z0 + (k / 2)
 		var c := _cell_at_raw(cx, cz)
 		var h := cell_h(cx, cz)
-		if RELEVO_ANDA.contains(c) or absf(h - here) > 0.75:
+		if is_swim(cx, cz):
+			h = NADO_Y # entra na água aos poucos pela areia
+		elif RELEVO_ANDA.contains(c) or absf(h - here) > 0.75:
 			h = here
 		hs.append(h)
 	return lerpf(lerpf(hs[0], hs[1], tx), lerpf(hs[2], hs[3], tx), tz)
@@ -189,6 +205,8 @@ func _cell_at_raw(x: int, y: int) -> String:
 func terrain_speed(pos: Vector3) -> float:
 	if terreno == "":
 		return 1.0
+	if swimming_at(pos):
+		return 0.55 # nadando
 	return 0.45 if _cell_at_raw(floori(pos.x / CELL), floori(pos.z / CELL)) == ";" else 1.0
 
 func _cell_at(x: int, y: int) -> String:
@@ -518,6 +536,8 @@ func _spawn_terrain_pickups() -> void:
 			"bau":
 				if randf() < float(dif["itens"]):
 					spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "bau", "p": pos, "tier": chapter_index})
+			"barril_mar": # barril boiando: sempre tem item (dá trabalho chegar nadando)
+				spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "barril", "p": Vector3(pos.x, -0.3, pos.z), "tier": chapter_index})
 
 ## Quantos monstros nascem num ponto: o bando × a quantidade da dificuldade (a fração vira sorteio).
 func _how_many(base: int) -> int:

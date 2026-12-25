@@ -73,7 +73,7 @@ func setup(w: Node3D, data: Dictionary) -> void:
 	if stats["provoca"] > 0:
 		add_to_group("taunts")
 	collision_layer = 0 # não empurra ninguém
-	collision_mask = 1
+	collision_mask = 1 | 8
 	_build_body()
 	_build_sync()
 

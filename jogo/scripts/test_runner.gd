@@ -4238,6 +4238,28 @@ func _run_ato1() -> void:
 	await frames(3)
 	check(p.position.y > 9.5, "herói fica em cima do farol (y %.1f)" % p.position.y)
 	check(w.terrain_speed(w._cell_center(Vector2i(205, 120))) < 0.6 and w.terrain_speed(w._cell_center(Vector2i(6, 135))) < 0.6, "nas bordas do penhasco o herói se esgueira devagar")
+	# nado: mar perto da costa; barris boiando com itens; monstros não entram na água
+	var nado: Array = w.chapter.get("nado", [])
+	check(nado.size() > 500, "tem mar pra nadar perto da costa (%d células)" % nado.size())
+	var sc := Vector2i(int(nado[0][0]), int(nado[0][1]))
+	var barris: Array = []
+	for n in w.find_children("*", "", true, false):
+		if "kind" in n and str(n.get("kind")) == "barril":
+			barris.append(n)
+	check(barris.size() >= 10, "barris boiando no mar (%d)" % barris.size())
+	var bar: Node3D = barris[0]
+	p.position = Vector3(bar.position.x + 3.0, 0, bar.position.z)
+	await frames(2)
+	check(w.swimming_at(bar.position), "barril fica numa parte onde dá pra nadar")
+	p.position = bar.position + Vector3(0.3, 0, 0)
+	await frames(3)
+	check(p.swimming and p.position.y < -0.5, "herói nada (afunda até o peito: y %.2f)" % p.position.y)
+	check(is_equal_approx(w.terrain_speed(p.position), 0.55), "nadando anda mais devagar")
+	await frames(10)
+	check(not is_instance_valid(bar) or bar.is_queued_for_deletion(), "pegou o barril boiando")
+	check(Data.get_meta("nadou", false), "aviso de nado aparece")
+	var e0: Node = get_tree().get_nodes_in_group("enemies")[0] if get_tree().get_nodes_in_group("enemies").size() > 0 else null
+	check(e0 == null or (int(e0.collision_mask) & 8) != 0, "monstros batem na água (não entram nadando)")
 	p.position = w._cell_center(Vector2i(40, 160))
 	# não dá pra pular etapa
 	await _use_obj(w, "mecanismo_ponte")
@@ -4338,7 +4360,7 @@ func _run_ato1() -> void:
 
 ## Antes e depois do "ver através" nos lugares onde o herói some atrás de paredes e rochas.
 func _run_see_through_photos() -> void:
-	var dir := OS.get_cmdline_user_args()[-1]
+	var dir := OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else OS.get_cmdline_user_args()[-1]
 	Itens.reset_for_tests()
 	Net.start_solo()
 	Data.completed = ["cap1"]
@@ -4352,6 +4374,14 @@ func _run_see_through_photos() -> void:
 		["praia_porto", Vector2i(40, 166)], ["campos", Vector2i(176, 92)], ["plantacao", Vector2i(100, 30)],
 		["mercado", Vector2i(110, 85)], ["vila_rua", Vector2i(112, 141)], ["lago", Vector2i(162, 22)],
 		["celeiro_fora", Vector2i(110, 48)], ["casa_porto", Vector2i(56, 132)]]
+	if OS.get_cmdline_user_args().has("agua"):
+		spots = []
+		var nado: Array = w.chapter.get("nado", [])
+		for o in w.chapter["missao"]["objetos"]:
+			if str(o["tipo"]) == "barril_mar" and spots.size() < 3:
+				spots.append(["barril_%d" % spots.size(), Vector2i(int(o["cel"][0]) + 1, int(o["cel"][1]))])
+		spots.append(["praia_vila", Vector2i(110, 166)])
+		spots.append(["praia_campos", Vector2i(207, 60)])
 	for s in spots:
 		p.position = w._cell_center(s[1])
 		p.position.y = w.ground_y(p.position)

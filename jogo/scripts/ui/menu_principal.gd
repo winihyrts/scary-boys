@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Ato 1 bem mais detalhado: árvores, flores, praia, casas reviradas", "Rastro do Clone do Devorador: mordidas, pegadas e gosma",
-	"Paredes ficam transparentes e a câmera enquadra cômodos fechados", "Correções: lampiões, atalho do porto, portões e áreas"]
+const NOVIDADES := ["Nado: entre no mar perto da costa e pegue barris boiando com itens", "Mar com ondas, espuma rolando até a praia e lagos se mexendo",
+	"Mais 22 baús espalhados pelo Ato 1 (alguns guardam um segredo...)", "Multiplayer: amigo não fica mais preso nem cai ao entrar no Ato 1"]
 
 var main: Node
 var message := ""

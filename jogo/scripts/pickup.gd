@@ -65,6 +65,9 @@ func setup(w: Node3D, data: Dictionary) -> void:
 		"bau":
 			built.scale = Vector3.ONE
 			_build_chest(built)
+		"barril":
+			built.scale = Vector3.ONE
+			_build_barrel(built)
 		_: _build_apple(built)
 	# Arte do Codex: res://assets/itens/<tipo>/<tipo>.glb substitui o provisório.
 	var slot := preload("res://scripts/model_slot.gd").new()
@@ -72,12 +75,12 @@ func setup(w: Node3D, data: Dictionary) -> void:
 	if slot.load_for("itens", model_name):
 		built.visible = false
 	var glow_color: Color = _glow_color()
-	_halo = _make_halo(glow_color, 2.6 if kind in ["vida", "equip", "bau"] else 1.5)
+	_halo = _make_halo(glow_color, 2.6 if kind in ["vida", "equip", "bau", "barril"] else 1.5)
 	_visual.add_child(_halo)
 	var light := OmniLight3D.new()
 	light.light_color = glow_color
-	light.omni_range = 3.0 if kind in ["vida", "equip", "bau"] else 2.2
-	light.light_energy = 1.4 if kind in ["vida", "equip", "bau"] else 0.6
+	light.omni_range = 3.0 if kind in ["vida", "equip", "bau", "barril"] else 2.2
+	light.light_energy = 1.4 if kind in ["vida", "equip", "bau", "barril"] else 0.6
 	light.position.y = 0.2
 	_visual.add_child(light)
 
@@ -88,6 +91,9 @@ func _physics_process(delta: float) -> void:
 		_visual.rotation.y = sin(_t * 2.0) * 0.45 # balança, mas sempre de frente pra câmera
 	elif kind == "bau":
 		_visual.position.y = 0.0
+	elif kind == "barril":
+		_visual.position.y = sin(_t * 1.6) * 0.08 # boiando nas ondas
+		_visual.rotation.z = sin(_t * 1.1) * 0.12
 	else:
 		_visual.rotation.y = _t
 	if _halo:
@@ -102,7 +108,7 @@ func _physics_process(delta: float) -> void:
 			Net.call_peer(p, p.peer_id, "heal", [VIDA_CURA])
 		elif kind == "equip":
 			Net.call_peer(p, p.peer_id, "receive_item", [item])
-		elif kind == "bau":
+		elif kind == "bau" or kind == "barril":
 			Net.call_peer(p, p.peer_id, "receive_item", [Itens.roll(tier + 1, world.team_luck())])
 			Net.call_all(world, "fx_named", ["bau_abrir", position, 1.4, Color(1, 0.8, 0.3, 0.9), 0.6])
 		elif kind == "falsa":
@@ -207,7 +213,7 @@ func _glow_color() -> Color:
 	match kind:
 		"vida": return VIDA_COR
 		"equip": return Itens.RARIDADES[item["raridade"]]["cor"]
-		"bau": return Color(1.0, 0.8, 0.35)
+		"bau", "barril": return Color(1.0, 0.8, 0.35)
 		"falsa": return Color(0.8, 0.85, 0.3) # quase igual ao hambúrguer: só um tom mais esverdeado
 	return FOODS[kind]["luz"]
 
@@ -263,6 +269,22 @@ func _build_equip(root: Node3D) -> void:
 			_part(root, gem, c, Vector3(0, -0.1, 0), 2.0)
 
 ## Baú provisório: caixa marrom com borda dourada.
+## Barril boiando no mar (deitado, com aros de ferro e uma corda).
+func _build_barrel(root: Node3D) -> void:
+	var body := BoxMesh.new()
+	body.size = Vector3(1.0, 0.75, 0.75)
+	_part(root, body, Color(0.5, 0.33, 0.18), Vector3(0, 0.1, 0))
+	for x in [-0.32, 0.32]:
+		var ring := BoxMesh.new()
+		ring.size = Vector3(0.08, 0.8, 0.8)
+		_part(root, ring, Color(0.35, 0.35, 0.38), Vector3(x, 0.1, 0))
+	var band := BoxMesh.new()
+	band.size = Vector3(0.14, 0.84, 0.84)
+	_part(root, band, Color(1.0, 0.8, 0.3), Vector3(0, 0.1, 0), 0.8)
+	var rope := BoxMesh.new()
+	rope.size = Vector3(1.1, 0.06, 0.06)
+	_part(root, rope, Color(0.78, 0.7, 0.5), Vector3(0, 0.48, 0))
+
 func _build_chest(root: Node3D) -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3(0.9, 0.55, 0.6)

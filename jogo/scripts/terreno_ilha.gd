@@ -23,6 +23,7 @@ var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()
 var _busy := {} # células com objetos da missão (e em volta): sem enfeite grande em cima
 var total_blocos := 0
+var _lake_tops: Array[Transform3D] = [] # superfície dos lagos e riachos (desenhada com o shader da água)
 
 const CHAO := {
 	".": Color(0.36, 0.47, 0.25), ",": Color(0.84, 0.75, 0.52), "=": Color(0.52, 0.4, 0.27), "-": Color(0.6, 0.58, 0.54),
@@ -59,22 +60,35 @@ func build(w: Node3D) -> void:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				_busy[c + Vector2i(dx, dy)] = true
+	_find_sea()
 	_water()
 	var body := StaticBody3D.new()
 	body.name = "Terreno"
 	body.collision_layer = world.MASK_WORLD
 	body.collision_mask = 0
 	add_child(body)
+	var water := StaticBody3D.new() # água onde se nada: só monstros e aliados batem nela
+	water.name = "AguaNado"
+	water.collision_layer = world.MASK_AGUA
+	water.collision_mask = 0
+	add_child(water)
 	for y in rows.size():
 		var run_start := -1
+		var swim_start := -1
 		for x in rows[y].length() + 1:
 			var c := rows[y][x] if x < rows[y].length() else "."
-			var blocks := BLOQUEIA.contains(c)
+			var swim: bool = x < rows[y].length() and world.is_swim(x, y)
+			var blocks := BLOQUEIA.contains(c) and not swim
 			if blocks and run_start < 0:
 				run_start = x
 			elif not blocks and run_start >= 0:
 				_collision(body, run_start, x - 1, y)
 				run_start = -1
+			if swim and swim_start < 0:
+				swim_start = x
+			elif not swim and swim_start >= 0:
+				_collision(water, swim_start, x - 1, y)
+				swim_start = -1
 			if x < rows[y].length():
 				_cell(x, y, c)
 	_sea_decor()
@@ -146,9 +160,13 @@ func _water() -> void:
 	var sea := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(w * CELL + 240.0, rows.size() * CELL + 240.0)
+	plane.subdivide_width = 200
+	plane.subdivide_depth = 170
 	sea.mesh = plane
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://assets/mapa/mar.gdshader")
+	mat.set_shader_parameter("costa", _shore_texture(w))
+	mat.set_shader_parameter("mapa_tam", Vector2(w * CELL, rows.size() * CELL))
 	sea.material_override = mat
 	sea.position = Vector3(w * CELL / 2.0, -0.32, rows.size() * CELL / 2.0)
 	sea.name = "Mar"
@@ -163,6 +181,36 @@ func _water() -> void:
 	deep.material_override = dm
 	deep.position = sea.position + Vector3(0, -0.6, 0)
 	add_child(deep)
+
+## Textura com a distância (em células, até 8) de cada célula do mar até a terra: a espuma rola até a praia.
+func _shore_texture(w: int) -> ImageTexture:
+	var hgt := rows.size()
+	var dist := PackedInt32Array()
+	dist.resize(w * hgt)
+	var q: Array[Vector2i] = []
+	for y in hgt:
+		for x in w:
+			var land: bool = not _is_sea(x, y)
+			dist[y * w + x] = 0 if land else 99
+			if land:
+				q.append(Vector2i(x, y))
+	var head := 0
+	while head < q.size():
+		var c: Vector2i = q[head]
+		head += 1
+		var nd := dist[c.y * w + c.x] + 1
+		if nd > 8:
+			continue
+		for d in DIRS:
+			var n: Vector2i = c + d
+			if n.x >= 0 and n.y >= 0 and n.x < w and n.y < hgt and dist[n.y * w + n.x] > nd:
+				dist[n.y * w + n.x] = nd
+				q.append(n)
+	var img := Image.create(w, hgt, false, Image.FORMAT_R8)
+	for y in hgt:
+		for x in w:
+			img.set_pixel(x, y, Color(minf(dist[y * w + x], 8) / 8.0, 0, 0))
+	return ImageTexture.create_from_image(img)
 
 func area_of(x: int, y: int) -> String:
 	for a in areas:
@@ -184,7 +232,28 @@ func _walk(c: String) -> bool:
 	return ANDA.contains(c)
 
 func _is_sea(x: int, y: int) -> bool:
-	return _at(x, y) == "~" and world.cell_h(x, y) <= 0.1
+	if x < 0 or y < 0 or y >= rows.size() or x >= rows[y].length():
+		return true
+	return _sea.has(Vector2i(x, y))
+
+## Mar = água ligada à borda do mapa (o resto é lago, riacho ou canal, desenhado na altura do chão em volta).
+var _sea := {}
+func _find_sea() -> void:
+	var q: Array[Vector2i] = []
+	for y in rows.size():
+		for x in rows[y].length():
+			if (x == 0 or y == 0 or y == rows.size() - 1 or x == rows[y].length() - 1) and rows[y][x] == "~":
+				_sea[Vector2i(x, y)] = true
+				q.append(Vector2i(x, y))
+	var head := 0
+	while head < q.size():
+		var c: Vector2i = q[head]
+		head += 1
+		for d in DIRS:
+			var n: Vector2i = c + d
+			if not _sea.has(n) and _at(n.x, n.y) == "~" and n.x >= 0 and n.y >= 0 and n.y < rows.size() and n.x < rows[n.y].length():
+				_sea[n] = true
+				q.append(n)
 
 ## Quantas das 8 vizinhas são desta letra.
 func _near(x: int, y: int, ch: String, r := 1) -> int:
@@ -246,6 +315,27 @@ func _flush() -> void:
 				inst.visibility_range_end_margin = 6.0
 			add_child(inst)
 	_boxes = [{}, {}]
+	if not _lake_tops.is_empty():
+		var lm := MultiMesh.new()
+		lm.transform_format = MultiMesh.TRANSFORM_3D
+		var top := BoxMesh.new()
+		top.size = Vector3.ONE
+		top.subdivide_width = 3
+		top.subdivide_depth = 3
+		lm.mesh = top
+		lm.instance_count = _lake_tops.size()
+		for i in _lake_tops.size():
+			lm.set_instance_transform(i, _lake_tops[i])
+		var li := MultiMeshInstance3D.new()
+		li.name = "Lagos"
+		li.multimesh = lm
+		var wm := ShaderMaterial.new()
+		wm.shader = preload("res://assets/mapa/mar.gdshader")
+		wm.set_shader_parameter("lago", 1.0)
+		wm.set_shader_parameter("altura_onda", 0.025)
+		li.material_override = wm
+		li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(li)
 
 func _vary(c: Color, amount := 0.06) -> Color:
 	var k := _rng.randf_range(1.0 - amount, 1.0 + amount)
@@ -269,9 +359,9 @@ func _cell(x: int, y: int, c: String) -> void:
 	var h: float = world.cell_h(x, y)
 	var p := Vector3(x * CELL + CELL / 2.0, h, y * CELL + CELL / 2.0)
 	if c == "~":
-		if h > 0.1: # lago, riacho ou canal no alto: espelho d'água no nível do chão em volta
+		if not _is_sea(x, y): # lago, riacho ou canal: espelho d'água no nível do chão em volta
 			_box(Vector3(p.x, (h - 0.9) / 2.0 - 0.3, p.z), Vector3(CELL, h + 0.3, CELL), Color(0.2, 0.17, 0.13))
-			_box(Vector3(p.x, h - 0.32, p.z), Vector3(CELL, 0.06, CELL), Color(0.16, 0.42, 0.55))
+			_lake_tops.append(Transform3D(Basis.from_scale(Vector3(CELL, 0.06, CELL)), Vector3(p.x, h - 0.32, p.z)))
 			_lake(p, x, y)
 		else:
 			_foam(p, x, y)

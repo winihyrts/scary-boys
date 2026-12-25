@@ -352,7 +352,7 @@ func interact() -> void:
 	if _reader and _reader.visible:
 		_reader.visible = false
 		return
-	var p: Node3D = world.local_player
+	var p: Node3D = world.local_player if is_instance_valid(world.local_player) else null
 	if not is_instance_valid(p) or p.downed:
 		return
 	var id := nearest(p.position)
@@ -456,10 +456,11 @@ func _request(id: String) -> void:
 				Net.call_all(self, "_ring", [id])
 		"alavanca":
 			var mexeu := []
+			var emperrou := []
 			for gname in o["alterna"]:
 				var gn := str(gname)
 				if abertos.has(gn) and _someone_in_gate(gn):
-					mexeu.append(gn) # tem gente no vão: o portão emperra e não fecha em cima de ninguém
+					emperrou.append(gn) # tem gente no vão: o portão emperra e não fecha em cima de ninguém
 					continue
 				_gates_ver += 1
 				if abertos.has(gn):
@@ -467,7 +468,9 @@ func _request(id: String) -> void:
 				else:
 					abertos[gn] = true
 				mexeu.append(gn)
-			msg = "Clanc! %s" % ", ".join(mexeu.map(func(g): return "%s %s" % [GATE_NAMES.get(g, g), "abriu" if abertos.has(g) else "fechou"]))
+			var partes: Array = mexeu.map(func(g): return "%s %s" % [GATE_NAMES.get(g, g), "abriu" if abertos.has(g) else "fechou"])
+			partes += emperrou.map(func(g): return "%s emperrou (tem alguém no vão)" % GATE_NAMES.get(g, g))
+			msg = "Clanc! %s" % ", ".join(partes)
 	_advance()
 	_broadcast(id, msg, reader, who)
 
@@ -528,7 +531,7 @@ func send_state() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var p: Node3D = world.local_player
+	var p: Node3D = world.local_player if is_instance_valid(world.local_player) else null
 	# animações
 	for id in _marks:
 		var m: Node3D = _marks[id]
@@ -757,7 +760,7 @@ func _diamond(c: Color, s: float) -> MeshInstance3D:
 func _build_obj(o: Dictionary) -> void:
 	var id := str(o["id"])
 	var tipo := str(o["tipo"])
-	if tipo in ["bau", "comida"]:
+	if tipo in ["bau", "comida", "barril_mar"]:
 		return
 	var n := Node3D.new()
 	n.position = cell_pos(o)

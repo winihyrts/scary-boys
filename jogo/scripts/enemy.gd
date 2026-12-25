@@ -370,7 +370,7 @@ func setup(w: Node3D, data: Dictionary) -> void:
 		aggro = true
 	add_to_group("enemies")
 	collision_layer = 4
-	collision_mask = 1 | 4
+	collision_mask = 1 | 4 | 8 # 8: água onde os heróis nadam
 	_build_body()
 	_build_sync()
 
