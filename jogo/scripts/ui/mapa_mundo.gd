@@ -475,7 +475,7 @@ class MapCanvas extends Control:
 			draw_rect(Rect2(p + Vector2(-9, -2) * pop, Vector2(18, 14) * pop), Color("c9c9d0"))
 			draw_arc(p + Vector2(0, -3) * pop, 6 * pop, PI, TAU, 12, Color("c9c9d0"), 3.0)
 		else:
-			var label := "✔" if done and i != hover else str(i + 1)
+			var label := "✔" if done and i != hover else (str(i) if i > 0 else "T") # mesmo número do painel (Capítulo N); o tutorial é o T
 			var f: Font = get_theme_default_font() if label == "✔" else font
 			var fs := int(22 * pop)
 			var sz := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)

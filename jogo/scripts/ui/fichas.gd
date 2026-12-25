@@ -55,12 +55,12 @@ static func portrait(id: String) -> Texture2D:
 ## Mapa do mundo: posição de cada capítulo (0..1 dentro do mapa), bioma e cores.
 const MUNDO := {
 	"cap1": {"pos": Vector2(0.11, 0.57), "bioma": "Masmorra de pedra", "cor": Color("8d8a96"), "icone": "castelo", "nivel": 1},
-	"cap2": {"pos": Vector2(0.22, 0.83), "bioma": "Catacumbas alagadas", "cor": Color("3fa58f"), "icone": "pantano", "nivel": 3},
+	"cap2": {"pos": Vector2(0.81, 0.70), "bioma": "Catacumbas alagadas", "cor": Color("3fa58f"), "icone": "pantano", "nivel": 3},
 	"cap3": {"pos": Vector2(0.37, 0.62), "bioma": "Forjas em brasa", "cor": Color("d2552a"), "icone": "vulcao", "nivel": 6},
 	"cap4": {"pos": Vector2(0.27, 0.23), "bioma": "Minas congeladas", "cor": Color("8fc4f0"), "icone": "montanha", "nivel": 9},
 	"cap5": {"pos": Vector2(0.50, 0.40), "bioma": "Coração sombrio", "cor": Color("9a5ee0"), "icone": "nucleo", "nivel": 12},
 	"cap6": {"pos": Vector2(0.58, 0.14), "bioma": "Cemitério sem fim", "cor": Color("6f8a74"), "icone": "cemiterio", "nivel": 15},
-	"ilha1_ato1": {"pos": Vector2(0.81, 0.70), "bioma": "Ilha da Fome · porto, vila e campos", "cor": Color("e0b46a"), "icone": "praia", "nivel": 2},
+	"ilha1_ato1": {"pos": Vector2(0.20, 0.82), "bioma": "Ilha da Fome · porto, vila e campos", "cor": Color("e0b46a"), "icone": "praia", "nivel": 2},
 	"cap8": {"pos": Vector2(0.88, 0.33), "bioma": "Floresta da competição", "cor": Color("4f9a4a"), "icone": "floresta", "nivel": 21},
 }
 
