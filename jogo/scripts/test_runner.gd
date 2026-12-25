@@ -4434,7 +4434,12 @@ func _run_ceo() -> void:
 	check("ceo" in Data.CHARACTER_ORDER and Data.is_playable("ceo"), "CEO jogável")
 	check(Fichas.classe("ceo") == "dano" and Fichas.portrait("ceo") != null, "CEO é Dano e tem retrato da foto")
 	check(ModelSlot.find_path("personagens", "ceo") != "", "CEO tem modelo 3D")
-	check(CD.ids().size() == 13 and Hab.todas("ceo").size() == 13, "13 habilidades")
+	check(CD.ids().size() == 13 and Hab.todas("ceo").size() == 13 + Hab.UNIVERSAIS.size(), "13 habilidades + as universais")
+	var no_menu := 0
+	for uid in Hab.UNIVERSAIS:
+		if uid in Hab.options("q", "ceo") + Hab.options("r", "ceo") + Hab.options("e", "ceo"):
+			no_menu += 1
+	check(no_menu == Hab.UNIVERSAIS.size(), "as %d universais aparecem nas teclas do CEO (%d)" % [Hab.UNIVERSAIS.size(), no_menu])
 	var cats := {"dano": 0, "defesa": 0, "controle": 0}
 	for id in CD.ids():
 		cats[Hab.categoria("ceo", id)] += 1
@@ -4443,7 +4448,9 @@ func _run_ceo() -> void:
 	check(CD.nome("c_ceo_06") == "A Casa Sempre Lucra" and not "ltimate" in Hab.desc("ceo", "c_ceo_06") and Hab.cd_total("ceo", "c_ceo_06") == 30.0, "A Casa Sempre Lucra é normal, com recarga")
 	var lo := Hab.loadout("ceo")
 	check(lo["q"] == "c_ceo_01" and lo["r"] == "c_ceo_07" and lo["e"] == "c_ceo_10", "padrão: Aposta Alta, Seguro da Casa, Mesa de Cotação")
-	check(not Hab.choose("palito", "q", "c_ceo_01") and not Hab.choose("ceo", "q", "granada"), "habilidades do CEO são só dele")
+	check(not Hab.choose("palito", "q", "c_ceo_01") and not Hab.choose("ceo", "q", "tecnica"), "habilidades do CEO são só dele (e ele não pega as dos outros)")
+	check(Hab.choose("ceo", "q", "granada") and Hab.loadout("ceo")["q"] == "granada", "CEO pode levar uma universal (Granada)")
+	Hab.choose("ceo", "q", "c_ceo_01")
 	# sorteio de moedas por monstro
 	var tally := [0, 0, 0, 0]
 	for i in 1000:
@@ -4468,6 +4475,14 @@ func _run_ceo() -> void:
 	check(w._status.text.contains("Moedas 3/12"), "HUD mostra as moedas (%s)" % w._status.text)
 	await frames(2)
 	check(w._ability_icons["q"].custo == 4 and w._ability_icons["q"].sem_moedas, "ícone mostra o custo e apaga sem moedas")
+	# universal no CEO: usa com recarga normal, sem gastar moeda
+	Hab.choose("ceo", "r", "escudo")
+	var m0: int = p.kit.moedas
+	p.kit.use_slot("r")
+	check(float(p.kit.slot_cd.get("escudo", 0.0)) > 0.0 and p.kit.moedas == m0, "CEO usa a universal Pele de Pedra sem gastar moedas")
+	await frames(2)
+	check(w._ability_icons["r"].custo == 0 and not w._ability_icons["r"].sem_moedas, "ícone da universal sem custo de moeda")
+	Hab.choose("ceo", "r", "c_ceo_07")
 	await _poderes_arena(w, p, 3)
 	p.kit.use_slot("q")
 	await frames(2)

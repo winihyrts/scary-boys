@@ -96,7 +96,8 @@ static func categoria_do_slot(slot: String) -> String:
 ## Todas as habilidades do personagem (originais, extra, SB-Poderes e expansão) + universais.
 static func todas(character_id: String) -> Array:
 	if character_id == CeoDados.PERSONAGEM:
-		return CeoDados.ids() # o CEO só usa as 13 dele (todas custam Moedas de Capital)
+		# as 13 dele (custam Moedas de Capital) + as universais (recarga normal, como em todo herói)
+		return CeoDados.ids() + UNIVERSAIS.keys()
 	var out := ["tecnica", "especial", "extra"]
 	out.append_array(Poderes.ids(character_id, "t") + Poderes.ids(character_id, "e"))
 	out.append_array(Defesas.ids(character_id))
