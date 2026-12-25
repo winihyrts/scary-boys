@@ -572,7 +572,7 @@ func spawn_enemy(kind: String, pos: Vector3, hp_scale: float, extra := {}) -> No
 	if kind != "boneco":
 		hp_scale *= float(dif["chefe_vida" if boss else "vida"])
 	var data := {"k": "enemy", "name": _new_name("E"), "tipo": kind, "p": pos, "hp_scale": hp_scale,
-		"dano": float(dif["chefe_dano" if boss else "dano"]) if kind != "boneco" else 1.0, "dif": dificuldade}
+		"dano": float(dif["chefe_dano" if boss else "dano"]) * float(chapter.get("dano_monstros", 1.0)) if kind != "boneco" else 1.0, "dif": dificuldade}
 	data.merge(extra)
 	return spawner.spawn(data)
 

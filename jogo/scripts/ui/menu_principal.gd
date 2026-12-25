@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Arte nova nos 49 ícones que faltavam (habilidades, universais e o rolamento)", "Barrinha da passiva no HUD: Fome, seguidores, moedas, mola, garras, raspagem, rascunho...",
-	"HUD novo: painel roxo com retrato, nome, passiva, vida e as habilidades Q, R, E e Espaço", "Minimapa menor e agora você escolhe quadrado ou redondo (Configurações › Jogo)"]
+const NOVIDADES := ["Ilha da Fome: os portões das alavancas agora são pontes levadiças que descem com animação", "Resolvido o puzzle dos armazéns, as alavancas fazem uma animação final e somem",
+	"Ato 1 com muito mais monstros: bandos maiores e mais grupos em todas as áreas", "Monstros e guardião do Ato 1 batem 3x mais forte"]
 
 var main: Node
 var message := ""

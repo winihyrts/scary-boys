@@ -59,6 +59,7 @@
 			"chefe": "",
 			"guardiao": "Mestre da Despensa",
 			"dificuldade": 1.0,
+			"dano_monstros": 3.0,
 			"tema": "ilha",
 			"terreno": "ilha",
 			"musica": "ilha",
@@ -2933,7 +2934,7 @@
 							157
 						],
 						"area": 0,
-						"bando": 1
+						"bando": 2
 					},
 					{
 						"tipo": "catador",
@@ -2942,7 +2943,16 @@
 							154
 						],
 						"area": 0,
-						"bando": 1
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							66,
+							151
+						],
+						"area": 0,
+						"bando": 2
 					},
 					{
 						"tipo": "catador",
@@ -2951,7 +2961,16 @@
 							150
 						],
 						"area": 0,
-						"bando": 1
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							21,
+							153
+						],
+						"area": 0,
+						"bando": 2
 					},
 					{
 						"tipo": "catador",
@@ -2960,7 +2979,25 @@
 							130
 						],
 						"area": 0,
-						"bando": 1
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							32,
+							125
+						],
+						"area": 0,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							59,
+							158
+						],
+						"area": 0,
+						"bando": 2
 					},
 					{
 						"tipo": "faminto",
@@ -2969,7 +3006,7 @@
 							161
 						],
 						"area": 0,
-						"bando": 2
+						"bando": 3
 					},
 					{
 						"tipo": "faminto",
@@ -2978,40 +3015,139 @@
 							134
 						],
 						"area": 0,
-						"bando": 2
+						"bando": 3
 					},
 					{
 						"tipo": "faminto",
 						"cel": [
-							58,
-							154
+							13,
+							163
 						],
 						"area": 0,
-						"bando": 2
+						"bando": 3
 					},
 					{
 						"tipo": "faminto",
 						"cel": [
-							79,
+							52,
+							149
+						],
+						"area": 0,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							46,
+							145
+						],
+						"area": 0,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							47,
+							138
+						],
+						"area": 0,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							67,
+							142
+						],
+						"area": 0,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							36,
+							146
+						],
+						"area": 0,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							129,
+							142
+						],
+						"area": 1,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							142,
+							136
+						],
+						"area": 1,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							125,
+							156
+						],
+						"area": 1,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							93,
+							163
+						],
+						"area": 1,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							81,
+							129
+						],
+						"area": 1,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							89,
+							148
+						],
+						"area": 1,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							104,
+							131
+						],
+						"area": 1,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							102,
+							159
+						],
+						"area": 1,
+						"bando": 3
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							91,
 							141
-						],
-						"area": 1,
-						"bando": 2
-					},
-					{
-						"tipo": "faminto",
-						"cel": [
-							126,
-							140
-						],
-						"area": 1,
-						"bando": 2
-					},
-					{
-						"tipo": "faminto",
-						"cel": [
-							85,
-							126
 						],
 						"area": 1,
 						"bando": 2
@@ -3019,253 +3155,577 @@
 					{
 						"tipo": "ladrao",
 						"cel": [
-							112,
-							143
+							109,
+							127
 						],
 						"area": 1,
-						"bando": 1
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							119,
+							122
+						],
+						"area": 1,
+						"bando": 2
 					},
 					{
 						"tipo": "ladrao",
 						"cel": [
 							116,
-							130
+							129
+						],
+						"area": 1,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							89,
+							111
+						],
+						"area": 1,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							143,
+							143
+						],
+						"area": 1,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							134,
+							118
+						],
+						"area": 1,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							90,
+							118
+						],
+						"area": 1,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							103,
+							143
+						],
+						"area": 1,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							110,
+							159
+						],
+						"area": 1,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							141,
+							159
+						],
+						"area": 1,
+						"bando": 2
+					},
+					{
+						"tipo": "mimico",
+						"cel": [
+							98,
+							125
 						],
 						"area": 1,
 						"bando": 1
 					},
 					{
-						"tipo": "ladrao",
+						"tipo": "mimico",
 						"cel": [
-							95,
+							110,
 							141
 						],
 						"area": 1,
 						"bando": 1
 					},
 					{
-						"tipo": "mimico",
-						"cel": [
-							121,
-							121
-						],
-						"area": 1,
-						"bando": 1
-					},
-					{
-						"tipo": "mimico",
-						"cel": [
-							120,
-							156
-						],
-						"area": 1,
-						"bando": 1
-					},
-					{
 						"tipo": "catador",
 						"cel": [
-							160,
-							111
+							155,
+							128
 						],
 						"area": 2,
-						"bando": 1
+						"bando": 2
 					},
 					{
 						"tipo": "catador",
 						"cel": [
-							171,
-							121
+							174,
+							59
 						],
 						"area": 2,
-						"bando": 1
+						"bando": 2
 					},
 					{
 						"tipo": "catador",
 						"cel": [
-							197,
-							48
+							167,
+							151
 						],
 						"area": 2,
-						"bando": 1
+						"bando": 2
 					},
 					{
 						"tipo": "catador",
 						"cel": [
-							192,
+							163,
+							49
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							158,
+							74
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							193,
 							106
 						],
 						"area": 2,
-						"bando": 1
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							190,
+							80
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							184,
+							131
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "catador",
+						"cel": [
+							159,
+							156
+						],
+						"area": 2,
+						"bando": 2
 					},
 					{
 						"tipo": "faminto",
-						"cel": [
-							196,
-							84
-						],
-						"area": 2,
-						"bando": 3
-					},
-					{
-						"tipo": "faminto",
-						"cel": [
-							163,
-							94
-						],
-						"area": 2,
-						"bando": 3
-					},
-					{
-						"tipo": "faminto",
-						"cel": [
-							168,
-							150
-						],
-						"area": 2,
-						"bando": 3
-					},
-					{
-						"tipo": "padeiro",
 						"cel": [
 							171,
-							100
+							159
 						],
 						"area": 2,
-						"bando": 1
+						"bando": 4
 					},
 					{
-						"tipo": "padeiro",
+						"tipo": "faminto",
 						"cel": [
 							203,
-							161
+							13
 						],
 						"area": 2,
-						"bando": 1
+						"bando": 4
 					},
 					{
-						"tipo": "padeiro",
+						"tipo": "faminto",
 						"cel": [
-							196,
-							33
+							203,
+							38
 						],
 						"area": 2,
-						"bando": 1
+						"bando": 4
 					},
 					{
-						"tipo": "padeiro",
+						"tipo": "faminto",
 						"cel": [
-							172,
+							203,
+							158
+						],
+						"area": 2,
+						"bando": 4
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							175,
+							77
+						],
+						"area": 2,
+						"bando": 4
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							178,
+							71
+						],
+						"area": 2,
+						"bando": 4
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							181,
+							38
+						],
+						"area": 2,
+						"bando": 4
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							184,
 							6
 						],
 						"area": 2,
-						"bando": 1
+						"bando": 4
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							181,
+							162
+						],
+						"area": 2,
+						"bando": 4
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							166,
+							90
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							196,
+							70
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							175,
+							114
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							184,
+							110
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							183,
+							28
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							198,
+							99
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							185,
+							87
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							185,
+							55
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							182,
+							123
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							170,
+							74
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							207,
+							162
+						],
+						"area": 2,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							191,
+							32
+						],
+						"area": 2,
+						"bando": 2
 					},
 					{
 						"tipo": "cozinheiro",
 						"cel": [
-							127,
-							80
+							107,
+							84
 						],
 						"area": 3,
-						"bando": 1
+						"bando": 2
 					},
 					{
 						"tipo": "cozinheiro",
 						"cel": [
-							133,
-							72
+							97,
+							100
 						],
 						"area": 3,
-						"bando": 1
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							93,
+							61
+						],
+						"area": 3,
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							145,
+							73
+						],
+						"area": 3,
+						"bando": 2
 					},
 					{
 						"tipo": "cozinheiro",
 						"cel": [
 							100,
-							62
+							89
 						],
 						"area": 3,
-						"bando": 1
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							90,
+							84
+						],
+						"area": 3,
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							86,
+							60
+						],
+						"area": 3,
+						"bando": 2
 					},
 					{
 						"tipo": "ladrao",
 						"cel": [
-							118,
-							63
+							81,
+							88
 						],
 						"area": 3,
-						"bando": 1
+						"bando": 2
 					},
 					{
 						"tipo": "ladrao",
 						"cel": [
-							92,
-							72
+							134,
+							68
 						],
 						"area": 3,
-						"bando": 1
+						"bando": 2
 					},
 					{
 						"tipo": "ladrao",
 						"cel": [
-							121,
+							133,
+							75
+						],
+						"area": 3,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							127,
+							66
+						],
+						"area": 3,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							83,
 							97
 						],
 						"area": 3,
-						"bando": 1
+						"bando": 2
 					},
 					{
 						"tipo": "ladrao",
 						"cel": [
-							77,
-							59
+							116,
+							82
 						],
 						"area": 3,
-						"bando": 1
+						"bando": 2
 					},
 					{
-						"tipo": "mimico",
+						"tipo": "ladrao",
 						"cel": [
-							89,
-							87
-						],
-						"area": 3,
-						"bando": 1
-					},
-					{
-						"tipo": "mimico",
-						"cel": [
-							100,
-							81
-						],
-						"area": 3,
-						"bando": 1
-					},
-					{
-						"tipo": "guardiao_despensa",
-						"cel": [
-							55,
-							19
-						],
-						"area": 4,
-						"bando": 1
-					},
-					{
-						"tipo": "guardiao_despensa",
-						"cel": [
-							55,
-							96
-						],
-						"area": 4,
-						"bando": 1
-					},
-					{
-						"tipo": "guardiao_despensa",
-						"cel": [
-							41,
+							124,
 							84
 						],
-						"area": 4,
+						"area": 3,
+						"bando": 2
+					},
+					{
+						"tipo": "ladrao",
+						"cel": [
+							111,
+							93
+						],
+						"area": 3,
+						"bando": 2
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							119,
+							89
+						],
+						"area": 3,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							87,
+							67
+						],
+						"area": 3,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							97,
+							77
+						],
+						"area": 3,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							116,
+							64
+						],
+						"area": 3,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							119,
+							77
+						],
+						"area": 3,
+						"bando": 3
+					},
+					{
+						"tipo": "mimico",
+						"cel": [
+							132,
+							93
+						],
+						"area": 3,
+						"bando": 1
+					},
+					{
+						"tipo": "mimico",
+						"cel": [
+							106,
+							56
+						],
+						"area": 3,
 						"bando": 1
 					},
 					{
@@ -3278,58 +3738,211 @@
 						"bando": 1
 					},
 					{
-						"tipo": "cozinheiro",
+						"tipo": "guardiao_despensa",
 						"cel": [
-							31,
-							13
+							56,
+							96
 						],
 						"area": 4,
 						"bando": 1
 					},
 					{
-						"tipo": "cozinheiro",
+						"tipo": "guardiao_despensa",
 						"cel": [
-							50,
-							38
+							43,
+							19
 						],
 						"area": 4,
 						"bando": 1
 					},
 					{
-						"tipo": "cozinheiro",
+						"tipo": "guardiao_despensa",
 						"cel": [
-							57,
-							7
+							16,
+							20
 						],
 						"area": 4,
 						"bando": 1
 					},
 					{
-						"tipo": "padeiro",
+						"tipo": "guardiao_despensa",
 						"cel": [
-							5,
-							7
-						],
-						"area": 4,
-						"bando": 1
-					},
-					{
-						"tipo": "padeiro",
-						"cel": [
-							37,
-							67
-						],
-						"area": 4,
-						"bando": 1
-					},
-					{
-						"tipo": "padeiro",
-						"cel": [
-							10,
+							27,
 							99
 						],
 						"area": 4,
 						"bando": 1
+					},
+					{
+						"tipo": "guardiao_despensa",
+						"cel": [
+							24,
+							84
+						],
+						"area": 4,
+						"bando": 1
+					},
+					{
+						"tipo": "guardiao_despensa",
+						"cel": [
+							56,
+							19
+						],
+						"area": 4,
+						"bando": 1
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							43,
+							59
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							54,
+							63
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							36,
+							12
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							19,
+							97
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							31,
+							44
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							28,
+							10
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "cozinheiro",
+						"cel": [
+							53,
+							47
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							49,
+							106
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							53,
+							91
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							41,
+							102
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							26,
+							61
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							13,
+							109
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "padeiro",
+						"cel": [
+							29,
+							88
+						],
+						"area": 4,
+						"bando": 2
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							47,
+							100
+						],
+						"area": 4,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							36,
+							85
+						],
+						"area": 4,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							24,
+							34
+						],
+						"area": 4,
+						"bando": 3
+					},
+					{
+						"tipo": "faminto",
+						"cel": [
+							10,
+							103
+						],
+						"area": 4,
+						"bando": 3
 					}
 				],
 				"chefe": "dono_despensa"

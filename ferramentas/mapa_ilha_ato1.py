@@ -966,12 +966,12 @@ for (x0, y0, x1, y1) in [(99, 19, 101, 19), (114, 28, 116, 28), (102, 25, 103, 2
 
 # ---------------------------------------------------------------- monstros (guia: quem aparece em cada área)
 # [área, tipo, pontos, tamanho do bando]. O motor cria os monstros quando alguém chega perto do ponto.
-MOB_PLANO = [
-    (0, 'catador', 4, 1), (0, 'faminto', 3, 2),
-    (1, 'faminto', 3, 2), (1, 'ladrao', 3, 1), (1, 'mimico', 2, 1),
-    (2, 'catador', 4, 1), (2, 'faminto', 3, 3), (2, 'padeiro', 4, 1),
-    (3, 'cozinheiro', 3, 1), (3, 'ladrao', 4, 1), (3, 'mimico', 2, 1),
-    (4, 'guardiao_despensa', 4, 1), (4, 'cozinheiro', 3, 1), (4, 'padeiro', 3, 1),
+MOB_PLANO = [   # bem mais monstros: bandos maiores e mais pontos por área
+    (0, 'catador', 8, 2), (0, 'faminto', 8, 3),
+    (1, 'faminto', 8, 3), (1, 'ladrao', 7, 2), (1, 'catador', 4, 2), (1, 'mimico', 2, 1),
+    (2, 'catador', 9, 2), (2, 'faminto', 9, 4), (2, 'padeiro', 8, 2), (2, 'ladrao', 4, 2),
+    (3, 'cozinheiro', 7, 2), (3, 'ladrao', 8, 2), (3, 'faminto', 5, 3), (3, 'mimico', 2, 1),
+    (4, 'guardiao_despensa', 7, 1), (4, 'cozinheiro', 7, 2), (4, 'padeiro', 6, 2), (4, 'faminto', 4, 3),
 ]
 INIMIGOS = []
 _rm = random.Random(20261226)
@@ -1010,7 +1010,7 @@ for (a, tipo, n, bando) in MOB_PLANO:
             x, y = _rm.randint(r[0], r[2]), _rm.randint(r[1], r[3])
         if not _mob_ok(x, y, a, tipo):
             continue
-        if any(abs(x - m['cel'][0]) + abs(y - m['cel'][1]) < 14 for m in INIMIGOS):
+        if any(abs(x - m['cel'][0]) + abs(y - m['cel'][1]) < 8 for m in INIMIGOS):
             continue
         INIMIGOS.append({'tipo': tipo, 'cel': [x, y], 'area': a, 'bando': bando})
         feitos += 1
@@ -1277,6 +1277,7 @@ ATO1 = {
     'chefe': '',
     'guardiao': 'Mestre da Despensa',
     'dificuldade': 1.0,  # vida e dano dos monstros = fichas do guia
+    'dano_monstros': 3.0,  # pedido: monstros (e o guardião) batem 3× mais que a ficha
     'tema': 'ilha',
     'terreno': 'ilha',
     'musica': 'ilha',

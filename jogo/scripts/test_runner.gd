@@ -4707,6 +4707,16 @@ func _run_ato1() -> void:
 				for b in 4:
 					if sol[0] & (1 << b):
 						await _use_obj(w, levers[b])
+				await get_tree().create_timer(4.5).timeout
+				var sumiu := true
+				for lv in levers:
+					sumiu = sumiu and not (m._nodes[lv] as Node3D).visible
+				check(sumiu, "resolvido o puzzle, as alavancas fazem a animação final e somem")
+				var deitada := true
+				for gname in st["portoes"]:
+					var hinge: Node3D = m._gate_nodes[gname]["vis"].get_node("Dobradica")
+					deitada = deitada and absf(absf(hinge.rotation.x) + absf(hinge.rotation.z) - PI / 2.0) < 0.05
+				check(deitada, "as pontes dos portões desceram e ficaram deitadas")
 			"chefe":
 				await get_tree().create_timer(0.5).timeout
 				var b: Node3D = w.boss
@@ -4973,6 +4983,58 @@ func _run_see_through_photos() -> void:
 		await _shot(dir + "/mapa_m.png")
 		w.toggle_map()
 		spots = []
+	if OS.get_cmdline_user_args().has("pontes"):
+		var m2 = w.missao
+		w._mob_spots.clear()
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		Prog.of("devorador")["deus"] = true
+		# pula até a etapa das alavancas
+		while m2.step < m2.etapas.size() and str(m2.etapas[m2.step]["tipo"]) != "alavancas":
+			for gname in m2.etapas[m2.step].get("abre", []):
+				m2.abertos[str(gname)] = true
+			m2.step += 1
+		m2._broadcast()
+		var cam4 := Camera3D.new()
+		w.add_child(cam4)
+		var lvs := []
+		for o in m2._objs_of_step(m2.step):
+			lvs.append(str(o["id"]))
+		lvs.sort()
+		var sol2 := []
+		for mask in range(1, 16):
+			var st3 := {}
+			for b in 4:
+				if mask & (1 << b):
+					for gname in m2.objs[lvs[b]]["alterna"]:
+						st3[gname] = not st3.get(gname, false)
+			var ok2 := true
+			for gname in m2.etapas[m2.step]["portoes"]:
+				ok2 = ok2 and st3.get(gname, false)
+			if ok2:
+				sol2.append(mask)
+		var c_a: Vector3 = (m2._gate_nodes["corredor_b"]["body"] as Node3D).global_position
+		var l0: Vector3 = (m2._nodes[lvs[0]] as Node3D).global_position
+		p.position = l0 + Vector3(-1.6, 0, 1.2)
+		p.position.y = w.ground_y(p.position)
+		# câmera de cima, vendo as alavancas e o corredor das pontes
+		cam4.position = Vector3((l0.x + c_a.x) / 2.0 + 14.0, l0.y + 24.0, (l0.z + c_a.z) / 2.0 + 18.0)
+		cam4.look_at(Vector3((l0.x + c_a.x) / 2.0, l0.y, (l0.z + c_a.z) / 2.0))
+		cam4.make_current()
+		await get_tree().create_timer(1.5).timeout
+		for b in 4:
+			if sol2[0] & (1 << b):
+				p.position = m2.cell_pos(m2.objs[lvs[b]]) + Vector3(0.6, 0, 0.6)
+				await frames(2)
+				m2.interact()
+				await get_tree().create_timer(2.6).timeout
+		await get_tree().create_timer(4.0).timeout
+		# fecha: câmera baixa no corredor, vendo as pontes deitadas
+		cam4.position = c_a + Vector3(9.0, 6.0, 12.0)
+		cam4.look_at(c_a + Vector3(0, 0, -4))
+		await get_tree().create_timer(2.5).timeout
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("alavanca"):
 		var cam3 := Camera3D.new()
 		w.add_child(cam3)

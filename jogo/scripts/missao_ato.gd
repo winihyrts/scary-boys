@@ -89,6 +89,7 @@ func _ready() -> void:
 	_target_mark = _diamond(Color(1.0, 0.85, 0.3), 0.7)
 	_target_mark.visible = false
 	add_child(_target_mark)
+	_check_levers_done(false) # quem entra com a etapa já resolvida não vê as alavancas
 	_apply_visuals()
 
 func build_hud(root: Control) -> void:
@@ -298,8 +299,63 @@ func _ring(id: String) -> void:
 		tw.tween_property(bell, "rotation:z", -0.45, 0.22)
 		tw.tween_property(bell, "rotation:z", 0.0, 0.3)
 
+## Etapa das alavancas resolvida: na hora, as alavancas fazem a animação final e vão embora;
+## quem entrar depois (ou renascer) já encontra o lugar vazio.
+func _check_levers_done(animar: bool) -> void:
+	for i in etapas.size():
+		if str(etapas[i]["tipo"]) != "alavancas" or _levers_gone.has(i) or not (i < step or _step_done(i)):
+			continue
+		_levers_gone[i] = true
+		if animar and _nodes.size() > 0:
+			var k := 0
+			for o in _objs_of_step(i):
+				_lever_finale(str(o["id"]), k)
+				k += 1
+
+## Animação final: as luzes piscam verdes, a haste trava lá embaixo, a alavanca afunda no chão girando e some.
+func _lever_finale(id: String, order: int) -> void:
+	var n: Node3D = _nodes.get(id)
+	if n == null:
+		return
+	_lever_busy[id] = true
+	var stick := n.get_node_or_null("Haste") as Node3D
+	var panel := n.get_node_or_null("Painel") as Node3D
+	var base := n.position
+	var tw := create_tween()
+	tw.tween_interval(1.0 + order * 0.25) # espera a última puxada terminar; uma depois da outra
+	if panel:
+		for blink in 3:
+			tw.tween_callback(func():
+				for lamp in panel.get_children():
+					if lamp is MeshInstance3D and str(lamp.name).begins_with("Luz_"):
+						(lamp as MeshInstance3D).material_override = _mat(Color(0.6, 1.0, 0.6), 4.0))
+			tw.tween_interval(0.12)
+			tw.tween_callback(func():
+				for lamp in panel.get_children():
+					if lamp is MeshInstance3D and str(lamp.name).begins_with("Luz_"):
+						(lamp as MeshInstance3D).material_override = _mat(Color(0.3, 1.0, 0.35), 1.2))
+			tw.tween_interval(0.12)
+	if stick:
+		tw.tween_property(stick, "rotation:x", 1.05, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		Som.play("abrir_bau", n.global_position, 0.75, 0.0)
+		world.fx_named("poof", n.global_position + Vector3(0, 0.8, 0), 1.2, Color(1.0, 0.85, 0.4), 0.45)
+		world.shake(0.06, n.global_position))
+	tw.tween_interval(0.35)
+	tw.tween_property(n, "position:y", base.y - 1.6, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(n, "rotation:y", n.rotation.y + PI, 0.7)
+	tw.parallel().tween_property(n, "scale", Vector3(0.6, 0.6, 0.6), 0.7)
+	tw.tween_callback(func():
+		world.fx_named("poof", base + Vector3(0, 0.3, 0), 1.4, Color(0.6, 0.5, 0.4), 0.5)
+		n.position = base
+		n.scale = Vector3.ONE
+		_lever_busy.erase(id)
+		_apply_visuals())
+
 ## Animação da alavanca: a haste desce com tranco, volta um pouco, faísca e "clanc". Nada some de repente.
 var _lever_side := {} # id -> lado em que a haste ficou (a de portões alterna a cada puxada)
+var _bridge_seen := {} # pontes já mostradas uma vez (a primeira vez só posiciona)
+var _levers_gone := {} # etapa das alavancas resolvida: as alavancas já foram embora
 var _lever_busy := {} # id -> animação rodando (o _apply_visuals não mexe na haste)
 func _pull_lever(id: String) -> void:
 	var n: Node3D = _nodes.get(id)
@@ -564,6 +620,7 @@ func _sync(s: int, f: Dictionary, l: Dictionary, a: Dictionary, sq: Array, fg: S
 	fim = fm
 	if objs.has(id) and str(objs[id]["tipo"]) in ["alavanca", "alavanca_atalho"]:
 		_pull_lever(id)
+	_check_levers_done(objs.has(id) and str(objs[id]["tipo"]) == "alavanca") # só anima na puxada que resolveu
 	_apply_visuals()
 	for gname in abertos:
 		if not old_open.has(gname):
@@ -1053,6 +1110,63 @@ func _solid(n: Node3D, size: Vector3) -> void:
 	body.add_child(shape)
 	n.add_child(body)
 
+## Portões que são pontes levadiças: ficam em pé fechando a passagem e descem deitando no chão.
+## "z" = a passagem corre no eixo z (ponte em pé atravessada no x); "x" = passagem no eixo x.
+## "lado" = pra onde a ponte tomba (de onde o jogador vem). "alto" = comprimento da ponte.
+const PONTES := {
+	"ponte": {"passagem": "x", "lado": -1, "alto": 10.0},
+	"corredor_a": {"passagem": "z", "lado": 1, "alto": 4.0},
+	"corredor_b": {"passagem": "z", "lado": 1, "alto": 4.0},
+	"corredor_c": {"passagem": "z", "lado": 1, "alto": 4.0},
+	"portao_celeiro": {"passagem": "x", "lado": -1, "alto": 5.0},
+}
+
+func _build_drawbridge(gname: String, body: Node3D, vis: Node3D, size: Vector3) -> void:
+	var cfg: Dictionary = PONTES[gname]
+	var along_z := str(cfg["passagem"]) == "z"
+	var lado := float(cfg["lado"])
+	var largura := size.x if along_z else size.z # atravessada na passagem
+	var alto := float(cfg["alto"])
+	var wood := Color(0.47, 0.31, 0.17)
+	var iron := Color(0.3, 0.3, 0.33)
+	# dobradiça no lado oposto de onde a ponte tomba (a ponte cai na direção do jogador)
+	var hinge := Node3D.new()
+	hinge.name = "Dobradica"
+	var half := (size.z if along_z else size.x) / 2.0
+	hinge.position = Vector3(0, 0.08, -lado * half) if along_z else Vector3(-lado * half, 0.08, 0)
+	vis.add_child(hinge)
+	var thick := 0.35
+	# tábuas da ponte (em pé): cada tábua corre no sentido do comprimento
+	var n := maxi(3, int(largura / 0.7))
+	for k in n:
+		var off := -largura / 2.0 + (k + 0.5) * largura / n
+		var tone := wood.darkened(0.08 * (k % 3))
+		if along_z:
+			_cube(hinge, Vector3(largura / n - 0.04, alto, thick), Vector3(off, alto / 2.0, 0), tone)
+		else:
+			_cube(hinge, Vector3(thick, alto, largura / n - 0.04), Vector3(0, alto / 2.0, off), tone)
+	# travessas de ferro e cravos
+	for t in [0.12, 0.5, 0.88]:
+		if along_z:
+			_cube(hinge, Vector3(largura * 1.02, 0.16, thick + 0.08), Vector3(0, alto * t, 0), iron)
+		else:
+			_cube(hinge, Vector3(thick + 0.08, 0.16, largura * 1.02), Vector3(0, alto * t, 0), iron)
+	# postes da dobradiça com correntes até a ponta
+	for sgn in [-1, 1]:
+		var p := Vector3(sgn * (largura / 2.0 + 0.35), 0, 0) if along_z else Vector3(0, 0, sgn * (largura / 2.0 + 0.35))
+		var post := _cube(vis, Vector3(0.45, alto * 0.6 + 1.0, 0.45), hinge.position + p + Vector3(0, (alto * 0.6 + 1.0) / 2.0, 0), iron.darkened(0.2))
+		post.name = "Poste_%d" % sgn
+	vis.set_meta("ponte", {"along_z": along_z, "lado": lado})
+
+## Ângulo da ponte: 0 = em pé (fechada); 90° = deitada (aberta), tombando pra "lado".
+func _drawbridge_rot(vis: Node3D, open: bool) -> Vector3:
+	var m: Dictionary = vis.get_meta("ponte")
+	if not open:
+		return Vector3.ZERO
+	if bool(m["along_z"]):
+		return Vector3(PI / 2.0 * float(m["lado"]), 0, 0) # topo vai pra +z quando lado = 1
+	return Vector3(0, 0, -PI / 2.0 * float(m["lado"])) # topo vai pra +x quando lado = 1
+
 func _build_gate(gname: String) -> void:
 	var cells: Array = portoes[gname]
 	var mn := Vector2(1e9, 1e9)
@@ -1079,11 +1193,10 @@ func _build_gate(gname: String) -> void:
 	var wood := Color(0.45, 0.3, 0.17)
 	var across_x := size.x >= size.z # o portão é largo no eixo x
 	var span := size.x if across_x else size.z
-	if gname == "ponte":
-		# ponte levadiça erguida (parede de tábuas alta)
-		_cube(vis, Vector3(size.x, 4.2, 0.4) if not across_x else Vector3(0.4, 4.2, size.z), Vector3(0, 2.1, 0), wood)
-		for k in 4:
-			var c2 := _cube(vis, Vector3(size.x * 1.02, 0.15, 0.45) if not across_x else Vector3(0.45, 0.15, size.z * 1.02), Vector3(0, 0.6 + k * 1.0, 0), wood.darkened(0.3))
+	if PONTES.has(gname):
+		_build_drawbridge(gname, body, vis, size)
+		_gate_nodes[gname] = {"body": body, "shape": shape, "vis": vis}
+		return
 	else:
 		var n := int(span / 0.6)
 		for k in n:
@@ -1110,11 +1223,31 @@ func _apply_visuals() -> void:
 		var open := abertos.has(gname)
 		(gd["shape"] as CollisionShape3D).set_deferred("disabled", open)
 		var vis: Node3D = gd["vis"]
+		vis.visible = true
+		if vis.has_meta("ponte"):
+			var hinge := vis.get_node("Dobradica") as Node3D
+			var rot := _drawbridge_rot(vis, open)
+			if not hinge.rotation.is_equal_approx(rot):
+				var first := not _bridge_seen.has(gname)
+				if first: # carregou agora (entrou na partida, renasceu): sem animação
+					hinge.rotation = rot
+				else:
+					var tw := create_tween()
+					if open: # destrava, tomba e quica no chão
+						tw.tween_property(hinge, "rotation", rot * 0.06, 0.25).set_trans(Tween.TRANS_SINE)
+						tw.tween_property(hinge, "rotation", rot, 1.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+						tw.parallel().tween_callback(func():
+							Som.play("abrir_bau", (gd["body"] as Node3D).position, 0.6, 0.0)
+							world.shake(0.18, (gd["body"] as Node3D).position)
+							world.fx_named("poof", (gd["body"] as Node3D).global_position + Vector3(0, 0.4, 0), 2.6, Color(0.75, 0.6, 0.4), 0.5)).set_delay(0.75)
+					else: # sobe puxada pelas correntes
+						tw.tween_property(hinge, "rotation", rot, 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+			_bridge_seen[gname] = true
+			continue
 		var want := -3.0 if open else 0.0
 		if not is_equal_approx(vis.position.y, want):
 			var tw := create_tween()
 			tw.tween_property(vis, "position:y", want, 0.9).set_trans(Tween.TRANS_QUAD)
-		vis.visible = true
 	for id in _nodes:
 		var o: Dictionary = objs[id]
 		var n: Node3D = _nodes[id]
@@ -1146,6 +1279,12 @@ func _apply_visuals() -> void:
 				if lamp:
 					lamp.material_override = _mat(Color(1.0, 0.78, 0.35), 2.5) if lit else _mat(Color(0.3, 0.27, 0.2))
 			"alavanca":
+				if _levers_gone.has(etapa_de.get(id, -1)) and not _lever_busy.has(id):
+					n.visible = false
+					for b in n.get_children():
+						if b is StaticBody3D:
+							b.process_mode = Node.PROCESS_MODE_DISABLED
+					continue
 				var panel := n.get_node_or_null("Painel")
 				if panel:
 					for lamp in panel.get_children():
