@@ -788,6 +788,12 @@ func take_shared(amount: float, from_pos: Vector3) -> void:
 	_guardian_t = g
 
 ## Resposta do anfitrião a um poder (reembolso do Cupom, Ctrl + Z...).
+## Voz gravada de uma habilidade (ex.: o Kiai do Mestre do Tatame): toca em todo mundo, saindo do herói.
+@rpc("any_peer", "reliable")
+func play_voice(sound: String, volume := 1.0) -> void:
+	last_grito = sound
+	Som.play(sound, position, volume, 0.03)
+
 @rpc("any_peer", "reliable")
 func hab_feedback(kind: String, value: float) -> void:
 	if not is_multiplayer_authority() or Net.sender_id() != 1 or kit == null:
@@ -1342,6 +1348,8 @@ func _update_visuals(delta: float) -> void:
 		_trail_side = -_trail_side
 		if not character_id in ["raquetador", "mister"]: # a raquete toca o som da bolinha; o Mister, a voz
 			Som.play(attack_sound(), position, 0.8 if golpe_n < 3 else 1.0, 0.1, 1.0 if golpe_n < 3 else 0.85)
+		if character_id == "tatame":
+			_tatame_grito(golpe_n)
 	if hp < _hp_heard and not downed:
 		Som.play("dano_jogador", position, 1.0 if is_local() else 0.6)
 	_hp_heard = hp
@@ -1399,6 +1407,22 @@ func _hitstop(strong := false) -> void:
 
 ## Som do golpe: cada personagem tem dois (golpe_<id>_a / _b) que vão alternando.
 var _swing_alt := false
+## Mestre do Tatame grita em cada soco (voz gravada): 1º e 2º curtos, o 3º (duas mãos) é o grito forte e mais alto.
+## Toca um tiquinho antes do soco encostar: o pico da voz cai junto com o impacto da animação.
+const TATAME_GRITO_ATRASO := [0.0, 0.04, 0.03, 0.1] # medido no vídeo: pico da voz a +10..30 ms do impacto # por golpe (1º, 2º, 3º): o soco encosta em 0,14 s / 0,17 s
+var _grito_alt := [false, false, false, false] # alterna a gravação a/b de cada golpe separado
+func _tatame_grito(n: int) -> void:
+	n = clampi(n, 1, 3)
+	_grito_alt[n] = not _grito_alt[n]
+	var som := "tatame_soco_%d_%s" % [n, "a" if _grito_alt[n] else "b"]
+	var vol := 1.0 if n == 3 else 0.72
+	get_tree().create_timer(TATAME_GRITO_ATRASO[n]).timeout.connect(func():
+		if is_inside_tree():
+			Som.play(som, position, vol, 0.04))
+	last_grito = som
+
+var last_grito := "" # (testes) último grito tocado
+
 func attack_sound() -> String:
 	_swing_alt = not _swing_alt
 	var name := "golpe_%s_%s" % [character_id, "a" if _swing_alt else "b"]

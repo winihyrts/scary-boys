@@ -112,9 +112,10 @@ const TYPES := {
 		"disfarce": true, "golpe_nome": "mordida"},
 	# Guardião do Ato 1 (mini-chefe): escudo frontal temporário, Pancada de Panela, Chuva do Banquete, Reforço da Cozinha
 	# e Fúria do Celeiro (abaixo de 35%: ataca mais rápido, mas fica mais tempo exposto depois da pancada).
-	"dono_despensa": {"nome": "O Mestre da Despensa", "hp": 300.0, "speed": 2.5, "damage": 4.0, "defesa": 0.18, "range": 2.6, "windup": 0.8,
-		"cooldown": 1.9, "radius": 1.0, "scale": 1.4, "color": Color(0.85, 0.2, 0.15), "detail": Color(0.95, 0.85, 0.7),
+	"dono_despensa": {"nome": "O Mestre da Despensa", "hp": 300.0, "speed": 2.5, "damage": 4.0, "defesa": 0.18, "range": 3.1, "windup": 0.8,
+		"cooldown": 1.9, "radius": 1.35, "scale": 2.0, "color": Color(0.85, 0.2, 0.15), "detail": Color(0.95, 0.85, 0.7),
 		"chefe": true, "escudo_frontal": 0.15, "escudo_temporario": true, "modelo": "mestre_despensa", "mestre": true,
+		"escala_modelo": 1.45, # ~4,3 m: bem maior que todo mob do Ato 1 (o maior, o Cozinheiro, tem 2,6 m); o chefe do Coliseu (Ato 3) será maior
 		"furia_em": 0.35, "furia_texto": "FÚRIA DO CELEIRO! O Mestre ataca mais rápido... mas se expõe depois da pancada."},
 	# ----- Ilha da Fome · Ato 2: A Floresta da Competição (Capítulo 8) -----
 	"corredor": {"nome": "Corredor Selvagem", "hp": 16.0, "speed": 4.6, "damage": 3.0, "range": 1.4, "windup": 0.3,

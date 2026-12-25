@@ -293,6 +293,7 @@ static func _extra(kit) -> bool:
 				return true
 			return false
 		"tatame":
+			Net.call_all(p, "play_voice", ["tatame_kiai", 1.15]) # o grito de verdade (voz gravada), pra todo mundo ouvir
 			kit.hit_area(p.position, 4.0, 3.0, 3.0, {"atordoar": 2.0})
 			kit.fx("tatame_raspagem", p.position, 4.0, Color(1, 1, 1, 0.8), 0.5)
 			return true

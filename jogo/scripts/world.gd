@@ -617,18 +617,19 @@ func _check_ambushes() -> void:
 				_spring_ambush(spot)
 				break
 
-func _spring_ambush(spot: Vector3) -> void:
-	var kinds: Array = chapter.get("emboscada", AMBUSH_DEFAULT).duplicate()
+func _spring_ambush(spot: Vector3, lista: Array = [], aviso := "EMBOSCADA!", raio_min := 2.0, raio_max := 4.6) -> void:
+	var kinds: Array = (lista if not lista.is_empty() else chapter.get("emboscada", AMBUSH_DEFAULT)).duplicate()
 	var extra_players := get_tree().get_nodes_in_group("players").size() - 1
 	for i in extra_players:
 		kinds.append(kinds[i % kinds.size()])
 	var cells: Array = []
 	var center := Vector2i(floori(spot.x / CELL), floori(spot.z / CELL))
-	for dy in range(-5, 6):
-		for dx in range(-5, 6):
+	var r := ceili(raio_max)
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
 			var c := center + Vector2i(dx, dy)
 			var d := Vector2(dx, dy).length()
-			if d >= 2.0 and d <= 4.6 and _cell_at(c.x, c.y) != "#" and has_line_of_sight(spot, _cell_center(c)):
+			if d >= raio_min and d <= raio_max and _cell_at(c.x, c.y) != "#" and has_line_of_sight(spot, _cell_center(c)):
 				cells.append(c)
 	cells.shuffle()
 	if cells.is_empty():
@@ -637,7 +638,7 @@ func _spring_ambush(spot: Vector3) -> void:
 		var e = spawn_enemy(str(kinds[i]), _cell_center(cells[i % cells.size()]), _hp_scale, {"surge": true})
 		if e:
 			e.aggro = true
-	Net.call_all(self, "show_toast", ["EMBOSCADA!", 2.0])
+	Net.call_all(self, "show_toast", [aviso, 2.5])
 	Net.call_all(self, "fx_named", ["emboscada", spot, 5.0, Color(0.8, 0.1, 0.05, 0.6), 0.8])
 	Net.call_all(self, "shake", [0.3, spot])
 

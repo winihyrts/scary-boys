@@ -701,8 +701,42 @@ func _request(id: String) -> void:
 			var partes: Array = mexeu.map(func(g): return "%s %s" % [GATE_NAMES.get(g, g), "abriu" if abertos.has(g) else "fechou"])
 			partes += emperrou.map(func(g): return "%s emperrou (tem alguém no vão)" % GATE_NAMES.get(g, g))
 			msg = "Clanc! %s" % ", ".join(partes)
+			_ambush_lever(id, o, mexeu)
 	_advance()
 	_broadcast(id, msg, reader, who)
+
+## ---------- Emboscadas do Ato 1 (alavancas e pontes) ----------
+## Na 1ª puxada de cada alavanca, a turma da despensa sai do mato em volta de quem puxou.
+## Na 1ª vez que cada ponte levadiça desce, um bando maior espera do outro lado (sai quando a ponte encosta no chão).
+const EMBOSCADA_ALAVANCA := ["faminto", "faminto", "ladrao", "padeiro"]
+const EMBOSCADA_PONTE := ["faminto", "faminto", "catador", "catador", "cozinheiro", "guardiao_despensa"]
+const PONTE_DESCE := 1.6 # s até a ponte encostar no chão (animação em _apply_visuals)
+var _emboscou := {} # alavancas e pontes que já soltaram a emboscada (só no host)
+
+func _ambush_lever(id: String, o: Dictionary, mexeu: Array) -> void:
+	if not Net.is_host() or ato_de(etapa_de.get(id, 0)) != 1:
+		return
+	if not _emboscou.has(id):
+		_emboscou[id] = true
+		world._spring_ambush(cell_pos(o), EMBOSCADA_ALAVANCA, "EMBOSCADA NA ALAVANCA!", 3.0, 6.0)
+	for gname in mexeu:
+		_ambush_bridge(str(gname))
+
+func _ambush_bridge(g: String) -> void:
+	if not Net.is_host() or not abertos.has(g) or not PONTES.has(g) or g.begins_with("ponte_velha") or _emboscou.has(g):
+		return
+	_emboscou[g] = true
+	var spot := _gate_center(g)
+	get_tree().create_timer(PONTE_DESCE).timeout.connect(func():
+		if is_inside_tree() and abertos.has(g):
+			world._spring_ambush(spot, EMBOSCADA_PONTE, "EMBOSCADA NA PONTE!", 2.5, 6.0))
+
+func _gate_center(gname: String) -> Vector3:
+	var soma := Vector3.ZERO
+	var cells: Array = portoes.get(gname, [])
+	for c in cells:
+		soma += world._cell_center(Vector2i(int(c[0]), int(c[1])))
+	return soma / max(1, cells.size())
 
 ## Avança as etapas que já estão cumpridas.
 func _advance() -> void:
@@ -710,6 +744,8 @@ func _advance() -> void:
 		for gname in etapas[step].get("abre", []):
 			abertos[str(gname)] = true
 			_gates_ver += 1
+			if ato_de(step) == 1:
+				_ambush_bridge(str(gname)) # a ponte do mecanismo e o portão do celeiro também
 		step += 1
 		seq.clear() # sequência (sinos/lampiões) é de uma etapa só: não passa pra próxima
 		if step >= etapas.size():

@@ -44,6 +44,7 @@ func _ready() -> void:
 		"ceo": _run_ceo()
 		"ato1": _run_ato1()
 		"fotos_ato1": _run_ato1_photos()
+		"foto_tamanho": _run_size_photo()
 		"video_mobs_ato1": _run_mobs_ato1_video()
 		"fotos_atraves": _run_see_through_photos()
 		"fotos_ceo": _run_ceo_photos()
@@ -2496,6 +2497,34 @@ func _run_island() -> void:
 	check(camp._slot.model.scale.x > 1.3, "Campeão usa o modelo maior")
 	_finish()
 
+## Mestre da Despensa ao lado dos mobs do Ato 1 (tamanho).
+func _run_size_photo() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Net.choose_character("tatame")
+	var w: Node3D = await _photo_game("tatame", _old_cap7())
+	var p: Node3D = w.local_player
+	await frames(20)
+	_freeze_all()
+	p._invuln = 999.0
+	var c: Vector3 = w._cell_center(Vector2i(40, 22))
+	var kinds := ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico"]
+	for k in kinds:
+		w.spawn_enemy(k, c + Vector3(0, 0, -40), 1.0)
+	var b: Node3D = w.spawn_enemy("dono_despensa", c + Vector3(7.5, 0, 0), 1.0)
+	await frames(5)
+	_freeze_all()
+	b.position = c + Vector3(2.0, 0, -3.5)
+	b.rotation.y = 0.0
+	b.set_physics_process(false)
+	_line_up(kinds, c + Vector3(-1.5, 0, 0), 1.7)
+	p.position = c + Vector3(-8.0, 0, 0)
+	await frames(30)
+	await _shot(dir + "/tamanho_mestre.png")
+	check(b._slot.model.scale.x > 1.4 and b._slot.model.scale.x < 1.6, "Mestre da Despensa maior que os mobs (escala %.2f)" % b._slot.model.scale.x)
+	_finish()
+
 func _line_up(kinds: Array, center: Vector3, gap: float) -> void:
 	for i in kinds.size():
 		var list := _kind(kinds[i])
@@ -4709,10 +4738,16 @@ func _run_ato1() -> void:
 					if ok:
 						sol.append(mask)
 				check(sol.size() == 1, "puzzle das alavancas tem uma solução só")
+				var mobs0 := get_tree().get_nodes_in_group("enemies").size()
 				for b in 4:
 					if sol[0] & (1 << b):
 						await _use_obj(w, levers[b])
 				await get_tree().create_timer(4.5).timeout
+				if m.ato_de(m.step) == 1:
+					var pontes_emb: int = st["portoes"].filter(func(g): return m._emboscou.has(g)).size()
+					var mobs1 := get_tree().get_nodes_in_group("enemies").size()
+					check(m._emboscou.size() >= 3 + 4 and pontes_emb == 4 and mobs1 - mobs0 >= 3 * 4 + 4 * 6,
+						"emboscadas: cada alavanca e cada ponte soltam um bando (%d pontes, +%d monstros)" % [pontes_emb, mobs1 - mobs0])
 				var sumiu := true
 				for lv in levers:
 					sumiu = sumiu and not (m._nodes[lv] as Node3D).visible
