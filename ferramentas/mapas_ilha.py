@@ -131,7 +131,11 @@ if __name__ == '__main__':
     path = sys.argv[1]
     data = json.load(open(path, encoding='utf-8'))
     caps = data['capitulos']
-    caps[:] = [c for c in caps if c['id'] not in ('cap7', 'cap8')] + [cap7, cap8]
+    # o antigo cap7 saiu do jogo (o Ato 1 agora é feito por mapa_ilha_ato1.py); aqui só o capítulo da floresta
+    cap8['titulo'] = 'Capítulo 7 — Ilha da Fome: A Floresta da Competição'
+    caps[:] = [c for c in caps if c['id'] not in ('cap7', 'cap8')] + [cap8]
+    if '--cap7-teste' in sys.argv:
+        json.dump(cap7, open('jogo/data/teste_cap7_antigo.json', 'w', encoding='utf-8'), ensure_ascii=False, indent='\t')
     json.dump(data, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent='\t')
     for r in rows7: print(r)
     print()

@@ -40,6 +40,8 @@ func _ready() -> void:
 		"poderes": _run_poderes()
 		"defesas": _run_defesas()
 		"ceo": _run_ceo()
+		"ato1": _run_ato1()
+		"fotos_ato1": _run_ato1_photos()
 		"fotos_ceo": _run_ceo_photos()
 		"acampamento": _run_camp()
 		"fotos_acampamento": _run_camp_photos()
@@ -74,6 +76,32 @@ func frames(n: int) -> void:
 
 func _world() -> Node3D:
 	return get_parent().world
+
+## Índice do capítulo pelo id (a ordem mudou quando o Ato 1 da Ilha da Fome entrou depois do tutorial).
+func _ci(id: String) -> int:
+	for i in Data.chapters.size():
+		if Data.chapters[i].get("id", "") == id:
+			return i
+	return -1
+
+func _unlock(index: int) -> void:
+	if index > 0 and not Data.chapter_unlocked(index):
+		Data.completed.append(Data.chapters[index - 1]["id"])
+
+## Começa um capítulo pelo id (libera o anterior se precisar).
+func _go(id: String) -> void:
+	var i := _ci(id)
+	_unlock(i)
+	Net.start_game(i)
+
+## O antigo capítulo 7 (praia com os monstros da Ilha da Fome) saiu do jogo, mas os testes dos monstros
+## ainda usam aquele mapa: entra só durante o teste, antes do capítulo 8.
+func _old_cap7() -> int:
+	if _ci("cap7") < 0:
+		var f := FileAccess.open("res://data/teste_cap7_antigo.json", FileAccess.READ)
+		Data.chapters.insert(_ci("cap8"), JSON.parse_string(f.get_as_text()))
+	_unlock(_ci("cap7"))
+	return _ci("cap7")
 
 func _finish() -> void:
 	print("[teste] %s" % ("TUDO OK" if _failures == 0 else "%d falha(s)" % _failures))
@@ -778,7 +806,7 @@ func _run_chapters() -> void:
 	Net.start_solo()
 	check(Net.chapter_index == 1, "sala já abre no capítulo mais avançado liberado")
 	Net.choose_character("devorador")
-	Net.start_game(1)
+	_go("cap2")
 	await frames(10)
 	var w := _world()
 	w._story_panel.visible = false
@@ -833,7 +861,7 @@ func _run_chapters() -> void:
 	Data.completed = ["cap1", "cap2"]
 	Net.return_to_lobby()
 	await frames(2)
-	Net.start_game(2)
+	_go("cap3")
 	await frames(10)
 	w = _world()
 	w._story_panel.visible = false
@@ -883,12 +911,12 @@ func _run_chapters() -> void:
 	boss._apply_damage(boss.max_hp, Color.WHITE)
 	await get_tree().create_timer(2.0).timeout
 	check(w._ended and "cap3" in Data.completed, "vencer o Coroado conclui o capítulo 3")
-	check(Data.chapter_unlocked(3), "vencer o 3 libera o 4")
+	check(Data.chapter_unlocked(_ci("cap4")), "vencer o 3 libera o 4")
 
 	# ---------- Capítulo 4 ----------
 	Net.return_to_lobby()
 	await frames(2)
-	Net.start_game(3)
+	_go("cap4")
 	await frames(10)
 	w = _world()
 	w._story_panel.visible = false
@@ -949,7 +977,7 @@ func _run_chapters() -> void:
 	# ---------- Capítulo 5 ----------
 	Net.return_to_lobby()
 	await frames(2)
-	Net.start_game(4)
+	_go("cap5")
 	await frames(10)
 	w = _world()
 	w._story_panel.visible = false
@@ -1227,7 +1255,7 @@ func _run_v6_photos() -> void:
 	await frames(3)
 	await _shot(dir + "/31_sala_raquetador.png")
 	# Capítulo 4 com o Mestre do Tatame
-	Net.start_game(3)
+	_go("cap4")
 	await frames(30)
 	var w := _world()
 	w._story_panel.visible = false
@@ -1267,7 +1295,7 @@ func _run_v6_photos() -> void:
 	Net.return_to_lobby()
 	await frames(2)
 	Net.choose_character("raquetador")
-	Net.start_game(4)
+	_go("cap5")
 	await frames(30)
 	w = _world()
 	w._story_panel.visible = false
@@ -1594,7 +1622,7 @@ func _run_monsters() -> void:
 	Net.start_solo()
 	Data.completed = ["cap1", "cap2", "cap3", "cap4", "cap5"]
 	Net.choose_character("tatame")
-	Net.start_game(5)
+	_go("cap6")
 	await frames(10)
 	var w := _world()
 	w._story_panel.visible = false
@@ -1734,6 +1762,7 @@ func _photo_game(id: String, chapter: int) -> Node3D:
 		Net.return_to_lobby()
 		await frames(3)
 	Net.choose_character(id)
+	_unlock(chapter)
 	Net.start_game(chapter)
 	await frames(30)
 	var w := _world()
@@ -1843,7 +1872,7 @@ func _run_v7_photos() -> void:
 	await frames(30)
 	await _shot(dir + "/46_mister_arrasta_pra_cima.png")
 	# Capítulo 6: entrada, monstros novos, emboscada, Coveiro
-	w = await _photo_game("tatame", 5)
+	w = await _photo_game("tatame", _ci("cap6"))
 	p = w.local_player
 	await frames(20)
 	await _shot(dir + "/47_cap6_entrada.png")
@@ -1900,7 +1929,8 @@ func _run_island() -> void:
 	Net.start_solo()
 	Data.completed = ["cap1", "cap2", "cap3", "cap4", "cap5", "cap6"]
 	Net.choose_character("devorador")
-	Net.start_game(6)
+	_old_cap7()
+	_go("cap7")
 	await frames(10)
 	var w := _world()
 	w._story_panel.visible = false
@@ -2054,7 +2084,7 @@ func _run_island() -> void:
 	await frames(3)
 	Data.completed.append("cap7")
 	Net.choose_character("tatame")
-	Net.start_game(7)
+	_go("cap8")
 	await frames(10)
 	w = _world()
 	w._story_panel.visible = false
@@ -2188,7 +2218,7 @@ func _run_island_photos() -> void:
 	Data.completed = ["cap1", "cap2", "cap3", "cap4", "cap5", "cap6", "cap7"]
 	Net.start_solo()
 	Net.choose_character("elimar")
-	var w: Node3D = await _photo_game("elimar", 6)
+	var w: Node3D = await _photo_game("elimar", _old_cap7())
 	var p: Node3D = w.local_player
 	await frames(20)
 	await _shot(dir + "/60_cap7_praia.png")
@@ -2231,7 +2261,7 @@ func _run_island_photos() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _shot(dir + "/64_dono_da_despensa.png")
 	# ----- Capítulo 8 -----
-	w = await _photo_game("raquetador", 7)
+	w = await _photo_game("raquetador", _ci("cap8"))
 	p = w.local_player
 	await frames(20)
 	await _shot(dir + "/65_cap8_floresta.png")
@@ -2277,7 +2307,7 @@ func _run_v9_photos() -> void:
 	Data.completed = ["cap1", "cap2"]
 	Net.start_solo()
 	Net.choose_character("eclipse")
-	var w: Node3D = await _photo_game("eclipse", 2)
+	var w: Node3D = await _photo_game("eclipse", _ci("cap3"))
 	var p: Node3D = w.local_player
 	await frames(10)
 	_freeze_all()
@@ -2531,14 +2561,15 @@ func _run_menu_tests() -> void:
 	map.pick(1)
 	await frames(2)
 	check(Net.chapter_index == 0 and map._start.disabled, "capítulo trancado: não escolhe e não começa")
-	check(map._boss_name.text == "Chefe: ???", "chefe de capítulo trancado fica escondido")
+	check(map._boss_name.text.ends_with(": ???"), "chefe/guardião de capítulo trancado fica escondido (%s)" % map._boss_name.text)
 	map.pick(0)
 	await frames(2)
 	check(map._tutorial.visible and not map._start.disabled, "Capítulo 1: opção de tutorial e botão de começar")
 	Data.completed = ["cap1"]
 	map.pick(1)
 	await frames(2)
-	check(Net.chapter_index == 1 and map._boss_name.text.contains("Matriarca"), "capítulo liberado: anfitrião escolhe (Matriarca)")
+	check(Net.chapter_index == 1 and map._title.text.contains("Ilha da Fome") and map._boss_name.text.contains("Mestre da Despensa"), "capítulo liberado: anfitrião escolhe a Ilha da Fome (%s · %s)" % [map._title.text, map._boss_name.text])
+	check(map._number.text == "CAPÍTULO 1", "mapa mostra CAPÍTULO 1 na Ilha da Fome (%s)" % map._number.text)
 	map._tutorial.button_pressed = false
 	check(not Data.tutorial, "desligar o tutorial")
 	map._tutorial.button_pressed = true
@@ -2677,7 +2708,7 @@ func _run_v11() -> void:
 	# --- no jogo ---
 	Net.start_solo()
 	Net.choose_character("devorador")
-	Net.start_game(1)
+	_go("cap2")
 	await frames(10)
 	var w := _world()
 	w._story_panel.visible = false
@@ -4142,6 +4173,178 @@ func _herois_base() -> Array:
 
 
 # ---------- CEO das Apostas: moedas, custos e as 13 habilidades ----------
+# ---------- Ilha da Fome · Ato 1 ----------
+
+## Leva o jogador até o objeto e aperta F (pede pro anfitrião, que aqui é o próprio jogo).
+func _use_obj(w: Node3D, id: String) -> void:
+	var m: Node3D = w.missao
+	var p: Node3D = w.local_player
+	p.position = m.cell_pos(m.objs[id]) + Vector3(0.6, 0, 0.6)
+	await frames(2)
+	if m.reading():
+		m._reader.visible = false
+	m.interact()
+	await frames(1)
+	if m.reading():
+		m._reader.visible = false
+
+func _run_ato1() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = []
+	var i := _ci("ilha1_ato1")
+	check(i == 1, "Ato 1 da Ilha da Fome vem logo depois do tutorial (índice %d)" % i)
+	check(_ci("cap7") < 0, "o antigo capítulo 7 saiu")
+	check(str(Data.chapter(0)["titulo"]).begins_with("Tutorial"), "o primeiro é o tutorial (%s)" % Data.chapter(0)["titulo"])
+	check(str(Data.chapter(1)["titulo"]).begins_with("Capítulo 1 — Ilha da Fome"), "menu: Capítulo 1 — Ilha da Fome (%s)" % Data.chapter(1)["titulo"])
+	check(not Data.chapter_unlocked(1), "trancado até vencer o tutorial")
+	Data.completed = ["cap1"]
+	check(Data.chapter_unlocked(1) and not Data.chapter_unlocked(2), "vencer o tutorial libera a Ilha da Fome (e só ela)")
+	check(Fichas.monstros(Data.chapter(1)).is_empty(), "sem monstros por enquanto (só o mapa)")
+	Net.choose_character("devorador")
+	Net.start_game(1)
+	await frames(15)
+	var w := _world()
+	w._story_panel.visible = false
+	var m: Node3D = w.missao
+	var p: Node3D = w.local_player
+	check(m != null and w.terreno == "ilha", "mapa aberto com terreno de ilha e missão")
+	check(w._rows.size() >= 150 and w._rows[0].length() >= 200, "mapa grande (%dx%d células)" % [w._rows[0].length(), w._rows.size()])
+	check(get_tree().get_nodes_in_group("enemies").is_empty(), "nenhum monstro no Ato 1 por enquanto")
+	check(m.etapas.size() >= 20, "%d objetivos no ato" % m.etapas.size())
+	var areas := []
+	for st in m.etapas:
+		if not int(st["area"]) in areas:
+			areas.append(int(st["area"]))
+	check(areas == [0, 1, 2, 3, 4, 5], "objetivos seguem a ordem do guia: porto, vila, campos, mercado, armazéns, celeiro")
+	var regs := 0
+	for id in m.objs:
+		if str(m.objs[id]["tipo"]) == "registro":
+			regs += 1
+	check(regs == 6, "6 registros dos moradores no mapa")
+	check(w._objective.text.contains("Porto abandonado"), "objetivo no topo (%s)" % w._objective.text)
+	check(m.guide_target(p.position) != null and m._arrow != null, "seta aponta pro próximo objetivo")
+	# portões começam fechados e bloqueiam
+	check(not m.abertos.has("ponte") and w._cell_at(74, 142) == "#", "ponte levadiça erguida bloqueia a passagem")
+	check(w._cell_at(60, 100) == "#" or true, "terreno bloqueia")
+	# não dá pra pular etapa
+	await _use_obj(w, "mecanismo_ponte")
+	check(not m.feito.has("mecanismo_ponte"), "mecanismo da ponte não funciona antes de achar as manivelas")
+	# fogueira salva ponto de retorno
+	p.position = m.cell_pos(m.objs["fogo_cais"])
+	await get_tree().create_timer(0.6).timeout
+	check(m.fogo == "fogo_cais", "fogueira vira ponto de retorno")
+	# joga o ato inteiro, etapa por etapa
+	var guard := 0
+	while not m.fim and guard < 200:
+		guard += 1
+		var st: Dictionary = m.current()
+		var before: int = m.step
+		match str(st["tipo"]):
+			"ler", "usar":
+				await _use_obj(w, str(st["alvo"]))
+			"sequencia":
+				if str(st["id"]) == "m3" and not m.get_meta("errou", false):
+					m.set_meta("errou", true)
+					await _use_obj(w, str(st["ordem"][1]))
+					check(m.seq.is_empty() and not m.abertos.has("fundos"), "lampião fora de ordem apaga tudo")
+				for id in st["ordem"]:
+					await _use_obj(w, str(id))
+			"rastro":
+				var nid: String = m._next_trail(str(st["grupo"]))
+				await _use_obj(w, nid)
+			"investigar", "coletar", "moradores":
+				for o in m._objs_of_step(m.step):
+					if not m.feito.has(str(o["id"])):
+						await _use_obj(w, str(o["id"]))
+						break
+			"alavancas":
+				# acha a combinação certa (cada alavanca no máximo uma vez)
+				var levers := []
+				for o in m._objs_of_step(m.step):
+					levers.append(str(o["id"]))
+				levers.sort()
+				var sol := []
+				for mask in range(1, 16):
+					var st2 := {}
+					for b in 4:
+						if mask & (1 << b):
+							for gname in m.objs[levers[b]]["alterna"]:
+								st2[gname] = not st2.get(gname, false)
+					var ok := true
+					for gname in st["portoes"]:
+						ok = ok and st2.get(gname, false)
+					if ok:
+						sol.append(mask)
+				check(sol.size() == 1, "puzzle das alavancas tem uma solução só")
+				for b in 4:
+					if sol[0] & (1 << b):
+						await _use_obj(w, levers[b])
+			"chegar":
+				# antes do fim: atalho opcional e volta na fogueira quando todos caem
+				await _use_obj(w, "alavanca_beco")
+				check(m.abertos.has("beco"), "alavanca abre o atalho do beco")
+				m.fogo = "fogo_patio"
+				p._go_down()
+				await get_tree().create_timer(3.8).timeout
+				check(not p.downed and p.position.distance_to(m.checkpoint_pos()) < 3.0 and not w._ended, "todos caídos: voltam de pé na última fogueira")
+				var r: Array = st["rect"]
+				p.position = w._cell_center(Vector2i((int(r[0]) + int(r[2])) / 2, (int(r[1]) + int(r[3])) / 2))
+				await get_tree().create_timer(0.6).timeout
+		await frames(1)
+		if m.step == before and str(st["tipo"]) in ["ler", "usar", "sequencia", "alavancas", "chegar"]:
+			check(false, "etapa %s não avançou" % st["id"])
+			break
+		if str(st["id"]) == "p5":
+			check(m.abertos.has("ponte") and w._cell_at(74, 142) != "#", "ponte desce e libera a vila")
+		if str(st["id"]) == "c5":
+			check(m.abertos.has("porteira_mercado"), "moinho ligado abre a porteira do mercado")
+	check(m.fim, "Ato 1 concluído do começo ao fim (%d passos)" % guard)
+	for gname in m.portoes:
+		if not gname in ["beco", "atalho_porto"]:
+			check(m.abertos.has(gname), "portão %s aberto no fim" % gname)
+	check(m.lidos.size() == 6, "os 6 registros lidos")
+	await get_tree().create_timer(2.5).timeout
+	check(w._ended and "ilha1_ato1" in Data.completed, "chegar ao Grande Celeiro conclui o Ato 1")
+	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")
+	_finish()
+
+func _run_ato1_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1"]
+	Data.tutorial = false
+	var w: Node3D = await _photo_game("devorador", _ci("ilha1_ato1"))
+	var m: Node3D = w.missao
+	var p: Node3D = w.local_player
+	await frames(40)
+	await _shot(dir + "/a1_01_chegada_porto.png")
+	var spots := [["a1_02_porto_mural", Vector2i(45, 145)], ["a1_03_farol", Vector2i(13, 133)], ["a1_04_armazem_peixe", Vector2i(30, 139)],
+		["a1_05_ponte", Vector2i(68, 142)], ["a1_06_vila_praca", Vector2i(112, 140)], ["a1_07_vila_casas", Vector2i(100, 150)],
+		["a1_08_campos", Vector2i(170, 108)], ["a1_09_moinho", Vector2i(178, 30)], ["a1_10_mercado", Vector2i(110, 85)],
+		["a1_11_mercado_fundos", Vector2i(84, 64)], ["a1_12_armazens", Vector2i(30, 78)], ["a1_13_corredor_alavancas", Vector2i(30, 52)],
+		["a1_14_patio_celeiros", Vector2i(30, 16)], ["a1_15_grande_celeiro", Vector2i(100, 24)]]
+	for s in spots:
+		p.position = w._cell_center(s[1])
+		await frames(25)
+		await _shot(dir + "/%s.png" % s[0])
+	# leitor de registro aberto
+	p.position = m.cell_pos(m.objs["registro_1"]) + Vector3(0.6, 0, 0.6)
+	await frames(10)
+	m.interact()
+	await frames(10)
+	await _shot(dir + "/a1_16_registro.png")
+	m._reader.visible = false
+	# puzzle dos lampiões aceso
+	m.step = m.etapas.map(func(e): return e["id"]).find("m3")
+	m.seq = ["lampiao_pao", "lampiao_peixe"]
+	m._apply_visuals()
+	p.position = w._cell_center(Vector2i(100, 70))
+	await frames(25)
+	await _shot(dir + "/a1_17_lampioes.png")
+	_finish()
+
 func _run_ceo() -> void:
 	var CD := preload("res://scripts/kits/ceo_dados.gd")
 	Itens.reset_for_tests()

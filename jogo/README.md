@@ -184,7 +184,7 @@ Sem esperar arte do ChatGPT, o jogo agora desenha sozinho:
 
 Se um dia chegar arte (`assets/efeitos/<nome>.tscn`, `assets/itens/<nome>/`, `assets/ui/habilidades/<id>.png`), ela passa na frente sozinha.
 
-## Tutorial (Capítulo 1)
+## Tutorial (A Masmorra Esquecida)
 
 A Masmorra Esquecida ensina o jogo em 9 passos. Cada passo termina sozinho quando você faz a ação:
 1. andar;
@@ -368,7 +368,7 @@ Esses modelos são gerados por `ferramentas/modelos_claude.gd`. Para trocar por 
 
 | O Coveiro (chefe do cap. 6) | **Covas**: marcas no chão embaixo de cada jogador (e mais algumas); depois de 1,2 s mãos saem da terra (dano e lentidão). **Lanterna**: joga a lanterna e deixa fogo no chão. **Investida** com a pá (bate na parede = tonto). Chama mortos que saem da terra. Na fúria **apaga as luzes da fase** a cada 24 s: fiquem juntos! |
 
-### Ilha da Fome (capítulos 7 e 8 — modelos feitos pelo ChatGPT)
+### Ilha da Fome (modelos feitos pelo ChatGPT; hoje no capítulo 7 — vão entrar nos atos da ilha)
 
 Na ilha todo mundo briga por **comida**: vários monstros vão atrás das comidas do chão antes de vocês.
 
@@ -489,16 +489,35 @@ Outros campos de cada capítulo:
 
 | Capítulo | Mapa | Monstros | Chefe | Dificuldade |
 |---|---|---|---|---|
-| 1 — A Masmorra Esquecida | pequeno | 11 (zumbis e arqueiros) | Guardião | 1,0 |
+| Tutorial — A Masmorra Esquecida | pequeno | 11 (zumbis e arqueiros) | Guardião | 1,0 |
+| **1 — Ilha da Fome · Ato 1: O Paraíso Devastado** | 214×176 (mapa aberto, ~430×350 m) | ainda sem monstros | Mestre da Despensa (em breve) | 1,2 |
 | 2 — As Catacumbas Alagadas (verde-azulado) | 58×36 | 28 + 4 ninhos | A Matriarca | 1,25 |
 | 3 — O Salão das Cinzas (laranja e vermelho) | 66×40 | 29 + 2 ninhos | O Coroado das Cinzas | 1,5 |
 | 4 — As Minas Congeladas (azul gelado) | 70×42 | 34 + 1 ninho, 4 baús | O Gigante do Gelo | 1,8 |
 | 5 — O Coração da Masmorra (roxo) | 74×44 | ~45, 4 baús, 3 emboscadas | A Sombra Ancestral | 2,2 |
 | 6 — O Cemitério dos Esquecidos (verde-escuro) | 76×46 | ~60 + covas, 4 emboscadas | O Coveiro | 2,6 |
-| 7 — Ilha da Fome: O Paraíso Devastado (laranja, praia) | 76×46 | 37 (Ato 1), 5 emboscadas, 11 comidas | O Dono da Despensa | 2,8 |
-| 8 — Ilha da Fome: A Floresta da Competição (verde/roxo) | 78×46 | 38 (Ato 2), 5 emboscadas, armadilhas | O Campeão da Arena | 3,0 |
+| 7 — Ilha da Fome: A Floresta da Competição (verde/roxo) | 78×46 | 38 (Ato 2), 5 emboscadas, armadilhas | O Campeão da Arena | 3,0 |
 
-Os mapas 7 e 8 são feitos por `ferramentas/mapas_ilha.py` (pode rodar de novo: ele troca os dois capítulos). Os textos de história deles são **provisórios**.
+O progresso é salvo pelo `id` do capítulo, então mudar a ordem não apaga nada. O antigo capítulo 7 (praia) saiu; o mapa dele ficou só para os testes dos monstros (`data/teste_cap7_antigo.json`).
+O capítulo 7 é feito por `ferramentas/mapas_ilha.py` e ainda vai virar o Ato 2.
+
+### Ilha da Fome · Ato 1: O Paraíso Devastado
+
+Vem logo depois do tutorial. Segue o guia do capítulo: **porto abandonado → vila dos pescadores → campos da colheita → mercado central → armazéns e celeiros → Grande Celeiro**.
+É um mapa aberto (não é masmorra): água, praia, estradas, casas, cercas, plantações, árvores, rochas e caixotes, com várias rotas, becos e atalhos.
+
+- **25 objetivos** em sequência, mostrados no topo da tela (com contador). Uma **seta dourada** no pé do herói aponta pro próximo, e um losango marca o lugar.
+- **[F]** interage (a tecla é configurável). Aparece o aviso “[F] Ler / Investigar / Pegar / Falar com / Puxar…”.
+- **6 registros** com os textos do guia (mural do porto, barco, mercado, casa dos campos, fundos do mercado, cozinha). Abrem num papel na tela.
+- **12 moradores escondidos** com dicas, **7 casas** para investigar, **rastro de comida roubada** (migalhas) e **marcas de carroça** para seguir.
+- **Puzzles:** 3 manivelas da ponte levadiça; chave da porteira na adega; 4 peças do moinho + comporta do lago (o moinho abre a porteira do mercado); **4 lampiões na ordem da feira** (errou, apaga tudo); **4 alavancas que abrem e fecham portões** (uma solução só, com 3 alavancas).
+- **Fogueiras** são pontos de retorno: se o time inteiro cair, todos voltam de pé na última fogueira acesa.
+- Atalhos opcionais: portão do beco (mercado ↔ vila) e atalho dos armazéns ↔ porto.
+- Chegar ao Grande Celeiro conclui o ato (o Mestre da Despensa entra depois, junto com os monstros do guia).
+- Tempo: ~30 min só explorando e resolvendo; com monstros e guardião deve passar de 45–60 min.
+
+O mapa, os objetivos e os textos são feitos por `ferramentas/mapa_ilha_ato1.py` (valida se tudo é alcançável na ordem certa e se os portões seguram; `--png arquivo.png` desenha o mapa).
+Scripts: `scripts/terreno_ilha.gd` (terreno) e `scripts/missao_ato.gd` (objetivos, puzzles, portões, registros e fogueiras).
 
 Desde a v7 todos os capítulos ganharam monstros novos e emboscadas: o capítulo 1 tem 24 monstros, o 3 tem 38.
 
@@ -649,7 +668,13 @@ Para testar a vida por personagem, a árvore de habilidades, o menu de desenvolv
 godot --headless -- --teste v9
 ```
 
-Para testar a Ilha da Fome (os 14 monstros do ChatGPT e os dois chefes):
+Para jogar o Ato 1 da Ilha da Fome inteiro, do porto ao Grande Celeiro (todos os objetivos e puzzles):
+
+```bash
+godot --headless -- --teste ato1
+```
+
+Para testar os 14 monstros do ChatGPT e os dois chefes da Ilha da Fome:
 
 ```bash
 godot --headless -- --teste ilha

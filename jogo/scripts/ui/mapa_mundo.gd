@@ -243,7 +243,11 @@ func show_chapter(index: int) -> void:
 	var kind := str(c.get("chefe", "chefe"))
 	var types: Dictionary = preload("res://scripts/enemy.gd").TYPES
 	var model := kind if ModelSlot.find_path("monstros", kind) != "" else str(types.get(kind, {}).get("modelo", "chefe"))
-	if unlocked:
+	if kind == "":
+		# ato sem chefe ainda (Ilha da Fome, Ato 1): mostra quem vem por aí
+		_boss.visible = false
+		_boss_name.text = "Guardião: %s (em breve)" % str(c.get("guardiao", "???")) if unlocked else "Guardião: ???"
+	elif unlocked:
 		_boss.show_model("monstros", model, info["cor"])
 		_boss.visible = true
 		_boss_name.text = "Chefe: " + Fichas.monster_name(kind)

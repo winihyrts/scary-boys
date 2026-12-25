@@ -1117,6 +1117,20 @@ func eat_food(value: int = 1) -> void:
 	if kit:
 		kit.on_food(value)
 
+## O anfitrião manda todo mundo de volta pro último ponto de retorno (time inteiro caiu no mapa aberto).
+@rpc("any_peer", "reliable")
+func respawn_at(pos: Vector3) -> void:
+	if not is_multiplayer_authority() or Net.sender_id() != 1:
+		return
+	position = pos
+	velocity = Vector3.ZERO
+	dash_velocity = Vector3.ZERO
+	downed = false
+	revive_progress = 0
+	hp = max_hp
+	_invuln = 2.0
+	toast("De volta ao ponto de retorno!")
+
 func _go_down() -> void:
 	if not downed:
 		Stats.add(character_id, "quedas")

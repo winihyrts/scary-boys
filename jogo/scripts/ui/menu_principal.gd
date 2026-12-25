@@ -635,7 +635,7 @@ func _view_play(col: VBoxContainer) -> void:
 			r.add_child(_label("Nv %d" % Prog.nivel(id), 15, CREAM))
 			c[1].add_child(r)
 	if not any:
-		c[1].add_child(_wrap("Nenhum herói evoluído ainda. Jogue o Capítulo 1 para começar!", 15, MUTED, 300))
+		c[1].add_child(_wrap("Nenhum herói evoluído ainda. Jogue o tutorial para começar!", 15, MUTED, 300))
 	c[1].add_child(_spacer(true))
 	c[1].add_child(_label("NOVIDADES · V" + Atualizador.VERSAO, 14, TEAL, true))
 	for line in NOVIDADES:
@@ -1561,7 +1561,7 @@ func _show_section(section: String) -> void:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED), "")
 		"jogo":
 			_settings_body.add_child(_label("JOGO", 18, ACCENT, true))
-			_toggle("Guia do Capítulo 1", Data.tutorial, func(on: bool):
+			_toggle("Guia do tutorial", Data.tutorial, func(on: bool):
 				Data.tutorial = on
 				Data.save_config(), "Dicas na tela durante o primeiro capítulo.")
 			_settings_body.add_child(_wrap("Atalho de testes na partida: F1 (deus, recarga, nivel N, item NOME, habs, hab q 3…).", 14, MUTED, 560))

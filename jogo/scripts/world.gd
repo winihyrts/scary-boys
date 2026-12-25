@@ -26,6 +26,8 @@ var _rows: PackedStringArray = []
 # Anfitrião
 var _ready_peers: Dictionary = {}
 var _started := false
+var terreno := "" # "ilha": mapa aberto com terreno (Ilha da Fome) em vez de masmorra
+var missao: Node3D # objetivos e puzzles do ato (missao_ato.gd)
 var _ended := false
 var _next_id := 0
 var _check_timer := 0.0
@@ -37,6 +39,7 @@ var tutorial: Control ## guia do Capítulo 1 (só se estiver ligado)
 
 # HUD
 var hud: CanvasLayer
+var _hud_root_node: Control
 var _hp_bar: ProgressBar
 var _hp_text: Label
 var _status: Label
@@ -95,6 +98,7 @@ func _ready() -> void:
 	hub = chapter_index == Data.ACAMPAMENTO_INDEX
 	dificuldade = 0 if hub else Net.dificuldade
 	_rows = PackedStringArray(chapter.get("mapa", []))
+	terreno = str(chapter.get("terreno", ""))
 	_build_environment()
 	_build_level()
 
@@ -115,6 +119,8 @@ func _ready() -> void:
 	camera.look_at(camera.position - Vector3(0, 17, 11))
 
 	_build_hud()
+	if missao:
+		missao.build_hud(_hud_root_node)
 	if not hub or not Data.get_meta("camp_seen", false):
 		_show_story(chapter.get("titulo", ""), chapter.get("introducao", []), 9.0 if not hub else 6.0)
 		Data.set_meta("camp_seen", true)
@@ -129,7 +135,12 @@ func _cell_center(cell: Vector2i) -> Vector3:
 func _cell_at(x: int, y: int) -> String:
 	if y < 0 or y >= _rows.size() or x < 0 or x >= _rows[y].length():
 		return "#"
-	return _rows[y][x]
+	var c := _rows[y][x]
+	if terreno != "":
+		# no terreno, tudo que bloqueia conta como parede (rocha, casas, árvores, cercas, caixotes, água e portão fechado)
+		if "WPT|X~".contains(c) or (missao and missao.closed_cell(x, y)):
+			return "#"
+	return c
 
 func _cells_of(symbol: String) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
@@ -187,6 +198,9 @@ func _build_environment() -> void:
 	_sun = sun
 
 func _build_level() -> void:
+	if terreno != "":
+		_build_terrain()
+		return
 	var floor_mesh := BoxMesh.new()
 	floor_mesh.size = Vector3(CELL, 0.2, CELL)
 	floor_mesh.material = _map_material("chao", 0.95)
@@ -382,6 +396,11 @@ func _try_start() -> void:
 		return
 	var hp_scale: float = (1.0 + 0.35 * (ids.size() - 1)) * float(chapter.get("dificuldade", 1.0))
 	_hp_scale = hp_scale
+	if terreno != "":
+		_spawn_terrain_pickups()
+		if missao:
+			missao.send_state()
+		return
 	for symbol in MONSTER_SYMBOLS:
 		var kind: String = MONSTER_SYMBOLS[symbol]
 		for cell in _cells_of(symbol):
@@ -403,6 +422,42 @@ func _try_start() -> void:
 		if randf() >= float(dif["itens"]):
 			continue # baús ficam mais raros nas dificuldades altas
 		spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "bau", "p": _cell_center(cell), "tier": chapter_index})
+
+## Mapa aberto (Ilha da Fome): terreno feito de blocos + missão com objetivos e puzzles.
+func _build_terrain() -> void:
+	var t := preload("res://scripts/terreno_ilha.gd").new()
+	t.name = "TerrenoIlha"
+	add_child(t)
+	t.build(self)
+	var ground := StaticBody3D.new()
+	ground.collision_layer = MASK_WORLD
+	var ground_shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	var width := 0
+	for r in _rows:
+		width = max(width, r.length())
+	box.size = Vector3(width * CELL + 200.0, 1, _rows.size() * CELL + 200.0)
+	ground_shape.shape = box
+	ground_shape.position = Vector3(width * CELL / 2.0, -0.5, _rows.size() * CELL / 2.0)
+	ground.add_child(ground_shape)
+	add_child(ground)
+	if chapter.has("missao"):
+		missao = preload("res://scripts/missao_ato.gd").new()
+		missao.setup(self)
+		add_child(missao)
+
+## Comida e baús do mapa aberto vêm da lista de objetos da missão.
+func _spawn_terrain_pickups() -> void:
+	var dif := Data.dificuldade(dificuldade)
+	for o in chapter.get("missao", {}).get("objetos", []):
+		var pos := _cell_center(Vector2i(int(o["cel"][0]), int(o["cel"][1])))
+		match str(o["tipo"]):
+			"comida":
+				if randf() < float(dif["comida"]):
+					spawn_pickup(PickupScript.random_food(), pos)
+			"bau":
+				if randf() < float(dif["itens"]):
+					spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "bau", "p": pos, "tier": chapter_index})
 
 ## Quantos monstros nascem num ponto: o bando × a quantidade da dificuldade (a fração vira sorteio).
 func _how_many(base: int) -> int:
@@ -971,13 +1026,16 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("interagir") and not typing() and not melhorias_open() and not _pause_panel.visible:
 			camp.interact()
 		return
+	if missao and Input.is_action_just_pressed("interagir") and not typing() and not melhorias_open() and not _pause_panel.visible and not _ended:
+		missao.interact()
 	if Net.is_host() and _started and not _ended:
 		_check_timer -= delta
 		if _check_timer <= 0:
 			_check_timer = 0.5
 			var players := get_tree().get_nodes_in_group("players")
 			if not players.is_empty() and players.all(func(p): return p.downed):
-				_end_mission_later(false)
+				if not (missao and missao.on_wipe()):
+					_end_mission_later(false)
 			_check_ambushes()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1317,6 +1375,7 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = main.theme_ui if main else null
 	hud.add_child(root)
+	_hud_root_node = root
 
 	_team = _hud_label(root, 18, Vector2(20, 16), HORIZONTAL_ALIGNMENT_LEFT)
 	_objective = _hud_label(root, 20, Vector2(0, 16), HORIZONTAL_ALIGNMENT_CENTER, true)

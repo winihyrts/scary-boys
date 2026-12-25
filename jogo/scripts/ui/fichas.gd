@@ -60,7 +60,7 @@ const MUNDO := {
 	"cap4": {"pos": Vector2(0.27, 0.23), "bioma": "Minas congeladas", "cor": Color("8fc4f0"), "icone": "montanha", "nivel": 9},
 	"cap5": {"pos": Vector2(0.50, 0.40), "bioma": "Coração sombrio", "cor": Color("9a5ee0"), "icone": "nucleo", "nivel": 12},
 	"cap6": {"pos": Vector2(0.58, 0.14), "bioma": "Cemitério sem fim", "cor": Color("6f8a74"), "icone": "cemiterio", "nivel": 15},
-	"cap7": {"pos": Vector2(0.81, 0.70), "bioma": "Praia devastada", "cor": Color("e0b46a"), "icone": "praia", "nivel": 18},
+	"ilha1_ato1": {"pos": Vector2(0.81, 0.70), "bioma": "Ilha da Fome · porto, vila e campos", "cor": Color("e0b46a"), "icone": "praia", "nivel": 2},
 	"cap8": {"pos": Vector2(0.88, 0.33), "bioma": "Floresta da competição", "cor": Color("4f9a4a"), "icone": "floresta", "nivel": 21},
 }
 
@@ -75,6 +75,8 @@ static func mundo(chapter: Dictionary, index: int) -> Dictionary:
 
 ## Quantos monstros de cada tipo tem no mapa do capítulo (lendo as letras do mapa).
 static func monstros(chapter: Dictionary) -> Array:
+	if chapter.has("terreno"):
+		return [] # mapa aberto: as letras são terreno (ainda sem monstros)
 	var symbols: Dictionary = preload("res://scripts/world.gd").MONSTER_SYMBOLS
 	var bando: Dictionary = preload("res://scripts/world.gd").BANDO
 	var counts := {}

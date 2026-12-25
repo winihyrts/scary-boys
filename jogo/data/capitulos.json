@@ -2,7 +2,7 @@
 	"capitulos": [
 		{
 			"id": "cap1",
-			"titulo": "Capítulo 1 — A Masmorra Esquecida",
+			"titulo": "Tutorial — A Masmorra Esquecida",
 			"objetivo": "Atravesse a masmorra e derrote o Guardião.",
 			"introducao": [
 				"TEXTO PROVISÓRIO — troquem pela história de vocês.",
@@ -48,6 +48,2498 @@
 				"zumbi",
 				"zumbi",
 				"rastejante"
+			]
+		},
+		{
+			"id": "ilha1_ato1",
+			"titulo": "Capítulo 1 — Ilha da Fome · Ato 1: O Paraíso Devastado",
+			"nome_curto": "Ilha da Fome — Ato 1",
+			"descricao": "O porto, a vila dos pescadores, os campos, o mercado e os armazéns da Ilha da Fome, tomados pelos guardas do Clone do Devorador. Siga para o Grande Celeiro.",
+			"objetivo": "Retome a ilha: siga os objetivos até o Grande Celeiro.",
+			"chefe": "",
+			"guardiao": "Mestre da Despensa",
+			"dificuldade": 1.2,
+			"tema": "ilha",
+			"terreno": "ilha",
+			"musica": "ilha",
+			"duracao": "45–55 min (meta do guia, com monstros)",
+			"ambiente": {
+				"fundo": "3b4a5a",
+				"luz": "e8c8a0",
+				"luz_forca": 0.6,
+				"neblina": "5b5560",
+				"neblina_densidade": 0.004,
+				"sol": "ffd9a8",
+				"sol_forca": 0.9,
+				"tinta_chao": "ffffff",
+				"tinta_parede": "ffffff",
+				"tochas": "ffb060"
+			},
+			"introducao": [
+				"Muito antes das disputas e da destruição, a Ilha da Fome era um paraíso: praias claras, campos férteis, moinhos girando e vilas que dividiam tudo no Grande Festival do Banquete.",
+				"Até que a comida começou a sumir dos estoques, as plantações amanheceram devoradas... e um visitante de óculos escuros chegou ao porto.",
+				"Agora o Clone do Devorador domina a ilha. Você desembarca no porto abandonado para retomá-la."
+			],
+			"final": [
+				"As portas do Grande Celeiro se abrem. Lá dentro, montanhas de comida tomada das vilas.",
+				"O Mestre da Despensa guarda este lugar — e o caminho para a floresta. (O guardião chega em breve.)"
+			],
+			"legenda": "~ água · , areia · . grama · = estrada · - calçamento · _ tábuas · : plantação · + portão · # rocha · W madeira · P pedra · T árvore · | cerca · X caixotes · S início",
+			"missao": {
+				"areas": [
+					{
+						"nome": "Porto abandonado",
+						"rect": [
+							4,
+							116,
+							71,
+							175
+						]
+					},
+					{
+						"nome": "Vila dos pescadores",
+						"rect": [
+							77,
+							111,
+							148,
+							175
+						]
+					},
+					{
+						"nome": "Campos da colheita",
+						"rect": [
+							151,
+							0,
+							213,
+							175
+						]
+					},
+					{
+						"nome": "Mercado central",
+						"rect": [
+							73,
+							52,
+							147,
+							110
+						]
+					},
+					{
+						"nome": "Armazéns e celeiros",
+						"rect": [
+							0,
+							0,
+							69,
+							115
+						]
+					},
+					{
+						"nome": "Grande Celeiro",
+						"rect": [
+							73,
+							0,
+							147,
+							48
+						]
+					}
+				],
+				"objetos": [
+					{
+						"tipo": "registro",
+						"id": "registro_1",
+						"cel": [
+							45,
+							147
+						],
+						"nome": "Panfleto do Grande Festival",
+						"local": "Mural do porto",
+						"numero": 1,
+						"texto": "GRANDE FESTIVAL DO BANQUETE\nA colheita deste ano foi generosa, e chegou a hora de celebrar!\nTragam suas melhores receitas para a praça do mercado. Haverá música, brincadeiras e a tradicional competição do maior apetite.\nMoradores e visitantes são bem-vindos.\nLembrem-se: enquanto houver comida para dividir, ninguém fica de fora.\n— Organização do Festival"
+					},
+					{
+						"tipo": "registro",
+						"id": "registro_2",
+						"cel": [
+							14,
+							165
+						],
+						"nome": "Diário de um pescador",
+						"local": "Barco abandonado",
+						"numero": 2,
+						"texto": "Hoje chegou à ilha um visitante diferente.\nEra um homem grande, de óculos escuros, que dizia estar procurando um lugar para descansar. Falou pouco, mas não tirava os olhos das caixas de peixe.\nConvidei o sujeito para comer conosco. Ele aceitou, sentou à mesa e acabou com uma panela inteira antes de eu conseguir servir meu segundo prato.\nA vila inteira riu. Achamos que ele seria o favorito na competição do festival.\nSó que, quando ofereci mais, ele olhou para a cozinha e perguntou onde guardávamos todo o resto."
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_cais",
+						"cel": [
+							40,
+							152
+						],
+						"nome": "Fogueira do cais"
+					},
+					{
+						"tipo": "investigar",
+						"id": "capitania",
+						"cel": [
+							51,
+							129
+						],
+						"nome": "Mesa da capitania",
+						"grupo": "capitania",
+						"texto": "Livro de registros da capitania, última anotação: \"Por ordem do novo responsável, a ponte levadiça fica erguida. As três manivelas foram escondidas: uma no farol, uma no armazém do peixe e uma no pátio das redes.\""
+					},
+					{
+						"tipo": "coletar",
+						"id": "manivela_farol",
+						"cel": [
+							11,
+							122
+						],
+						"nome": "Manivela de ferro",
+						"grupo": "manivela",
+						"texto": "Uma manivela de ferro, presa atrás do espelho do farol."
+					},
+					{
+						"tipo": "coletar",
+						"id": "manivela_peixe",
+						"cel": [
+							26,
+							135
+						],
+						"nome": "Manivela de ferro",
+						"grupo": "manivela",
+						"texto": "Escondida entre caixas de peixe podre. Que cheiro!"
+					},
+					{
+						"tipo": "coletar",
+						"id": "manivela_redes",
+						"cel": [
+							68,
+							137
+						],
+						"nome": "Manivela de ferro",
+						"grupo": "manivela",
+						"texto": "Enrolada numa rede de pesca velha."
+					},
+					{
+						"tipo": "usar",
+						"id": "mecanismo_ponte",
+						"cel": [
+							70,
+							142
+						],
+						"nome": "Mecanismo da ponte",
+						"texto": "Você encaixa as três manivelas e gira. A ponte levadiça desce rangendo."
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_ponte",
+						"cel": [
+							66,
+							144
+						],
+						"nome": "Fogueira da ponte"
+					},
+					{
+						"tipo": "deco_texto",
+						"id": "placa_farol",
+						"cel": [
+							19,
+							144
+						],
+						"nome": "Placa",
+						"texto": "FAROL DA ILHA ↑  —  Trilha íngreme, cuidado com as pedras."
+					},
+					{
+						"tipo": "investigar",
+						"id": "casa_1",
+						"cel": [
+							83,
+							121
+						],
+						"nome": "Casa dos Moraes",
+						"grupo": "casas",
+						"texto": "A mesa ainda está posta, mas os pratos estão vazios e lambidos. Alguém comeu tudo com pressa."
+					},
+					{
+						"tipo": "investigar",
+						"id": "casa_2",
+						"cel": [
+							96,
+							121
+						],
+						"nome": "Casa do remendeiro",
+						"grupo": "casas",
+						"texto": "Redes rasgadas e um bilhete: \"Vão levar tudo para o celeiro. Escondam o que puderem.\""
+					},
+					{
+						"tipo": "investigar",
+						"id": "casa_3",
+						"cel": [
+							107,
+							121
+						],
+						"nome": "Casa da família do poço",
+						"grupo": "casas",
+						"texto": "A despensa foi arrombada por dentro. Há marcas de dentes na porta do armário."
+					},
+					{
+						"tipo": "investigar",
+						"id": "casa_4",
+						"cel": [
+							128,
+							121
+						],
+						"nome": "Casa do velho Tobias",
+						"grupo": "casas",
+						"texto": "Um desenho de criança mostra um homem enorme de óculos escuros carregando sacos."
+					},
+					{
+						"tipo": "investigar",
+						"id": "casa_5",
+						"cel": [
+							83,
+							150
+						],
+						"nome": "Casa da costureira",
+						"grupo": "casas",
+						"texto": "Toalhas do festival dobradas com cuidado. Ninguém chegou a usá-las."
+					},
+					{
+						"tipo": "investigar",
+						"id": "casa_6",
+						"cel": [
+							108,
+							150
+						],
+						"nome": "Casa do padeiro",
+						"grupo": "casas",
+						"texto": "O forno está frio há dias. Restaram só migalhas... que seguem pela porta afora."
+					},
+					{
+						"tipo": "investigar",
+						"id": "casa_7",
+						"cel": [
+							132,
+							150
+						],
+						"nome": "Casa da pescadora",
+						"grupo": "casas",
+						"texto": "Varas de pesca quebradas ao meio. Os barcos foram afundados de propósito."
+					},
+					{
+						"tipo": "morador",
+						"id": "morador_lia",
+						"cel": [
+							141,
+							153
+						],
+						"nome": "Seu Joca, o pescador",
+						"grupo": "moradores_vila",
+						"texto": "\"Psiu! Ainda tem gente deles por aí? Eles levaram até as iscas. Se quiser ajudar, siga as migalhas que saem da casa do padeiro... vão dar na adega.\""
+					},
+					{
+						"tipo": "morador",
+						"id": "morador_poco",
+						"cel": [
+							113,
+							136
+						],
+						"nome": "Dona Cida",
+						"grupo": "moradores_vila",
+						"texto": "\"Me escondi atrás do poço quando a carroça passou. Os sacos iam rasgando e soltando farinha pelo caminho.\""
+					},
+					{
+						"tipo": "morador",
+						"id": "morador_beco",
+						"cel": [
+							129,
+							135
+						],
+						"nome": "Pedrinho",
+						"grupo": "moradores_vila",
+						"texto": "\"Eu vi! O guarda trancou a porteira do leste e guardou a chave na adega. Ele achou que ninguém tava olhando.\""
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_1",
+						"cel": [
+							108,
+							151
+						],
+						"nome": "Migalhas e farinha",
+						"grupo": "rastro_vila",
+						"ordem": 1,
+						"texto": "As migalhas continuam..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_2",
+						"cel": [
+							108,
+							145
+						],
+						"nome": "Migalhas e farinha",
+						"grupo": "rastro_vila",
+						"ordem": 2,
+						"texto": "As migalhas continuam..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_3",
+						"cel": [
+							115,
+							141
+						],
+						"nome": "Migalhas e farinha",
+						"grupo": "rastro_vila",
+						"ordem": 3,
+						"texto": "As migalhas continuam..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_4",
+						"cel": [
+							122,
+							138
+						],
+						"nome": "Migalhas e farinha",
+						"grupo": "rastro_vila",
+						"ordem": 4,
+						"texto": "As migalhas continuam..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_5",
+						"cel": [
+							122,
+							130
+						],
+						"nome": "Migalhas e farinha",
+						"grupo": "rastro_vila",
+						"ordem": 5,
+						"texto": "As migalhas continuam..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_6",
+						"cel": [
+							128,
+							126
+						],
+						"nome": "Migalhas e farinha",
+						"grupo": "rastro_vila",
+						"ordem": 6,
+						"texto": "As migalhas continuam..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_7",
+						"cel": [
+							134,
+							128
+						],
+						"nome": "Migalhas e farinha",
+						"grupo": "rastro_vila",
+						"ordem": 7,
+						"texto": "As migalhas continuam..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_8",
+						"cel": [
+							139,
+							129
+						],
+						"nome": "Migalhas e farinha",
+						"grupo": "rastro_vila",
+						"ordem": 8,
+						"texto": "As migalhas continuam..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "rastro_vila_9",
+						"cel": [
+							140,
+							131
+						],
+						"nome": "Chave da porteira",
+						"grupo": "rastro_vila",
+						"ordem": 9,
+						"texto": "Atrás dos barris da adega: sacos rasgados e a chave da porteira leste!"
+					},
+					{
+						"tipo": "usar",
+						"id": "fechadura_porteira",
+						"cel": [
+							146,
+							131
+						],
+						"nome": "Fechadura da porteira",
+						"texto": "A chave gira. A porteira dos campos se abre."
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_praca",
+						"cel": [
+							106,
+							137
+						],
+						"nome": "Fogueira da praça"
+					},
+					{
+						"tipo": "registro",
+						"id": "registro_4",
+						"cel": [
+							160,
+							138
+						],
+						"nome": "Conversa anotada por uma criança",
+						"local": "Casa perto dos campos",
+						"numero": 4,
+						"texto": "Hoje ouvi minha mãe conversando com o homem dos óculos.\nMamãe: \"Os mantimentos são para todas as famílias.\"\nHomem: \"E, mesmo dividindo, ainda sobra comida?\"\nMamãe: \"Quando sobra, guardamos para quem precisar depois.\"\nHomem: \"Então vocês estão desperdiçando a melhor parte.\"\nNão entendi o que ele quis dizer. Mais tarde, perguntei à mamãe se ele ainda viria ao festival. Ela disse para eu não conversar mais com ele sozinho."
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_campos",
+						"cel": [
+							158,
+							128
+						],
+						"nome": "Fogueira dos campos"
+					},
+					{
+						"tipo": "coletar",
+						"id": "peca_espantalho",
+						"cel": [
+							162,
+							107
+						],
+						"nome": "Engrenagem do moinho",
+						"grupo": "pecas",
+						"texto": "Pendurada no espantalho, no meio do labirinto de cercas."
+					},
+					{
+						"tipo": "coletar",
+						"id": "peca_galpao",
+						"cel": [
+							196,
+							124
+						],
+						"nome": "Eixo do moinho",
+						"grupo": "pecas",
+						"texto": "Largado no fundo do galpão, atrás do feno."
+					},
+					{
+						"tipo": "coletar",
+						"id": "peca_pomar",
+						"cel": [
+							160,
+							84
+						],
+						"nome": "Pá do moinho",
+						"grupo": "pecas",
+						"texto": "Enterrada até a metade na plantação seca."
+					},
+					{
+						"tipo": "coletar",
+						"id": "peca_lago",
+						"cel": [
+							164,
+							32
+						],
+						"nome": "Correia do moinho",
+						"grupo": "pecas",
+						"texto": "Enroscada nas tábuas do píer do lago."
+					},
+					{
+						"tipo": "morador",
+						"id": "agricultor_feno",
+						"cel": [
+							185,
+							82
+						],
+						"nome": "Dona Rosa, agricultora",
+						"grupo": "agricultores",
+						"texto": "\"Fiquei aqui no feno três dias. O moinho parou quando levaram as peças. Sem ele girando, a porteira do mercado não abre — ela é puxada pela roda do moinho.\""
+					},
+					{
+						"tipo": "morador",
+						"id": "agricultor_ponte",
+						"cel": [
+							192,
+							96
+						],
+						"nome": "Seu Bento",
+						"grupo": "agricultores",
+						"texto": "\"A comporta do lago tá fechada. Mesmo consertado, o moinho só gira se a água correr pelo canal.\""
+					},
+					{
+						"tipo": "morador",
+						"id": "agricultor_curral",
+						"cel": [
+							176,
+							143
+						],
+						"nome": "Tião, o vaqueiro",
+						"grupo": "agricultores",
+						"texto": "\"As vacas sumiram, o leite sumiu, até o feno eles contaram. As peças do moinho? Uma ficou no espantalho, outra no galpão, outra na plantação seca e a última lá no lago.\""
+					},
+					{
+						"tipo": "usar",
+						"id": "moinho",
+						"cel": [
+							183,
+							23
+						],
+						"nome": "Moinho",
+						"texto": "Você encaixa engrenagem, eixo, pás e correia. O moinho está pronto... falta a água."
+					},
+					{
+						"tipo": "usar",
+						"id": "comporta",
+						"cel": [
+							170,
+							25
+						],
+						"nome": "Comporta do lago",
+						"texto": "A comporta sobe e a água corre pelo canal. As pás do moinho começam a girar! Lá embaixo, a porteira do mercado range e se abre."
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_moinho",
+						"cel": [
+							180,
+							28
+						],
+						"nome": "Fogueira do moinho"
+					},
+					{
+						"tipo": "registro",
+						"id": "registro_3",
+						"cel": [
+							140,
+							75
+						],
+						"nome": "Bilhete do mercado",
+						"local": "Entrada do mercado central",
+						"numero": 3,
+						"texto": "Ao responsável pelo armazém:\nEstão faltando três sacos de farinha e duas caixas de maçãs. A fechadura não foi quebrada.\nPerguntei aos ajudantes se tinham separado os alimentos para o festival, mas ninguém sabe de nada.\nPor favor, confira o estoque antes de fecharmos hoje.\n— Marta, do moinho\nEscrito embaixo, com outra letra: \"Não foram três sacos. Hoje de manhã já eram sete.\""
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_mercado",
+						"cel": [
+							136,
+							76
+						],
+						"nome": "Fogueira do mercado"
+					},
+					{
+						"tipo": "morador",
+						"id": "feirante_padaria",
+						"cel": [
+							95,
+							56
+						],
+						"nome": "Dona Neide, a padeira",
+						"grupo": "feirantes",
+						"texto": "\"Não sobrou nem farelo. Quem quiser abrir os fundos do mercado precisa do caderno da Joana — ela anotava tudo, deixou numa barraca perto do chafariz.\""
+					},
+					{
+						"tipo": "morador",
+						"id": "feirante_peixaria",
+						"cel": [
+							118,
+							102
+						],
+						"nome": "Seu Valdo, o peixeiro",
+						"grupo": "feirantes",
+						"texto": "\"Os lampiões das lojas destrancam o portão dos fundos. Mas se acender fora de ordem, apaga tudo e tem que começar de novo!\""
+					},
+					{
+						"tipo": "morador",
+						"id": "feirante_queijaria",
+						"cel": [
+							140,
+							87
+						],
+						"nome": "Lurdes, a queijeira",
+						"grupo": "feirantes",
+						"texto": "\"Eles levaram as rodas de queijo em carroças, pela rua oeste. As marcas das rodas ainda estão lá no chão.\""
+					},
+					{
+						"tipo": "investigar",
+						"id": "caderno_feirante",
+						"cel": [
+							104,
+							74
+						],
+						"nome": "Caderno da feirante",
+						"grupo": "caderno",
+						"texto": "\"Para abrir o portão dos fundos, acenda os lampiões na ordem da feira: primeiro o PÃO de manhã cedo, depois o PEIXE fresco, a FRUTA ao meio-dia e, no fim da feira, o QUEIJO.\""
+					},
+					{
+						"tipo": "lampiao",
+						"id": "lampiao_pao",
+						"cel": [
+							97,
+							61
+						],
+						"nome": "Lampião da padaria",
+						"grupo": "lampioes",
+						"simbolo": "pão"
+					},
+					{
+						"tipo": "lampiao",
+						"id": "lampiao_peixe",
+						"cel": [
+							117,
+							97
+						],
+						"nome": "Lampião da peixaria",
+						"grupo": "lampioes",
+						"simbolo": "peixe"
+					},
+					{
+						"tipo": "lampiao",
+						"id": "lampiao_fruta",
+						"cel": [
+							86,
+							80
+						],
+						"nome": "Lampião da quitanda",
+						"grupo": "lampioes",
+						"simbolo": "fruta"
+					},
+					{
+						"tipo": "lampiao",
+						"id": "lampiao_queijo",
+						"cel": [
+							133,
+							88
+						],
+						"nome": "Lampião da queijaria",
+						"grupo": "lampioes",
+						"simbolo": "queijo"
+					},
+					{
+						"tipo": "registro",
+						"id": "registro_5",
+						"cel": [
+							80,
+							57
+						],
+						"nome": "Ordem do armazém",
+						"local": "Fundos do mercado",
+						"numero": 5,
+						"texto": "AVISO AOS TRABALHADORES\nPor decisão do novo responsável pelos estoques, toda comida encontrada nas vilas deve ser levada ao Grande Celeiro.\nOs moradores receberão sua parte quando o responsável determinar. Qualquer pessoa escondendo mantimentos será considerada inimiga do banquete.\n— Mestre da Despensa"
+					},
+					{
+						"tipo": "rastro",
+						"id": "carroca_1",
+						"cel": [
+							84,
+							68
+						],
+						"nome": "Marcas de carroça",
+						"grupo": "rastro_mercado",
+						"ordem": 1,
+						"texto": "Sulcos fundos de rodas carregadas..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "carroca_2",
+						"cel": [
+							80,
+							75
+						],
+						"nome": "Marcas de carroça",
+						"grupo": "rastro_mercado",
+						"ordem": 2,
+						"texto": "Sulcos fundos de rodas carregadas..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "carroca_3",
+						"cel": [
+							80,
+							84
+						],
+						"nome": "Marcas de carroça",
+						"grupo": "rastro_mercado",
+						"ordem": 3,
+						"texto": "Sulcos fundos de rodas carregadas..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "carroca_4",
+						"cel": [
+							83,
+							92
+						],
+						"nome": "Marcas de carroça",
+						"grupo": "rastro_mercado",
+						"ordem": 4,
+						"texto": "Sulcos fundos de rodas carregadas..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "carroca_5",
+						"cel": [
+							79,
+							99
+						],
+						"nome": "Marcas de carroça",
+						"grupo": "rastro_mercado",
+						"ordem": 5,
+						"texto": "Sulcos fundos de rodas carregadas..."
+					},
+					{
+						"tipo": "rastro",
+						"id": "carroca_6",
+						"cel": [
+							74,
+							95
+						],
+						"nome": "Marcas de carroça",
+						"grupo": "rastro_mercado",
+						"ordem": 6,
+						"texto": "As marcas terminam num portão enorme, trancado por uma alavanca."
+					},
+					{
+						"tipo": "usar",
+						"id": "alavanca_armazens",
+						"cel": [
+							75,
+							92
+						],
+						"nome": "Alavanca do portão",
+						"texto": "Você puxa a alavanca com força. O portão dos armazéns se abre."
+					},
+					{
+						"tipo": "alavanca_atalho",
+						"id": "alavanca_beco",
+						"cel": [
+							106,
+							101
+						],
+						"nome": "Alavanca do beco",
+						"portao": "beco",
+						"texto": "Atalho aberto: o portão do beco agora liga o mercado à vila."
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_armazens_entrada",
+						"cel": [
+							64,
+							96
+						],
+						"nome": "Fogueira dos armazéns"
+					},
+					{
+						"tipo": "morador",
+						"id": "preso_1",
+						"cel": [
+							28,
+							104
+						],
+						"nome": "Trabalhador preso",
+						"grupo": "presos",
+						"texto": "\"Obrigado! Eles prenderam a gente por esconder pão. O corredor das carroças tem três portões, e o portão do celeiro é o quarto — todos ligados às alavancas dos armazéns.\""
+					},
+					{
+						"tipo": "morador",
+						"id": "preso_2",
+						"cel": [
+							56,
+							101
+						],
+						"nome": "Trabalhadora presa",
+						"grupo": "presos",
+						"texto": "\"Cada alavanca mexe em mais de um portão: abre o que está fechado e fecha o que está aberto. Olhe as luzes do painel antes de puxar.\""
+					},
+					{
+						"tipo": "morador",
+						"id": "preso_3",
+						"cel": [
+							54,
+							82
+						],
+						"nome": "Capataz arrependido",
+						"grupo": "presos",
+						"texto": "\"Eu trabalhava pra eles... até me trancarem também. A solução das alavancas? Só sei que nenhuma precisa ser puxada duas vezes, e uma delas não serve pra nada.\""
+					},
+					{
+						"tipo": "alavanca_atalho",
+						"id": "alavanca_porto",
+						"cel": [
+							29,
+							109
+						],
+						"nome": "Alavanca do atalho",
+						"portao": "atalho_porto",
+						"texto": "Atalho aberto: dá pra voltar direto ao porto."
+					},
+					{
+						"tipo": "alavanca",
+						"id": "alavanca_1",
+						"cel": [
+							19,
+							71
+						],
+						"nome": "Alavanca do armazém de grãos",
+						"grupo": "alavancas",
+						"alterna": [
+							"corredor_a",
+							"corredor_b"
+						]
+					},
+					{
+						"tipo": "alavanca",
+						"id": "alavanca_2",
+						"cel": [
+							46,
+							71
+						],
+						"nome": "Alavanca do armazém de frutas",
+						"grupo": "alavancas",
+						"alterna": [
+							"corredor_b",
+							"corredor_c"
+						]
+					},
+					{
+						"tipo": "alavanca",
+						"id": "alavanca_3",
+						"cel": [
+							19,
+							84
+						],
+						"nome": "Alavanca do armazém de farinha",
+						"grupo": "alavancas",
+						"alterna": [
+							"corredor_a",
+							"corredor_c",
+							"portao_celeiro"
+						]
+					},
+					{
+						"tipo": "alavanca",
+						"id": "alavanca_4",
+						"cel": [
+							46,
+							84
+						],
+						"nome": "Alavanca do armazém de peixes",
+						"grupo": "alavancas",
+						"alterna": [
+							"corredor_b",
+							"portao_celeiro"
+						]
+					},
+					{
+						"tipo": "registro",
+						"id": "registro_6",
+						"cel": [
+							16,
+							14
+						],
+						"nome": "Última página da cozinheira",
+						"local": "Antes da arena do primeiro guardião",
+						"numero": 6,
+						"texto": "Tentamos conversar com eles.\nDissemos que não era preciso guardar tudo no celeiro. Havia comida suficiente, desde que as colheitas fossem cuidadas e todos recebessem sua parte.\nO homem dos óculos apenas sorriu. Ele disse que a ilha precisava de um novo dono e que o banquete, dali em diante, seria para ele.\nQuando os guardas chegaram, fechamos as portas da cozinha e ajudamos algumas famílias a escapar pela estrada da floresta.\nEspero que tenham conseguido atravessar. Não posso esperar mais. Estão arrombando a porta."
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_patio",
+						"cel": [
+							34,
+							18
+						],
+						"nome": "Fogueira do pátio"
+					},
+					{
+						"tipo": "fogueira",
+						"id": "fogo_celeiro",
+						"cel": [
+							78,
+							15
+						],
+						"nome": "Fogueira do celeiro"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_33_142",
+						"cel": [
+							33,
+							142
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_12_126",
+						"cel": [
+							12,
+							126
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_66_130",
+						"cel": [
+							66,
+							130
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_96_156",
+						"cel": [
+							96,
+							156
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_144_152",
+						"cel": [
+							144,
+							152
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_198_124",
+						"cel": [
+							198,
+							124
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_165_31",
+						"cel": [
+							165,
+							31
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_160_64",
+						"cel": [
+							160,
+							64
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_77_67",
+						"cel": [
+							77,
+							67
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_140_90",
+						"cel": [
+							140,
+							90
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_10_86",
+						"cel": [
+							10,
+							86
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_54_104",
+						"cel": [
+							54,
+							104
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_63_11",
+						"cel": [
+							63,
+							11
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_199_141",
+						"cel": [
+							199,
+							141
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_176_141",
+						"cel": [
+							176,
+							141
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "bau",
+						"id": "bau_128_134",
+						"cel": [
+							128,
+							134
+						],
+						"nome": "Baú"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_44_140",
+						"cel": [
+							44,
+							140
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_88_142",
+						"cel": [
+							88,
+							142
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_118_141",
+						"cel": [
+							118,
+							141
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_170_128",
+						"cel": [
+							170,
+							128
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_175_70",
+						"cel": [
+							175,
+							70
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_186_30",
+						"cel": [
+							186,
+							30
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_120_85",
+						"cel": [
+							120,
+							85
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_100_95",
+						"cel": [
+							100,
+							95
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_40_92",
+						"cel": [
+							40,
+							92
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_20_60",
+						"cel": [
+							20,
+							60
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_36_19",
+						"cel": [
+							36,
+							19
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_80_20",
+						"cel": [
+							80,
+							20
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_43_30",
+						"cel": [
+							43,
+							30
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_58_34",
+						"cel": [
+							58,
+							34
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_14_53",
+						"cel": [
+							14,
+							53
+						],
+						"nome": "Comida"
+					},
+					{
+						"tipo": "comida",
+						"id": "comida_178_140",
+						"cel": [
+							178,
+							140
+						],
+						"nome": "Comida"
+					}
+				],
+				"etapas": [
+					{
+						"id": "p1",
+						"area": 0,
+						"tipo": "ler",
+						"alvo": "registro_1",
+						"texto": "Leia o mural do porto"
+					},
+					{
+						"id": "p2",
+						"area": 0,
+						"tipo": "ler",
+						"alvo": "registro_2",
+						"texto": "Investigue o barco abandonado no píer oeste"
+					},
+					{
+						"id": "p3",
+						"area": 0,
+						"tipo": "investigar",
+						"grupo": "capitania",
+						"n": 1,
+						"texto": "A ponte levadiça está erguida. Procure pistas na capitania"
+					},
+					{
+						"id": "p4",
+						"area": 0,
+						"tipo": "coletar",
+						"grupo": "manivela",
+						"n": 3,
+						"texto": "Encontre as 3 manivelas (farol, armazém do peixe e pátio das redes)"
+					},
+					{
+						"id": "p5",
+						"area": 0,
+						"tipo": "usar",
+						"alvo": "mecanismo_ponte",
+						"abre": [
+							"ponte"
+						],
+						"texto": "Encaixe as manivelas no mecanismo da ponte"
+					},
+					{
+						"id": "v1",
+						"area": 1,
+						"tipo": "investigar",
+						"grupo": "casas",
+						"n": 7,
+						"texto": "Investigue as 7 casas da vila"
+					},
+					{
+						"id": "v2",
+						"area": 1,
+						"tipo": "moradores",
+						"grupo": "moradores_vila",
+						"n": 3,
+						"texto": "Encontre os 3 moradores escondidos"
+					},
+					{
+						"id": "v3",
+						"area": 1,
+						"tipo": "rastro",
+						"grupo": "rastro_vila",
+						"texto": "Siga o rastro da comida roubada"
+					},
+					{
+						"id": "v4",
+						"area": 1,
+						"tipo": "usar",
+						"alvo": "fechadura_porteira",
+						"abre": [
+							"porteira_vila"
+						],
+						"texto": "Abra a porteira leste com a chave"
+					},
+					{
+						"id": "c1",
+						"area": 2,
+						"tipo": "ler",
+						"alvo": "registro_4",
+						"texto": "Entre na casa perto dos campos"
+					},
+					{
+						"id": "c2",
+						"area": 2,
+						"tipo": "moradores",
+						"grupo": "agricultores",
+						"n": 3,
+						"texto": "Encontre os 3 agricultores escondidos"
+					},
+					{
+						"id": "c3",
+						"area": 2,
+						"tipo": "coletar",
+						"grupo": "pecas",
+						"n": 4,
+						"texto": "Recupere as 4 peças do moinho espalhadas pelos campos"
+					},
+					{
+						"id": "c4",
+						"area": 2,
+						"tipo": "usar",
+						"alvo": "moinho",
+						"texto": "Conserte o moinho no alto do morro"
+					},
+					{
+						"id": "c5",
+						"area": 2,
+						"tipo": "usar",
+						"alvo": "comporta",
+						"abre": [
+							"porteira_mercado"
+						],
+						"texto": "Abra a comporta do lago para ligar o moinho"
+					},
+					{
+						"id": "m1",
+						"area": 3,
+						"tipo": "ler",
+						"alvo": "registro_3",
+						"texto": "Leia o bilhete na entrada do mercado"
+					},
+					{
+						"id": "m1b",
+						"area": 3,
+						"tipo": "moradores",
+						"grupo": "feirantes",
+						"n": 3,
+						"texto": "Encontre os 3 feirantes escondidos nas lojas"
+					},
+					{
+						"id": "m2",
+						"area": 3,
+						"tipo": "investigar",
+						"grupo": "caderno",
+						"n": 1,
+						"texto": "Procure o caderno da feirante entre as barracas"
+					},
+					{
+						"id": "m3",
+						"area": 3,
+						"tipo": "sequencia",
+						"grupo": "lampioes",
+						"ordem": [
+							"lampiao_pao",
+							"lampiao_peixe",
+							"lampiao_fruta",
+							"lampiao_queijo"
+						],
+						"abre": [
+							"fundos"
+						],
+						"texto": "Acenda os 4 lampiões do mercado na ordem certa"
+					},
+					{
+						"id": "m4",
+						"area": 3,
+						"tipo": "ler",
+						"alvo": "registro_5",
+						"texto": "Leia o aviso nos fundos do mercado"
+					},
+					{
+						"id": "m5",
+						"area": 3,
+						"tipo": "rastro",
+						"grupo": "rastro_mercado",
+						"texto": "Siga as marcas das carroças"
+					},
+					{
+						"id": "m6",
+						"area": 3,
+						"tipo": "usar",
+						"alvo": "alavanca_armazens",
+						"abre": [
+							"portao_armazens"
+						],
+						"texto": "Puxe a alavanca do portão dos armazéns"
+					},
+					{
+						"id": "a1",
+						"area": 4,
+						"tipo": "moradores",
+						"grupo": "presos",
+						"n": 3,
+						"texto": "Liberte os 3 trabalhadores presos"
+					},
+					{
+						"id": "a2",
+						"area": 4,
+						"tipo": "alavancas",
+						"grupo": "alavancas",
+						"portoes": [
+							"corredor_a",
+							"corredor_b",
+							"corredor_c",
+							"portao_celeiro"
+						],
+						"texto": "Abra os 4 portões usando as alavancas dos armazéns"
+					},
+					{
+						"id": "a3",
+						"area": 4,
+						"tipo": "ler",
+						"alvo": "registro_6",
+						"texto": "Entre na cozinha do pátio dos celeiros"
+					},
+					{
+						"id": "a4",
+						"area": 5,
+						"tipo": "chegar",
+						"rect": [
+							86,
+							10,
+							130,
+							36
+						],
+						"texto": "Entre no Grande Celeiro"
+					}
+				],
+				"portoes": {
+					"ponte": [
+						[
+							72,
+							141
+						],
+						[
+							73,
+							141
+						],
+						[
+							74,
+							141
+						],
+						[
+							75,
+							141
+						],
+						[
+							76,
+							141
+						],
+						[
+							72,
+							142
+						],
+						[
+							73,
+							142
+						],
+						[
+							74,
+							142
+						],
+						[
+							75,
+							142
+						],
+						[
+							76,
+							142
+						],
+						[
+							72,
+							143
+						],
+						[
+							73,
+							143
+						],
+						[
+							74,
+							143
+						],
+						[
+							75,
+							143
+						],
+						[
+							76,
+							143
+						],
+						[
+							72,
+							144
+						],
+						[
+							73,
+							144
+						],
+						[
+							74,
+							144
+						],
+						[
+							75,
+							144
+						],
+						[
+							76,
+							144
+						]
+					],
+					"atalho_porto": [
+						[
+							28,
+							112
+						],
+						[
+							29,
+							112
+						],
+						[
+							30,
+							112
+						],
+						[
+							31,
+							112
+						],
+						[
+							28,
+							113
+						],
+						[
+							29,
+							113
+						],
+						[
+							30,
+							113
+						],
+						[
+							31,
+							113
+						],
+						[
+							28,
+							114
+						],
+						[
+							29,
+							114
+						],
+						[
+							30,
+							114
+						],
+						[
+							31,
+							114
+						],
+						[
+							28,
+							115
+						],
+						[
+							29,
+							115
+						],
+						[
+							30,
+							115
+						],
+						[
+							31,
+							115
+						],
+						[
+							28,
+							116
+						],
+						[
+							29,
+							116
+						],
+						[
+							30,
+							116
+						],
+						[
+							31,
+							116
+						],
+						[
+							28,
+							117
+						],
+						[
+							29,
+							117
+						],
+						[
+							30,
+							117
+						],
+						[
+							31,
+							117
+						]
+					],
+					"porteira_vila": [
+						[
+							148,
+							127
+						],
+						[
+							149,
+							127
+						],
+						[
+							150,
+							127
+						],
+						[
+							151,
+							127
+						],
+						[
+							152,
+							127
+						],
+						[
+							148,
+							128
+						],
+						[
+							149,
+							128
+						],
+						[
+							150,
+							128
+						],
+						[
+							151,
+							128
+						],
+						[
+							152,
+							128
+						],
+						[
+							148,
+							129
+						],
+						[
+							149,
+							129
+						],
+						[
+							150,
+							129
+						],
+						[
+							151,
+							129
+						],
+						[
+							152,
+							129
+						],
+						[
+							148,
+							130
+						],
+						[
+							149,
+							130
+						],
+						[
+							150,
+							130
+						],
+						[
+							151,
+							130
+						],
+						[
+							152,
+							130
+						]
+					],
+					"beco": [
+						[
+							108,
+							106
+						],
+						[
+							109,
+							106
+						],
+						[
+							110,
+							106
+						],
+						[
+							111,
+							106
+						],
+						[
+							108,
+							107
+						],
+						[
+							109,
+							107
+						],
+						[
+							110,
+							107
+						],
+						[
+							111,
+							107
+						],
+						[
+							108,
+							108
+						],
+						[
+							109,
+							108
+						],
+						[
+							110,
+							108
+						],
+						[
+							111,
+							108
+						],
+						[
+							108,
+							109
+						],
+						[
+							109,
+							109
+						],
+						[
+							110,
+							109
+						],
+						[
+							111,
+							109
+						],
+						[
+							108,
+							110
+						],
+						[
+							109,
+							110
+						],
+						[
+							110,
+							110
+						],
+						[
+							111,
+							110
+						],
+						[
+							108,
+							111
+						],
+						[
+							109,
+							111
+						],
+						[
+							110,
+							111
+						],
+						[
+							111,
+							111
+						]
+					],
+					"porteira_mercado": [
+						[
+							146,
+							72
+						],
+						[
+							147,
+							72
+						],
+						[
+							148,
+							72
+						],
+						[
+							149,
+							72
+						],
+						[
+							150,
+							72
+						],
+						[
+							151,
+							72
+						],
+						[
+							152,
+							72
+						],
+						[
+							146,
+							73
+						],
+						[
+							147,
+							73
+						],
+						[
+							148,
+							73
+						],
+						[
+							149,
+							73
+						],
+						[
+							150,
+							73
+						],
+						[
+							151,
+							73
+						],
+						[
+							152,
+							73
+						],
+						[
+							146,
+							74
+						],
+						[
+							147,
+							74
+						],
+						[
+							148,
+							74
+						],
+						[
+							149,
+							74
+						],
+						[
+							150,
+							74
+						],
+						[
+							151,
+							74
+						],
+						[
+							152,
+							74
+						],
+						[
+							146,
+							75
+						],
+						[
+							147,
+							75
+						],
+						[
+							148,
+							75
+						],
+						[
+							149,
+							75
+						],
+						[
+							150,
+							75
+						],
+						[
+							151,
+							75
+						],
+						[
+							152,
+							75
+						]
+					],
+					"fundos": [
+						[
+							89,
+							60
+						],
+						[
+							89,
+							61
+						],
+						[
+							89,
+							62
+						],
+						[
+							89,
+							63
+						]
+					],
+					"portao_armazens": [
+						[
+							66,
+							92
+						],
+						[
+							67,
+							92
+						],
+						[
+							68,
+							92
+						],
+						[
+							69,
+							92
+						],
+						[
+							70,
+							92
+						],
+						[
+							71,
+							92
+						],
+						[
+							72,
+							92
+						],
+						[
+							73,
+							92
+						],
+						[
+							74,
+							92
+						],
+						[
+							66,
+							93
+						],
+						[
+							67,
+							93
+						],
+						[
+							68,
+							93
+						],
+						[
+							69,
+							93
+						],
+						[
+							70,
+							93
+						],
+						[
+							71,
+							93
+						],
+						[
+							72,
+							93
+						],
+						[
+							73,
+							93
+						],
+						[
+							74,
+							93
+						],
+						[
+							66,
+							94
+						],
+						[
+							67,
+							94
+						],
+						[
+							68,
+							94
+						],
+						[
+							69,
+							94
+						],
+						[
+							70,
+							94
+						],
+						[
+							71,
+							94
+						],
+						[
+							72,
+							94
+						],
+						[
+							73,
+							94
+						],
+						[
+							74,
+							94
+						],
+						[
+							66,
+							95
+						],
+						[
+							67,
+							95
+						],
+						[
+							68,
+							95
+						],
+						[
+							69,
+							95
+						],
+						[
+							70,
+							95
+						],
+						[
+							71,
+							95
+						],
+						[
+							72,
+							95
+						],
+						[
+							73,
+							95
+						],
+						[
+							74,
+							95
+						]
+					],
+					"corredor_a": [
+						[
+							28,
+							50
+						],
+						[
+							29,
+							50
+						],
+						[
+							30,
+							50
+						],
+						[
+							31,
+							50
+						],
+						[
+							32,
+							50
+						]
+					],
+					"corredor_b": [
+						[
+							28,
+							42
+						],
+						[
+							29,
+							42
+						],
+						[
+							30,
+							42
+						],
+						[
+							31,
+							42
+						],
+						[
+							32,
+							42
+						]
+					],
+					"corredor_c": [
+						[
+							28,
+							34
+						],
+						[
+							29,
+							34
+						],
+						[
+							30,
+							34
+						],
+						[
+							31,
+							34
+						],
+						[
+							32,
+							34
+						]
+					],
+					"portao_celeiro": [
+						[
+							66,
+							13
+						],
+						[
+							67,
+							13
+						],
+						[
+							68,
+							13
+						],
+						[
+							69,
+							13
+						],
+						[
+							70,
+							13
+						],
+						[
+							71,
+							13
+						],
+						[
+							72,
+							13
+						],
+						[
+							73,
+							13
+						],
+						[
+							74,
+							13
+						],
+						[
+							66,
+							14
+						],
+						[
+							67,
+							14
+						],
+						[
+							68,
+							14
+						],
+						[
+							69,
+							14
+						],
+						[
+							70,
+							14
+						],
+						[
+							71,
+							14
+						],
+						[
+							72,
+							14
+						],
+						[
+							73,
+							14
+						],
+						[
+							74,
+							14
+						],
+						[
+							66,
+							15
+						],
+						[
+							67,
+							15
+						],
+						[
+							68,
+							15
+						],
+						[
+							69,
+							15
+						],
+						[
+							70,
+							15
+						],
+						[
+							71,
+							15
+						],
+						[
+							72,
+							15
+						],
+						[
+							73,
+							15
+						],
+						[
+							74,
+							15
+						],
+						[
+							66,
+							16
+						],
+						[
+							67,
+							16
+						],
+						[
+							68,
+							16
+						],
+						[
+							69,
+							16
+						],
+						[
+							70,
+							16
+						],
+						[
+							71,
+							16
+						],
+						[
+							72,
+							16
+						],
+						[
+							73,
+							16
+						],
+						[
+							74,
+							16
+						],
+						[
+							66,
+							17
+						],
+						[
+							67,
+							17
+						],
+						[
+							68,
+							17
+						],
+						[
+							69,
+							17
+						],
+						[
+							70,
+							17
+						],
+						[
+							71,
+							17
+						],
+						[
+							72,
+							17
+						],
+						[
+							73,
+							17
+						],
+						[
+							74,
+							17
+						]
+					]
+				}
+			},
+			"mapa": [
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~,,,,,,,,,,,,~~~~~~~~~~~,,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,##~~~~~~,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~~~~~~~,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~~#####,,,,,,~~~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~~~~~~~,,~~~~~~~~~~~~~",
+				"~~~~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~~~~~~~~~~~~~,,,,,,,,,,,,#####,,..................TT...................T...............................###,,,,,,,,,,,,,,,,,,,,,,,,.T..,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~~~",
+				"~~~~,,,,.,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~~~~~~,,,,,,,,,,,,,,,,#####,,......................................TT...............................###,,,,,,,,,,,,,,,,,,,,............,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~~~",
+				"~~~~,,,...............................TTT.....T.....................#####,,.........PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP..............###TT..,,,,,,,,,........TT...T.........,,,,,,,,,,,,,,,,,,,,,,~~~~~~~",
+				"~~~~,,,...WWWWWWWWWWWW................TTPPPPPPPPP...PPPPPPPPP.......#####TT.........P______________________________________________P..............##TTT..................TTTT.................####..........,,,~~~~~~~",
+				"~~~~,,,...W__________W................TTP_______P...P_______PT......#####TT.........P______________________________________________P..||||||||||..##TTT.................TTTT..................####..........,,,~~~~~~~",
+				"~~~~,,,...W__________W................TTP_______P...P_______P.......#####TT.........P___________________XX_____________________X___P..|::::::::|..##TTT..................TTT............T.....####..........,,,~~~~~~~",
+				"~~~~,,,...W__________W..................P_______P..TP_______P.......#####TT.........P______________________________________________P..|::::::::|..##TTT................................TT....T####..........,,,~~~~~~~",
+				"~~~~,,,...W__________W..................P_______P..TP_______P.....++++++++==========P_______XX__________________________XX_________P..:::::::::|..##TTT................................TT....TT.............,,,~~~~~~~",
+				"~~~~,,,,..W__________W.......=====================================+++++++===========P_______X____________________________X_________P..:::::::::|..##TT.....T...........................TT....TT............T,,,~~~~~~~",
+				"~~~~,,,,..W__________W.......=====================================++++++============_______________________________________________P..|::::::::|..##TTTT..........TT.............T........................TT,,,~~~~~~~",
+				"~~~~,,,,..W__________W.......=====================================+++++++===========_______________________________________________P..|::::::::|..###TTTT.........TT......T........PPPPPPPPP.............TTT,,,~~~~~~~",
+				"~~~~~,,,..WWWWW__WWWWW......T===..................................++++++++==========_______________________________________________P..|::::::::|..###TTTTT.....T.TTT...............P_______P..............TT,,,~~~~~~~",
+				"~~~~~,,,.....................===....................................#####TT........._______________________________________________P..|::::::::|..####TTTTT..~~~~~~~~~~~~~.........P_______P..............TT,,,~~~~~~~",
+				"~~~~~,,,.....................===.............T...TT.................#####TT...T.....P______________________________________________P..|::::::::|..#####TTTT..~~~~~~~~~~~~~.........P_______P................,,,~~~~~~~",
+				"~~~~~~,,TT...................===............T....TT........T........#####TT.TTT.....P______________________________________________P..|::::::::|..#####TTTT..~~~~~~~~~~~~~.........P_______P................,,,~~~~~~~",
+				"~~~~~~,,TT..................=====.............T..TT....T............#####TT.TTT.....P______________________________________________P..|::::::::|..######TTT..~~~~~~~~~~~~~.........P_______P...............,,,,~~~~~~~",
+				"~~~~~~~,,,...............T##=====##..............T.............TTTTT#####TT..TT.....P______________________________________________PT.||||||||||..T######TT..~~~~~~~~~~~~~.......T.P_______P.......T.......,,,,~~~~~~~",
+				"~~~~~~~,,,,...............##=====##...........................TTTTT######TT.........P______________________________________________PT.....T.......T######TT..~~~~~~~~~~~~~~~~~~~~~~P_______P......TTT......,,,,~~~~~~~",
+				"~~~~~~~,,,,...........TT..##=====##...........................TTTTT#####TTT.........P______________________________________________P......T.......TT######T..~~~~~~~~~~~~~~=~~~~~~~PPP__PPPP.....TTTT......,,,~~~~~~~~",
+				"~~~~~~~,,,,......T....TT..##=====##...........................TTTTT#####TTT.........P______________________________________________P..............TTT######T.~~~~~~~~~~~~~===........=====.......TTTT....T.,,,~~~~~~~~",
+				"~~~~~~~~|||||||||||||||T..##=====##...PPPPPPPPPPPP..T..........TTTT#####T...........P______________________________________________P..||||||||||..TTT######TT~~~~~~~~~~~~~===.....................T......T.,,,~~~~~~~~",
+				"~~~~~~~~|,,...........|...##=====##T..P__________P............TTTT######T...........P_______________________________________XX_____P..|::::::::|...TTT#####TT~~~~~~~~~~~~~===....T.........................,,,~~~~~~~~",
+				"~~~~~~~~|,XX.........T|...##=====##T..P__________P...........TTTTT#####TTT..........P________________________________________X_____P..|::::::::|...TTT#####TT~~~~~~~~~~~~~===TT..T................T....###.,,,~~~~~~~~",
+				"~~~~~~~~|,X...........|...##=====##...P__________P...........TTTT######TTT..........P______________________________________________P..:::::::::|..TTTT#####TT~~~~~~~~~~~~~===TT...................T....####,,,~~~~~~~~",
+				"~~~~~~~~|,,...............##=====##...___________P....PPPPPPPPPPT######TTT.T........P___________XX_________________________________P..:::::::::|..TTTT#####TTTT....___....===TT.......................#####,,,~~~~~~~~",
+				"~~~~~~~~|,,...............##=====##...___________P....P________PT######TTT..........P___________X__________________________________P..|::::::::|..TTTT#####TTTT....___....===T.......===..====........#####,,,~~~~~~~~",
+				"~~~~~~~~|,,..TXX......|...##=====##...P__________P....P________PT######TTT..........P______________________________________________P..|::::::::|..TTT######TTTT....___....===.T......===.TT=====.......###.,,,~~~~~~~~",
+				"~~~~~~~~|,,..TT...TTT.|...##=====##...P__________P....P________PTT#####TTT..........P___________________________XX______________X__P..|::::::::|T..TT#####TTTTT...=___.T..===.......====.TTT=====......###.,,,~~~~~~~~",
+				"~~~~~~~~.,,..T....TTT.|...##+++++##...PPPPPPPPPPPP....P________PTT######T...........P______________________________________________P..|::::::::|T..T######TTTT...===......===.......===..TTT.=====.........,,,~~~~~~~~",
+				"~~~~~~~~.,,T.......TT.|...##=====##...................P________PTTT#####TTT.........P______________________________________________P..|::::::::|T...######TTTT...==........=........===.......=====........,,,~~~~~~~~",
+				"~~~~~~~~|,,...........|...##=====##...................P________PTTT#####TTT.........P______________________________________________P..|::::::::|..TT#####TTT.T..==.T.TT.............===.........====.......,,,~~~~~~~~",
+				"~~~~~~~~|,,.......XX..|...##=====##...................P________P..T######TT.........PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP..|::::::::|..T######T.....===..TT..............===..........===.......,,,~~~~~~~~",
+				"~~~~~~~~|,,...........|...##=====##..................TPPPP__PPPP..TT#####TT.....T.........................TT.......T.T..TTTT..........|::::::::|..T#####TT....===..TTT.........###.===.......T...====......,,,~~~~~~~~",
+				"~~~~~~~,|,,...........|...##=====##.................T............TTT######T.....TT.............T......T.................TTTT..........|::::::::|..T#####TT.T..==.T.TTT.T......#####===............====.....,,,,~~~~~~~",
+				"~~~~~~~,|,,XX.........|...##=====##...........TT....T............TTTT#####T.....TT...T..|||||||||||||||||||||||.........TTTT..........||||||||||T.######TTT...==....T.....T...#####===..T..........===.....,,,,~~~~~~~",
+				"~~~~~~~,|,,T........X.|...##=====##......T....TT....T............TTTT#####T....TTT......|:::::::::::::::::::::|.T.......T...T.....................#####TTTT...==..............####====..T....T.....===.....,,,,~~~~~~~",
+				"~~~~~~~,|,TT..........|...##+++++##...........TT..............T..TTTT#####T....TTT......|:::::::::::::::::::::|.............T.........TT....TT....#####TTTT..T==T..TT.T........##====.T.T........T.===T.....,,,,~~~~~~",
+				"~~~~~~~,|,TT..........|...##=====##..............................TTTT#####T.........TT..::::::::::::::::::::::|T................T.....TT...TTTT...#####TTT....==........T.......====....T.........T.===T....,,,,~~~~~~",
+				"~~~~~~,,|||||||..||||||..T##=====##...XXXX..XXXXT.XXXX..XXXX..XXXXTTT#####T.............::::::::::::::::::::::|.......TT...................TTT.T..#####TTT..T===................===.................===T....,,,,~~~~~~",
+				"~~~~~~,,,,..............TT##=====##...XXXX..XXXX..XXXX..XXXX..XXXXTTT#####T.............|||||||||||||||||||||||.........................T.........#####TT..TTT===TT.T..T.......====..........T..T...===......,,,,~~~~~",
+				"~~~~~~,,,,.....T........TT##=====##............................T.TTTT#####T..........T......T...................TT.......T....T...................#####T...TTT.===T............===..................===......,,,,~~~~~",
+				"~~~~~~,,WWWWWWWWWW.....TTT##=====##.........TT...................TTT#######TT##########TTTTTTTTTTTTTTTT######TTTTTT################TTTT#########TT#####TT..TTT..===...........====..................===......,,,,~~~~~",
+				"~~~~~~,,W________W........##=====##........TTT...................TTT#####TT##############TTTTTTTTTTT###########################################TTT#####TTT.......===......T...===.................T.===.......,,,~~~~~",
+				"~~~~~~,,W________W........##=====##........TTT..................TTTT#####TTT###############TTTTTTT#############################################TTT#####TTTT.......====...TT..====.................T.===.......,,,,~~~~",
+				"~~~~~~,,W________W.....T..##+++++##.......................T.....TTTT#####TTT##################TT#########################TTT##################TTTT#####TTTT........====..TT..===.....||||||||||||||.===.......,,,,~~~~",
+				"~~~~~~,,W_________........##=====##..........T...........TT.....TTT######TTT###########################################TTTTTTTT#############TTTTTT#####TTTT..........===.T..====.....|::::::::::::|.===.......,,,,~~~~",
+				"~~~~~~,,W_________........##=====##......................TT.....TTTT#####TTT##TTTTTTTT##################TTTT########TTTTTTTTTT.TTT#######TTTTTTTTT#####TTTT...........===...====.....|:::::::::::::.===..T..T..,,,~~~~",
+				"~~~~~~,,W________W.....T..##=====##......................TT......TTT#####TPPPPPPPPPPPPPPPP##WWWWWWWWWWTTWWWWWWWWWTTTWWWWWWWWWWWWTTTT##TTTTTTTTTTT######TTTT............==..====......|:::::::::::::.===........,,,~~~~",
+				"~~~~~~,,W________W....TT..##=====##......................T.......TTT#####TP==============P##W________WTTW_______WTTTW__________WTTTTTTTTTTT.TTTTT#####TTTTT............T======.......|::::::::X:::|.===...T....,,,~~~~",
+				"~~~~~~,,WWWWWWWWWW......T.##=====##TT.............................TT#####TP==============PTTW________WTTW_______WTTTW__________WTTTTTTTTTT.....T######TTTTT.............=====........|::::::::::::|.===.T.TT..T,,,~~~~",
+				"~~~~PPPPPPPPPPPPPPPPPPPPPP##=====##PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP###TP==XX==========PTTW________WTTW_______WTTTW__________W.TTTTTTTT.......#####TTTT..............TT===.........|::::::::::::|.===...T....,,,~~~~",
+				"~~~~PPPPPPPPPPPPPPPPPPPPPP##=====##PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP####P==============PTTW________W..W_______WTT.W__________W....TT.........T#####TTT..............TTT====........|::::::::::::|.===........,,,~~~~",
+				"~~~~~~~,,,......................================...........T......TT######P==============PTTW________W..WWW__WWWW...WWWW__WWWWWW..............TT#####TT...|||||||||||||TT.====.......|::::::::::::|.===..T..T.,,,,~~~~",
+				"~~~~~~~,,,................==========================..............TTT#####P=======XX=====P..WWWW__WWWW.....................................TTTTT#####TT...|:::::::::::|T...===.......|::::::::::::|.===.......,,,,~~~~",
+				"~~~~~~~,,,...........=================.===.==============.....T...TTT#####P==============+---------------------------------------------...TTTTTT#####TTT..|:::::X::::::....====.....T|::::::::::::|.T===......,,,,~~~~",
+				"~~~~~~~,,,...TT..================.....T===.....=============......TTTT####P==============+XX-----------------------------------------X-..TTTTTTT#####TTT..|::::::::::::.....===..T.TT|::::::::::::|..===T..T..,,,~~~~~",
+				"~~~~~~~,,,...TT..==========............===.........=========......TTTT####P==============+-------------------------------------------X-..TTTTTTT#####TTT..|:::::::::::|.....====...TT|::::::::::::|..===.....,,,,~~~~~",
+				"~~~~~~~,,,...TT..====.TTTTT............===..............====..T...TTTT####P==============+---------------------------------------------...TTTTTT######TT..|:::::::::::|..T...===.....|::::::::::::|...===....,,,,~~~~~",
+				"~~~~~~~,,,.......===......TTT..........===...............===..T...TTTT####P==X===========P---------------------------------------------...TTTTTT######TT..|:::::::::::|......===.....|||::|||||||||...===T..T,,,,~~~~~",
+				"~~~~~~~,,,.......===.....TTTT..........===...............===..T....TTT####P==============P---------------------------------------------.......TTT#####T...|:::::::::::|......====.....................===T...,,,~~~~~~",
+				"~~~~~~~,PPPPPPPPPPPPPP...TTTT..........===..PPPPPPPPPPPPP===.......TTT####P==========X===P--XXXX----------XXXX---XXXX---XXXX-----------.......TTT######T..::::::::::::|.......===....T................====..,,,,~~~~~~",
+				"~~~~~~~,P____________P.....T...........===..P___________P===......TTTT####P==============P---------------------------------------------.........TT#####TT.::::::::::::|.......===.T.......T..........T.===.T,,,,~~~~~~",
+				"~~~~~~~,P_XX_________P...T.......T.....===..P_______X___P===.....TTTT#####P==============P---------------------------------------------........TTT#####TTT|:::::::::::|......T===.T..............T.....===..,,,,~~~~~~",
+				"~~~~~~~,P____________P.................===..P___________P===.....TTTT#####P==============P---------------------------------------------........TTT#####TTT|:::::::::::|.....TT.===T..........==........===..,,,~~~~~~~",
+				"~~~~~~~,P_____________.................===..__XX________P===TT...TTT######PPPPPPPPPPPPPPPP---------------------------------------------.......TTTT#####TTT|||::||||||||..T..TT.=================.T....T===.,,,,~~~~~~~",
+				"~~~~~~~,P_____________.................===..____________P===TT..TTTT#####TTTT..==========----------XXXX---XXXX---XXXX----------XXXX---------------#####TTTT.................T..=================TT.....===.,,,,~~~~~~~",
+				"~~~~~~~,P___X________P.................===..P___________P===TT..TTT######TTTT..==========----------------------------------------------------------++++++TT....................===............==TT.....===.,,,,~~~~~~~",
+				"~~~~~~~,P____________P.................===..P___________P===T....TT######TTTT..==========-----------------------------------------------------------+++++=====================.===............==TT...T.===.,,,~~~~~~~~",
+				"~~~~~~~,P____________P.................===..P___________P===T....TT#####TTTT...===......-----------------------------------------------------------++++++=====================.===............==T......===.,,,~~~~~~~~",
+				"~~~~~~~,P____________P................T===..P___________P===......######TTT....===......----------------------------------------------------------+++++++=====================.===...T........==T......===.,,,~~~~~~~~",
+				"~~~~~~,,PPPPPPPPPPPPPPT...............T===..PPPPPPPPPPPPP===......#####TTTT.WWW===WWW...-----------------------------------------------........TTT#####TTT...............TTT...===..|||||||||||||||...T===.,,,~~~~~~~~",
+				"~~~~~~,,,,.......===....T............TT===..............T===......#####TT...W__===__W...--------------------~~~~~----------------------.........TT#####TT................TTT...===..|:::::::::::::|.T.====.,,,~~~~~~~~",
+				"~~~~~~,,,,.......===.................TT===...............===......#####TTT..W__===__W...--------------------~~~~~----------------------...T.....TT#####TTT|||||||||||||||TT....===..|::::::::::::::...===..,,,~~~~~~~~",
+				"~~~~~~,,PPPPPPPPPPPPPP...............TT===..PPPPPPPPPPPPP===.....T######TTT.W__===___...--------------------~~~~~----------------------.........TT#####TTT|:::::::::::::|TT....===..|::::::::::::::..T===..,,,~~~~~~~~",
+				"~~~~~~,,P____________P.................===..P___________P===....TTT#####TTT.W__===___...--------------------~~~~~----------------------........TTT#####TTT|::::::::::::::......===..|:::::XX::::::|..===...,,,~~~~~~~~",
+				"~~~~~~,,P____________P.................===..P___________P===....TTT#####TTT.W__===__W...--------------------~~~~~----------------------......T.TTT######TT|::::::::::::::.....====..|:::::::::::::|..===...,,,~~~~~~~~",
+				"~~~~~~,,P__X_________P...............T.===..P___________P===....TTT#####TTT.W__===__W...-----------------------------------------------........TTTT#####TT|:::::::::::::|.....===...|:::::::::::::|..===.T.,,,~~~~~~~~",
+				"~~~~~~,,P_____________.................===..____X_______P===....TTT#####TTT.W__===__W...-----------------------------------------------........TTTT#####TT|:::::::::::::|.....===...|:::::::::::::|..===..T,,,~~~~~~~~",
+				"~~~~~~,,P_______X_____.......TTT.......===..____________P===.....TTT#####T..WWW===WWW...-----------------------------------------------WWWWWWWWWTTT#####TT|:::::::::::::|.....===...|:::::::::::::|..===.TT,,,~~~~~~~~",
+				"~~~~~~,,P____________P.....TTTTT.......===..P___________P===......TT#####T.....===......-----------------------------------------------W_______WTTT#####TT|:::::::::::::|....====...|:::::::::::::|=.===TTT,,,~~~~~~~~",
+				"~~~~~~,,P____________P.......TTT.......===..P_______X___P===.......T#####T.....===......-----------------------------------------------W_______WTTT#####TT|:::::::::::::|....===....|:::::::::::::|====...T,,,~~~~~~~~",
+				"~~~~~~,,P____________P.................===.TP___________P===......TT#####TT....===......-----------XXXX---XXXX---XXXX----------XXXX----________WTTT#####T.|:::::::::::::|....===....|:::::::::::::|====T...,,,~~~~~~~~",
+				"~~~~~~,,PPPPPPPPPPPPPP.................===TTPPPPPPPPPPPPP===.....TTT#####TTT...===......-----------------------------------------------________W..T#####TT::::::::::::::|....====...|:::::::::::::|====..T.,,,,~~~~~~~",
+				"~~~~~~,,,........===...................===TTT....TT......===....TTTT#####TTTT..===....T.-----------------------------------------------W_______W..T#####TT::::::::::::::|.....===...|||::||||||||||====....,,,,~~~~~~~",
+				"~~~~~~,,,........===...................===.T.............===...TTTTT#####TTTT..====.....-----------------------------------------------W_______W.TT#####TT|:::::::::::::|.....===.T.TT.............====....,,,,~~~~~~~",
+				"~~~~~~,,,,.......====..................===...............===..TTTTTT#####T.....======...-----------------------------------------------WWWWWWWWW.TTT#####T|:::::::::::::|.....===========.........T===......,,,~~~~~~~",
+				"~~~~~~,,,,........====T................===...............===.TTTTT+++++++++......=====..----XXXX---XXXX---XXXX----------XXXX---XXXX----..........TTT#####T|||::||||||||||......=============T....=====......,,,~~~~~~~",
+				"~~~~~~,,,,.........===T................===.........=================+++++++=......======-----------------------------------------------..........TTT#####TTT..................========================......,,,~~~~~~~",
+				"~~~~~~~,,,.........====................===.......===================+++++++=T.......====-----------------------------------------------..........TTT#####TTT..................===.......============........,,,~~~~~~~",
+				"~~~~~~~,,,..........===................===.....=====================+++++++==......=====-----------------------------------------------..TT...T..TTT#####TTT.........____....====.....T....====____.........,,,~~~~~~~",
+				"~~~~~~~,,,..........====....T.T...TT...===...=======..............TT#####.====...=====..-X------------------------------------------X--...........TT#####~~~~~~~~~~~~____~~~~~~~~~~~~~~~~~~~~~~____~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~,,,...........===..........TT...===.=======................TT#####TT===..=====...--------------------------------------------WWW__WWWWW....TTT####~~~~~~~~~~~~____~~~~~~~~~~~~~~~~~~~~~~____~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~,,,...........====.........T....=========.................TTT#####TT=========....--------------------------------------------W________W..TTTT######T..........____..T===...........T....____.........,,,~~~~~~~",
+				"~~~~~~~,,,............========================......PPP__PPPP...TTTT#####TTT======...TTT=T..........WWW__WWWW...WWWW__WWWWWWW__WWWW.W________W..TTTT#####TT................====..........TT.................,,,~~~~~~~",
+				"~~~~~~~,,,.............=====================........P_______P...TTTT#####TTTT====..TTTT========.....W_______W...W________WW_______W.W________W.TTTTT#####TTT...............===...........TT.................,,,~~~~~~~",
+				"~~~~~~~,,,..TTT........===================..........P_______P..TTTTT#####TTTT===..TTTTTT============W_______W...W________WW_______WTW________W.TTTT######TTT...............===..........TTT.................,,,~~~~~~~",
+				"~~~~~~~,,,..TTT.........PPP__PPPP...................P_______P..TTTTT#####TTTTTT...TTTT###TTT..======W_______WTT.W________WW_______WTW________WTTTTT#TTTTTTTT|||||||||||||..===...||||||||||||||.............,,,~~~~~~~",
+				"~~~~~~~,,,..TTT.........P_______P...................P_______P...TTTT#####TTTTTTTTTT##########TTTTTT=W_______W==TW________WW_______WTW________WTTTTTTTTTTTTTT|:::::::::::|..===...|::::::::::::|.............,,,~~~~~~~",
+				"~~~~~~,,,,..............P_______P............T......P_______P...TTTT####TTTTTTTT###############TTTTTWWWWWWWWW===W________WWWWWWWWWWTWWWWWWWWWWT#####TTTTTTTT|:::::::|::::..===...|:::::::::::::.........T...,,,~~~~~~~",
+				"~~~~~~,,,,..............P_______PT..................PPPPPPPPP...TTTT###TTTTTT###################TTTTTTTTTTTTT===WWWWWWWWWWTTTTT#####TTTTTTTTT#########TTTTTT|::|||::|::::..===...|:::::::::::::....T...TT...,,,~~~~~~~",
+				"~~~~~~,,,,..............P_______PT............TT.................TTT##TTTTT#######################TT########+===####TTTTTTT############T################TTTT|::::|::|:::|..===...|::::::::::::|........TT...,,,~~~~~~~",
+				"~~~~~~,,,...............P_______PTTT......TTTTTT................T.TT##TTTT#############T####################++=+#########################################TTT|::::|::::|:|T.===...|::::::::::::|.............,,,~~~~~~~",
+				"~~~~~~,,,....T.........TPPPPPPPPPTTTTT...TTTTTTTT............TTTTTTT##TTTTTT########TTTTTTTT################++++#########################################TTT|:::::::::|:|..===...|::::::::::::|............T,,,~~~~~~~",
+				"~~~~~~,,,............TTTTTTT===TTTTTTTTTTTTTTTTTT....TTT....TTTTTTTTT#TTTTTTTT###TT.TTTTTT.TT###############++++################################TT#######TTT::|||::|||::|..===..T|::::::::::::|.............,,,~~~~~~~",
+				"~~~~~~,,,.....T.....TTTTTTTT===TTTTTTTTTTT####TTTT.TTTTTTT.TTTTTTTTTTTTTTTTTTTTTTTT........TTTT#############++++################TT############TTTTTTT###TTTT::::::::::::|..===...|::::::::::::|.............,,,~~~~~~~",
+				"~~~~~,,,,T....T....TTTTTTTTT===TTTTT############TTTTTTTTT########TTTTTTTTTTTTTTTTT.........TTTTT#####TTTTTTT===+TTT#########TTTTTTTTT###TTTTTTTTTTTTTTTTTTTT|:::::::::::|..===..T|::::::::::::|.....TTT.....,,,~~~~~~~",
+				"~~~~~#,,,TTTTTTTT###########===+#################TTTTTT#############TTTT~~~~~TTTTT..........TTTTTTTTTTTTTTTT===TTTTTTTTTTTTTTTTTTTTTTT..TTTTTTTT..TTTTTTTTTT|:::::::::::|..===...|::::::::::::|....TTTT.....,,,~~~~~~~",
+				"~~~~~###,TTTTTTT############++++########################################~~~~~TTTT...........TTTTTTTTTTT.TTTT===T.TTTTTTTTTTTT.TTTTTTT....TTTTTTT...TTTTTTTTT|||::||||||||..===...|::::::::::::|....TTTT.....,,,~~~~~~~",
+				"~~~~~####TTTTT##############++++########################################~~~~~TTTTT.....T..=..TTTTTTTTT=...TT===..TTTTTTTTTTT..........=...........TTTTTTT#TTTTT............===...|||::|||||||||.....TT......,,,,~~~~~~",
+				"~~~~~#######################++++###########T############################~~~~~TTWWWWWWWWW.===WWWWWWWWW===WWWW===W..TTTTTTTTT=WWWWWWWWW===WWWWWWWWWTTTT#####TTT............T.===.........................T....,,,,~~~~~~",
+				"~~~~~#######################++++#####TTTTTTTTT############TTTTTT########~~~~~TTW_______W.===W_______W===W___===W....TTTTTT==W_______W===W_______WTTTT#####TT|||||||||||.TTT===........................T.....,,,,~~~~~~",
+				"~~~~~##############TTTTTTTTT===+TTTTTTTTTTTTTTTT########TTTTTTTTTTT#####~~~~~TTW_______W.===W_______W===W___===W.TT......===W_______W===W_______WTTT######TT|:::::::::|.TTT===.TT.........T........T.........,,,~~~~~~",
+				"~~~~~,#################TTTTT===TTTTTTTTT.........TTTTTTTTTTTTTTTTTTTTTTT~~~~~TTW_______W.===W_______W===W___===W.........===W_______W===W_______WTTT#####TTT|::::::::::.TT.===.TT.|||||||||..................,,,~~~~~~",
+				"~~~~~,#################TTTTT===TTT===========...|.|T|T|T|TT..TTTTTTTT..T~~~~~T.W_______W.===W_______W===W___===W.........===W_______W===W_______WTTT#####TTT|::::::::::.T..===.T..|:::::::|.TT...............,,,~~~~~~",
+				"~~~~~,##PPPPPPPP#######TTTTT===TTT===========...|.|T|T|T|T..T......X....~~~~~..W_______W.===W_______W===W___===W..T......===W_______W===W_______WTTT#####TTT::::::::::|.X.===.....|::::::::TWWWWWWWWWWWWW....,,,~~~~~~",
+				"~~~~~,##P------P#######..TT.===T.T===========...|.|.|.|.|...............~~~~~..W_______WT===W_______W===W___===W.TT......===W_______W===W_______WTTT#####TTT::::::::::|...===.....|::::::::TW___________W....,,,~~~~~~",
+				"~~~~~,##P------P#######.....===...==XXXXXXX==TT.........................~~~~~..W_______W.===W_______W===W___===W.TT......===W_______W===W_______W.TT#####TTT|:::::::::|..====.....|:::::::|TW_XX________W....,,,,~~~~~",
+				"~~~~~,##P------P#######.....===...==XXXXXXX==TWWWWWWWWWWW...............~~~~~.TWWW__WWWW.===WWW__WWWW===WWW_===W.TT......===WWW__WWWW===WWW__WWWW.TT#####TT.|:::::::::|..====.....|:::::::|.W___________W.T..,,,,~~~~~",
+				"~~~~~~##P------P#######.....===.T.==XXXXXXX==TW_________W.|||||||||||||.~~~~~.TT.........===T........===....===..T.......===.........===............#####T..|||::||||||.====......|:::::::|.____________WTTT.,,,,~~~~~",
+				"~~~~~~##P------P#######.....===...===========TW_________W.|T.........T|.~~~~~.T..T...T...===TT.......===....===..........===........T===....T.....TT#####TT..T..TTT...T=====......|||::||||.____________WTTT..,,,~~~~~",
+				"~~~~~~##P------P#######.....===...===========.W_________W.|T....X...X.|X~~~~~...::::::...===TT.......===....===.......T..===.::::::.T===..........TT#####TT.....TTT..======...========......W________XX_W.....,,,~~~~~",
+				"~~~~~~##PPP--PPP#######.....===...===========.W_________WT|T.XX.T.....|.~~~~~...::::::...===T........==-----===-----------==.::::::..===..WWWWWWWW==++++==================================..W____X______W.....,,,~~~~~",
+				"~~~~~~#####,,##########T....===...===========.W_________WT|..X..........~~~~~............===...TTTTT.==-----===-----------==.........===..W_XX___===++++====================================W___________W.....,,,~~~~~",
+				"~~~~~~####,,,,#########T....===......T........W_________W.|.............~~~~~......T.....===..TTTTTTT==-------------------==.........===..______====++++=======================....TT=======WWWWWWWWWWWWW....,,,,~~~~~",
+				"~~~~~~#####,,,,,#######...T.====.X..TT........W_________W.|...........|.~~~~~............===..TTTTTTT==-------------------==.........===.._______===+++++TTT..................T...TTTT...========............,,,,~~~~~",
+				"~~~~~~######,,,,,#####PPPPPP====PPPPPP.......===WW__WWWWW.|.X.X...X...|X~~~~~..........T.===..TTTTTTT==-------XXXX--------==WWWWWWWWWWW=..W____X_W==#####TTT.......................TTT..................TT...,,,,~~~~~",
+				"~~~~~~########,,,,####P______===_____P.......===........T.|T......X...|.~~~~~............===...TTTTTT==-------XXXX--------==W_________W=..W____X_W..#####TT....T.........T..........T............TT....TTT...,,,~~~~~~",
+				"~~~~~~########,,,#####P_XXXX_____X___P.......===........TT.......T....|.~~~~~.......T....===....TTTT.==-------XXXX--------==W_XX______W=..WWWWWWWWTT#####TT...TT.................................T.....TTT...,,,~~~~~~",
+				"~~~~~~########,,,#####P__________X___P.......===.......TTTT...........|.~~~~~.....TTTT...===.........==-------XXXX--------==__________W=...........T#####TTWWWWW__WWWWW..........................T.....TT....,,,~~~~~~",
+				"~~~~~~#######,,,######P_______X____X_P.......===.......TTT|...XX......|.~~~~~.....TTTT...===.......T.==-------------------==_______X__W=..........TT#####TTW__________W.....T...............................,,,,~~~~~~",
+				"~~~~~~#######,,,######P_______X______P.......===.......TT.|........X..|.~~~~~......TT....===.........==-------------------==W_______X_W=..TT.....TTT######TW__________W...||||||..|||||...........T.........,,,,~~~~~~",
+				"~~~~~~######,,,,######P_XXXX__X______P.......===.........X|...........|T~~~~~............===.........==-------------------==W____X____W=.TTT.....TTTT#####TW__________W...|TTT........|.....................,,,,~~~~~~",
+				"~~~~~~#######,,,,,####P____X______XX_P.------===-------...|....X......|T~~~~~......T.....===.T...T...==-------------------==WWWWWWWWWWW=.TT.....TTTTT#####TW__________W...|TT.........|.............WW__WWW.,,,~~~~~~~",
+				"~~~~~~########,,,,,###P___________X__P.------===-------...|||||..||||||.~~~~~............===.........==-------------------==.........===.........TTTT#####TW__________W...|TT.........|........TT...W_____W.,,,~~~~~~~",
+				"~~~~~~##########,,,,##P______XXX_____P.------===-------..T.........T....~~~~~======================================================================TT#####TW__________WT..TT..........|......TTTT...W_____W.,,,~~~~~~~",
+				"~~~~~~~~~,,,......,,..P_XX_____X_____P.------===-------.TT....T.........++++========================================================================T#####TW__________W...............|...T...TTT...W_____W,,,,~~~~~~~",
+				"~~~~~~~~~,,,......,,..P______________P.------===-----===================+++==========================================================================#####TWWWWWWWWWWWW...|...........|.......TTT...W_____W,,,,~~~~~~~",
+				"~~~~~~~~~,,,.T....,,,.P______________P.------===-----===================++++========================================================================#####TTTT.............|...........|.......TT....WWWWWWW,,,,~~~~~~~",
+				"~~~~~~~~~,,,.......,,TPPPPPPP===PPPP=====----===-----===================+++++======================================================================T#####TTTT......TTT...T|T..........|...T................,,,~~~~~~~~",
+				"~~~~~~~~,,,,.......,,........===....=====----===-------.....TTTTT.......~~~~~............===..TT.....===.................===.........===T.....TTTTT######TT~~~~~~..TTT..TT|...........|T...................,,,~~~~~~~~",
+				"~~~~~~~~,,,,.......,,,.......===....=====----===-------.....TTTTTTT.....~~~~~............===..TT.....===.................===.........===T....TTTTTT#####TTT~~~~~~T.TTT..TT|||||||||||||....................,,,~~~~~~~~",
+				"~~~~~~~~,,,,.......T,T...T...===.......------===-------.....TTTTTT..T...~~~~~..WWW__WWWW.===WWW__WWWW===WWW__WWWW...WWW__WWWW...WWW__WWWW....TTTTT######TTT~~~~~~..TT....T.................................,,,~~~~~~~~",
+				"~~~~~~~~,,,........TTTT.TTT..===.......------===-------.....TT..........~~~~~..W_______W.===W_______W===W_______W...W_______W...W_______W....TTTTT######TTT~~~~~~...............TT....TTT..................,,,~~~~~~~~",
+				"~~~~~~~,,,,........TT........===...T.........===........................~~~~~..W_______W.===W_______W===W_______W|TTW_______W|..W_______W....TTTTT#####TTTTT.................T.......TTTT..................,,,,~~~~~~~",
+				"~~~~~~~,_____________________===_____________===________________________~~~~~..W_______W.===W_______W===W_______W|T.W_______W|..W_______W...WWWWWWW####TTTTT..........................TTT............T.....,,,,~~~~~~~",
+				"~~~~~~~,________________________________________________________________~~~~~..W_______W.===W_______W===W_______W|T.W_______W|..W_______W.T.W_____W####TTTT................................................,,,,~~~~~~~",
+				"~~~~~~~,________________________________________________________________~~~~~..W_______W.===W_______W===W_______W|..W_______W|TTW_______W...______W####TTTT.................................................,,,~~~~~~~",
+				"~~~~~~,,________________________________________________________________~~~~~..W_______W.===W_______W===W_______W...W_______W.TTW_______W...______W####TTTT.................................................,,,~~~~~~~",
+				"~~~~~~,,________________________________________________________________~~~~~..WWWWWWWWWT===WWWWWWWWW===WWWWWWWWWT..WWWWWWWWW.TTWWWWWWWWW...W_____W####TTT..................................................,,,~~~~~~~",
+				"~~~~~~,,________________________________________________________________~~~~~.....T..TTT.===.........===.................===.........===....WWWWWWW####TT...................................................,,,,~~~~~~",
+				"~~~~~~,,,....____....................._____..............____...........~~~~~........TTT.===..::::::.===..............::::::.........===....TTT..T######TT..................................................,,,,~~~~~~",
+				"~~~~~~,,,....____....................._____..............____...........~~~~~........TT..===..::::::T===..T...........::::::.........===....TTT...T#####TTT.................................................,,,,~~~~~~",
+				"~~~~~~,,,....____....................._____.....,,,,,,,,,____,,,,.......~~~~~.......XX...===.......TT===TTTT.............===.........X==,,,,,,,,,,,#####TTTT.................................................,,,~~~~~~",
+				"~~~~~~,,,....____....................._____..,,,,,,,,,,,,____,,,,,,,,,..~~~~~,,,,,,,,,,...=......X....=.TTTT............XX=.......,,,,=,,,,,,,,,,,,######TTT..,,,,,,,,,,,,,,.................................,,,~~~~~~",
+				"~~~~~~,,,....____....................._____,,,,,,,,,,,,,,_~__,,,,,,,,,,,~~~~~,,,,,,,,,,,,,,...............T............TT......,,,,,,,,,,,,,,,,,,,,,#####,,,,,,,,,,,,,,,,,,,,,,,.............................,,,,~~~~~",
+				"~~~~~~,,,....____...,,,,,,,,,,,,,....._____,,,,,,,,~~~~~~__~_~,,,,,,,,,,~~~~~,,,,,,,,,,,,,,,,,.........,,,,,,,,,,,,,,,,,....,,,,,,,,,,,,,~~~~~~~~~,,#####,,,,,,,,,,,,,,,,,,,,,,,,,,......,,,,,,,,,,,,,,,,,,,,,,,,~~~~~",
+				"~~~~~~,,,,,,.____,,,,,,,,,,,,,,,,,,,,,_____,,,,,~~~~~~~~~____~~~~~~,,,,,~~~~~~~~~~~~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~~~~~~~~~~~~~###,,,,,,,,~~~~~~~~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~",
+				"~~~~~~,,,,,,,____,,,,,,,,,,,,,,,,,,,,,_____,,~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~~~~",
+				"~~~~~~,,,,,,,____,,,,,,~~~~~~~,,,,,,,,_____~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,,,,~~~~~~~~~~~,,,,,,,,,,~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~,,,,,,,,,,,,~~~~~~~~~~~~~~~~,,,,,~~~~~",
+				"~~~~~~~~~,,,,____~~~~~~~~~~~~~~~~~~~~~_____~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~____~~~~~~~~~~~~~~~~~~~~~_S_S_~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~_S_S_~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~_____~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+				"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
 			]
 		},
 		{
@@ -447,94 +2939,8 @@
 			"musica": "cemiterio"
 		},
 		{
-			"id": "cap7",
-			"titulo": "Capítulo 7 — Ilha da Fome: O Paraíso Devastado",
-			"descricao": "Um resort de praia arrasado onde todo mundo luta pela última comida. Cuidado com o que parece baú.",
-			"objetivo": "Protejam a comida, não abram baús sem olhar e derrotem O Dono da Despensa.",
-			"chefe": "dono_despensa",
-			"dificuldade": 2.8,
-			"tema": "ilha",
-			"musica": "ilha",
-			"emboscada": [
-				"faminto",
-				"faminto",
-				"catador",
-				"ladrao"
-			],
-			"ambiente": {
-				"fundo": "0c0604",
-				"luz": "c99a6a",
-				"luz_forca": 0.42,
-				"neblina": "2a1608",
-				"neblina_densidade": 0.016,
-				"sol": "ffb070",
-				"sol_forca": 0.55,
-				"tinta_chao": "c2a477",
-				"tinta_parede": "9a7a5a",
-				"tochas": "ff9a3c"
-			},
-			"introducao": [
-				"TEXTO PROVISÓRIO — troquem pela história de vocês.",
-				"A cova do Coveiro não tinha fundo. Vocês caíram, caíram... e acordaram numa praia.",
-				"Era um paraíso. Agora é a Ilha da Fome: cada maçã vale uma briga."
-			],
-			"final": [
-				"O Dono da Despensa caiu em cima das próprias caixas.",
-				"Do outro lado da praia, uma floresta. E alguém gritando: \"Que comece a competição!\" (continua no Capítulo 8)"
-			],
-			"legenda": "# parede · . chão · S início · Ilha da Fome: C catador · F dupla de famintos · L ladrão · K cozinheiro · G guardião da despensa · P arremessador de pães · M mímico (finge ser baú) · R corredor · A armadilhador · D desafiador · T gladiador · Y apoiador · W atirador · (e as letras antigas: z zumbi, a arqueiro...) · ! emboscada · $ baú · B chefe · c comida · p vida",
-			"mapa": [
-				"############################################################################",
-				"############################################################################",
-				"###############..c...........#####...............###########################",
-				"###############.............C#####...L......F....####.........c#############",
-				"###############...!..........#####.....K.........####........G.#############",
-				"###############..............#####...............####.....C....#############",
-				"###############................................................#############",
-				"###############..K...................!...$...............!.....#############",
-				"###############...........$..#####...............####..........#############",
-				"###############......L.......#####..........P..C.####P..L......#############",
-				"###############....G.........#####......c........####..........#############",
-				"###############......F.......###########..###########..........#############",
-				"#####################..#################..###########......$...#############",
-				"#####################..#################..###############..#####..........##",
-				"#####################..#################..###############..#####..........##",
-				"#####################..############.....$........########..#####..........##",
-				"###############................####.C............########..#####..........##",
-				"###############................####...p..........########..#####..........##",
-				"##.........####..c.............####..............########..#####..........##",
-				"##.........####...P............####............!.########..#####..........##",
-				"##.........####..M.............####..............########..#####..........##",
-				"##.S..S....####...........................................................##",
-				"##...................................................................B....##",
-				"##..........................C..####........G.....########..#####..........##",
-				"##.........####......F.......C.####...........K..########..#####..........##",
-				"##.S..Sc...####..p........!....####..F..M........########..#####..........##",
-				"##.........####................####.........c....########..#####..........##",
-				"##...c.....####................####............P.########..#####..........##",
-				"#####################..############..............########..#####..........##",
-				"#####################..#################..###############..#####..........##",
-				"#####################..#################..###############..#####..........##",
-				"#####################..#################..###############..#####..........##",
-				"###############F.C...........###########..###########..........#####..######",
-				"###############..............#####............P.#####..........#####..######",
-				"###############..............#####........F.....#####..p.......#####..######",
-				"###############..............#####.......p......#####...M......#####..######",
-				"###############......c...L...#####..........c..................#####..######",
-				"###############.......................c........................#####..######",
-				"###############..............................K..#####F.........#############",
-				"###############..............#####..............#####..........#############",
-				"###############.p............#####.............L#####..c...P...#############",
-				"###############..P...........#####..............#####...C......#############",
-				"###############..............#####..............############################",
-				"############################################################################",
-				"############################################################################",
-				"############################################################################"
-			]
-		},
-		{
 			"id": "cap8",
-			"titulo": "Capítulo 8 — Ilha da Fome: A Floresta da Competição",
+			"titulo": "Capítulo 7 — Ilha da Fome: A Floresta da Competição",
 			"descricao": "Uma floresta virou arena: armadilhas no chão, flechas envenenadas e um campeão invicto.",
 			"objetivo": "Olhem onde pisam, separem o Desafiador do grupo e derrotem O Campeão da Arena.",
 			"chefe": "campeao",

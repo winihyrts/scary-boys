@@ -1,0 +1,917 @@
+extends Node3D
+## Missão de um ato com mapa aberto (Ilha da Fome): objetivos em sequência, puzzles, portões, registros
+## dos moradores, pontos de retorno (fogueiras) e seta que guia até o próximo objetivo.
+## Os dados vêm do capítulo ("missao": areas, objetos, etapas, portoes), gerados por ferramentas/mapa_ilha_ato1.py.
+## O anfitrião decide tudo; os outros recebem o estado em _sync.
+##
+## Tipos de etapa: ler, investigar, coletar, moradores, rastro, usar, sequencia, alavancas, chegar.
+## Tipos de objeto: registro, investigar, coletar, morador, rastro, usar, lampiao, alavanca, alavanca_atalho,
+##                  fogueira, deco_texto (bau e comida viram itens no chão, feitos pelo world.gd).
+
+const CELL := 2.0
+const ALCANCE := 2.6 # metros pra interagir
+const GOLD := Color(1.0, 0.82, 0.3)
+const FONT := preload("res://assets/ui/Bungee.ttf")
+
+var world: Node3D
+var data: Dictionary
+var objs := {} # id → objeto (Dictionary)
+var etapas: Array = []
+var areas: Array = []
+var portoes := {} # nome → [[x, y], ...]
+var etapa_de := {} # id do objeto → índice da etapa
+
+# estado (o anfitrião manda pra todos)
+var step := 0
+var feito := {}
+var lidos := {}
+var abertos := {}
+var seq: Array = []
+var fogo := ""
+var fim := false
+
+# visual
+var _nodes := {} # id → Node3D
+var _marks := {} # id → marcador flutuante
+var _gate_nodes := {} # portão → {body, visual}
+var _lights := {} # id → OmniLight3D
+var _blades: Node3D
+var _arrow: MeshInstance3D
+var _target_mark: MeshInstance3D
+var _t := 0.0
+var _check := 0.0
+var _respawn_t := -1.0
+var _area_atual := -1
+
+# HUD
+var _prompt: Label
+var _banner: Label
+var _banner_t := 0.0
+var _reader: PanelContainer
+var _reader_title: Label
+var _reader_sub: Label
+var _reader_text: Label
+var _counter: Label
+
+func setup(w: Node3D) -> void:
+	world = w
+	name = "Missao"
+	data = w.chapter.get("missao", {})
+	etapas = data.get("etapas", [])
+	areas = data.get("areas", [])
+	portoes = data.get("portoes", {})
+	for o in data.get("objetos", []):
+		objs[str(o["id"])] = o
+	for i in etapas.size():
+		for o in _objs_of_step(i):
+			etapa_de[str(o["id"])] = i
+
+func _ready() -> void:
+	for id in objs:
+		_build_obj(objs[id])
+	for gname in portoes:
+		_build_gate(gname)
+	_arrow = MeshInstance3D.new()
+	var am := PrismMesh.new()
+	am.size = Vector3(0.9, 1.3, 0.12)
+	_arrow.mesh = am
+	var amat := StandardMaterial3D.new()
+	amat.albedo_color = Color(1.0, 0.85, 0.3, 0.85)
+	amat.emission_enabled = true
+	amat.emission = Color(1.0, 0.7, 0.2)
+	amat.emission_energy_multiplier = 1.4
+	amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_arrow.material_override = amat
+	_arrow.visible = false
+	add_child(_arrow)
+	_target_mark = _diamond(Color(1.0, 0.85, 0.3), 0.7)
+	_target_mark.visible = false
+	add_child(_target_mark)
+	_apply_visuals()
+
+func build_hud(root: Control) -> void:
+	_counter = Label.new()
+	_counter.add_theme_font_size_override("font_size", 16)
+	_counter.add_theme_constant_override("outline_size", 6)
+	_counter.add_theme_color_override("font_outline_color", Color.BLACK)
+	_counter.add_theme_color_override("font_color", Color(0.95, 0.88, 0.7))
+	_counter.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_counter.position = Vector2(0, 46)
+	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_counter)
+	_prompt = Label.new()
+	_prompt.add_theme_font_size_override("font_size", 22)
+	_prompt.add_theme_constant_override("outline_size", 8)
+	_prompt.add_theme_color_override("font_outline_color", Color.BLACK)
+	_prompt.add_theme_color_override("font_color", GOLD)
+	_prompt.set_anchors_preset(Control.PRESET_CENTER)
+	_prompt.position = Vector2(-400, 150)
+	_prompt.size = Vector2(800, 40)
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_prompt)
+	_banner = Label.new()
+	_banner.add_theme_font_override("font", FONT)
+	_banner.add_theme_font_size_override("font_size", 44)
+	_banner.add_theme_constant_override("outline_size", 12)
+	_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_banner.add_theme_color_override("font_color", Color(1.0, 0.9, 0.65))
+	_banner.set_anchors_preset(Control.PRESET_CENTER)
+	_banner.position = Vector2(-600, -200)
+	_banner.size = Vector2(1200, 60)
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.modulate.a = 0.0
+	root.add_child(_banner)
+	# leitor de registros e pistas
+	_reader = PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.93, 0.87, 0.72, 0.97)
+	st.border_color = Color(0.45, 0.3, 0.15)
+	st.set_border_width_all(4)
+	st.set_corner_radius_all(6)
+	st.content_margin_left = 34
+	st.content_margin_right = 34
+	st.content_margin_top = 24
+	st.content_margin_bottom = 20
+	_reader.add_theme_stylebox_override("panel", st)
+	_reader.set_anchors_preset(Control.PRESET_CENTER)
+	_reader.custom_minimum_size = Vector2(760, 0)
+	_reader.position = Vector2(-380, -260)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	_reader.add_child(box)
+	_reader_sub = Label.new()
+	_reader_sub.add_theme_font_size_override("font_size", 15)
+	_reader_sub.add_theme_color_override("font_color", Color(0.45, 0.32, 0.18))
+	box.add_child(_reader_sub)
+	_reader_title = Label.new()
+	_reader_title.add_theme_font_override("font", FONT)
+	_reader_title.add_theme_font_size_override("font_size", 28)
+	_reader_title.add_theme_color_override("font_color", Color(0.3, 0.18, 0.08))
+	box.add_child(_reader_title)
+	_reader_text = Label.new()
+	_reader_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reader_text.custom_minimum_size = Vector2(690, 0)
+	_reader_text.add_theme_font_size_override("font_size", 19)
+	_reader_text.add_theme_color_override("font_color", Color(0.18, 0.12, 0.07))
+	box.add_child(_reader_text)
+	var hint := Label.new()
+	hint.text = "[%s] ou clique para fechar" % Data.key_name("interagir")
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_color_override("font_color", Color(0.45, 0.32, 0.18))
+	box.add_child(hint)
+	_reader.visible = false
+	_reader.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed:
+			_reader.visible = false)
+	root.add_child(_reader)
+	_update_texts()
+
+# ---------- Consultas ----------
+
+var _closed_cache := {}
+var _closed_key := -1
+
+## Célula de portão fechado (conta como parede pros monstros e pro mapa).
+func closed_cell(x: int, y: int) -> bool:
+	if _closed_key != abertos.size():
+		_closed_key = abertos.size()
+		_closed_cache.clear()
+		for gname in portoes:
+			if not abertos.has(gname):
+				for c in portoes[gname]:
+					_closed_cache[Vector2i(int(c[0]), int(c[1]))] = true
+	return _closed_cache.has(Vector2i(x, y))
+
+func _objs_of_step(i: int) -> Array:
+	var st: Dictionary = etapas[i]
+	var out := []
+	match str(st["tipo"]):
+		"ler", "usar":
+			if objs.has(str(st["alvo"])):
+				out.append(objs[str(st["alvo"])])
+		"sequencia":
+			for id in st["ordem"]:
+				out.append(objs[str(id)])
+		"alavancas", "investigar", "coletar", "moradores", "rastro":
+			for id in objs:
+				if str(objs[id].get("grupo", "")) == str(st.get("grupo", "")):
+					out.append(objs[id])
+	return out
+
+func area_name(i: int) -> String:
+	return str(areas[i]["nome"]) if i >= 0 and i < areas.size() else ""
+
+func area_at(pos: Vector3) -> int:
+	var cx := int(pos.x / CELL)
+	var cy := int(pos.z / CELL)
+	for i in areas.size():
+		var r: Array = areas[i]["rect"]
+		if cx >= int(r[0]) and cx <= int(r[2]) and cy >= int(r[1]) and cy <= int(r[3]):
+			return i
+	return -1
+
+func cell_pos(o: Dictionary) -> Vector3:
+	return Vector3(float(o["cel"][0]) * CELL + CELL / 2.0, 0, float(o["cel"][1]) * CELL + CELL / 2.0)
+
+func current() -> Dictionary:
+	return etapas[step] if step < etapas.size() else {}
+
+func _group_count(grupo: String) -> Array:
+	var n := 0
+	var total := 0
+	for id in objs:
+		if str(objs[id].get("grupo", "")) == grupo:
+			total += 1
+			if feito.has(id):
+				n += 1
+	return [n, total]
+
+func _step_done(i: int) -> bool:
+	var st: Dictionary = etapas[i]
+	match str(st["tipo"]):
+		"ler": return lidos.has(str(st["alvo"]))
+		"usar": return feito.has(str(st["alvo"]))
+		"investigar", "coletar", "moradores":
+			return int(_group_count(str(st["grupo"]))[0]) >= int(st.get("n", 1))
+		"rastro":
+			var c: Array = _group_count(str(st["grupo"]))
+			return int(c[0]) >= int(c[1])
+		"sequencia", "chegar": return feito.has(str(st["id"]))
+		"alavancas":
+			for gname in st["portoes"]:
+				if not abertos.has(str(gname)):
+					return false
+			return true
+	return false
+
+## Próxima migalha do rastro (a de menor ordem que falta).
+func _next_trail(grupo: String) -> String:
+	var best := ""
+	var best_o := 9999
+	for id in objs:
+		var o: Dictionary = objs[id]
+		if str(o.get("grupo", "")) == grupo and not feito.has(id) and int(o.get("ordem", 0)) < best_o:
+			best_o = int(o["ordem"])
+			best = id
+	return best
+
+## Dá pra mexer nesse objeto agora? (mesma área da etapa atual, ou etapa que já passou)
+func _allowed(id: String) -> bool:
+	var o: Dictionary = objs[id]
+	var tipo := str(o["tipo"])
+	if tipo in ["registro", "deco_texto", "alavanca_atalho", "fogueira"]:
+		return true
+	if not etapa_de.has(id):
+		return false
+	var i: int = etapa_de[id]
+	if i <= step:
+		return true
+	var cur: Dictionary = current()
+	return not cur.is_empty() and int(etapas[i]["area"]) == int(cur["area"]) and tipo in ["investigar", "coletar", "morador", "rastro"]
+
+func _interactable(id: String) -> bool:
+	var o: Dictionary = objs[id]
+	match str(o["tipo"]):
+		"registro", "deco_texto": return true
+		"fogueira": return false
+		"alavanca_atalho": return not abertos.has(str(o["portao"]))
+		"investigar", "coletar", "morador", "usar":
+			return not feito.has(id)
+		"rastro":
+			return not feito.has(id) and _next_trail(str(o["grupo"])) == id
+		"lampiao":
+			return not feito.has(str(etapas[etapa_de[id]]["id"])) if etapa_de.has(id) else false
+		"alavanca":
+			return etapa_de.has(id) and not _step_done(etapa_de[id])
+	return false
+
+## O que está mais perto do jogador pra apertar F.
+func nearest(pos: Vector3) -> String:
+	var best := ""
+	var best_d := ALCANCE
+	for id in objs:
+		if not _interactable(id):
+			continue
+		var d := Vector2(pos.x, pos.z).distance_to(Vector2(cell_pos(objs[id]).x, cell_pos(objs[id]).z))
+		if d < best_d:
+			best_d = d
+			best = id
+	return best
+
+# ---------- Interação ----------
+
+const VERBO := {"registro": "Ler", "deco_texto": "Ler", "investigar": "Investigar", "coletar": "Pegar", "morador": "Falar com",
+	"rastro": "Examinar", "usar": "Usar", "lampiao": "Acender", "alavanca": "Puxar", "alavanca_atalho": "Puxar"}
+
+func interact() -> void:
+	if _reader and _reader.visible:
+		_reader.visible = false
+		return
+	var p: Node3D = world.local_player
+	if not is_instance_valid(p) or p.downed:
+		return
+	var id := nearest(p.position)
+	if id == "":
+		return
+	var o: Dictionary = objs[id]
+	match str(o["tipo"]):
+		"registro":
+			_read(str(o["nome"]), "Registro %d de 6 · %s" % [int(o.get("numero", 0)), str(o.get("local", ""))], str(o["texto"]))
+		"deco_texto":
+			_read(str(o["nome"]), "", str(o["texto"]))
+			return
+	Net.call_host(self, "_request", [id])
+
+func _read(title: String, sub: String, text: String) -> void:
+	if _reader == null:
+		return
+	_reader_title.text = title
+	_reader_sub.text = sub
+	_reader_sub.visible = sub != ""
+	_reader_text.text = text
+	_reader.visible = true
+	Som.play("pegar", null, 0.6)
+
+func reading() -> bool:
+	return _reader != null and _reader.visible
+
+@rpc("any_peer", "reliable")
+func _request(id: String) -> void:
+	if not Net.is_host() or fim or not objs.has(id):
+		return
+	var who := Net.sender_id()
+	var o: Dictionary = objs[id]
+	var tipo := str(o["tipo"])
+	if not _interactable(id):
+		return
+	var msg := ""
+	var reader := false
+	if not _allowed(id):
+		var cur: Dictionary = current()
+		Net.call_peer(self, who, "_feedback", ["Ainda não... Objetivo: %s" % str(cur.get("texto", "")), "", false])
+		return
+	match tipo:
+		"registro":
+			lidos[id] = true
+		"investigar", "morador":
+			feito[id] = true
+			msg = str(o.get("texto", ""))
+			reader = true
+		"coletar":
+			feito[id] = true
+			var c: Array = _group_count(str(o["grupo"]))
+			msg = "%s (%d/%d) — %s" % [str(o["nome"]), c[0], c[1], str(o.get("texto", ""))]
+		"rastro":
+			feito[id] = true
+			msg = str(o.get("texto", ""))
+		"usar":
+			if etapa_de.get(id, 999) != step:
+				Net.call_peer(self, who, "_feedback", ["Ainda não dá. Objetivo: %s" % str(current().get("texto", "")), "", false])
+				return
+			feito[id] = true
+			msg = str(o.get("texto", ""))
+		"alavanca_atalho":
+			abertos[str(o["portao"])] = true
+			msg = str(o.get("texto", ""))
+		"lampiao":
+			var st: Dictionary = etapas[etapa_de[id]]
+			if etapa_de[id] != step:
+				Net.call_peer(self, who, "_feedback", ["Um lampião apagado. Deve haver uma ordem certa pra acender...", "", false])
+				return
+			if id in seq:
+				return
+			seq.append(id)
+			var ordem: Array = st["ordem"]
+			if str(ordem[seq.size() - 1]) != id:
+				seq.clear()
+				msg = "Os lampiões se apagam... essa não era a ordem certa."
+			elif seq.size() == ordem.size():
+				feito[str(st["id"])] = true
+				msg = "Os quatro lampiões brilham juntos. Um mecanismo estala no portão dos fundos!"
+			else:
+				msg = "%s aceso (%d/%d)." % [str(o["nome"]), seq.size(), ordem.size()]
+		"alavanca":
+			var mexeu := []
+			for gname in o["alterna"]:
+				var gn := str(gname)
+				if abertos.has(gn):
+					abertos.erase(gn)
+				else:
+					abertos[gn] = true
+				mexeu.append(gn)
+			msg = "Clanc! %s" % ", ".join(mexeu.map(func(g): return "%s %s" % [GATE_NAMES.get(g, g), "abriu" if abertos.has(g) else "fechou"]))
+	_advance()
+	_broadcast(id, msg, reader, who)
+
+## Avança as etapas que já estão cumpridas.
+func _advance() -> void:
+	while step < etapas.size() and _step_done(step):
+		for gname in etapas[step].get("abre", []):
+			abertos[str(gname)] = true
+		step += 1
+		if step >= etapas.size():
+			fim = true
+
+func _broadcast(id := "", msg := "", reader := false, who := 0) -> void:
+	Net.call_all(self, "_sync", [step, feito, lidos, abertos, seq, fogo, fim, id, msg, reader, who])
+	if fim and world.has_method("_end_mission_later"):
+		world._end_mission_later(true)
+
+@rpc("authority", "reliable")
+func _sync(s: int, f: Dictionary, l: Dictionary, a: Dictionary, sq: Array, fg: String, fm: bool, id: String, msg: String, reader: bool, who: int) -> void:
+	var old_step := step
+	var old_open := abertos.duplicate()
+	step = s
+	feito = f
+	lidos = l
+	abertos = a
+	seq = sq
+	fogo = fg
+	fim = fm
+	_apply_visuals()
+	for gname in abertos:
+		if not old_open.has(gname):
+			_open_gate_fx(gname)
+	if msg != "":
+		var o: Dictionary = objs.get(id, {})
+		if reader and who == Net.my_id():
+			_read(str(o.get("nome", "")), "", msg)
+		else:
+			world.show_toast(msg, 4.0)
+	if step > old_step and step < etapas.size() + 1:
+		Som.play("subir_nivel", null, 0.6)
+		if step < etapas.size():
+			world.show_toast("Objetivo concluído! Agora: %s" % str(etapas[step]["texto"]), 4.5)
+	_update_texts()
+
+@rpc("any_peer", "reliable")
+func _feedback(text: String, _a: String, _b: bool) -> void:
+	world.show_toast(text, 3.0)
+
+## Manda o estado pra quem acabou de entrar.
+func send_state() -> void:
+	if Net.is_host():
+		_broadcast()
+
+# ---------- Laço ----------
+
+func _process(delta: float) -> void:
+	_t += delta
+	var p: Node3D = world.local_player
+	# animações
+	for id in _marks:
+		var m: Node3D = _marks[id]
+		if m.visible:
+			m.rotation.y += delta * 2.0
+			m.position.y = 2.3 + 0.2 * sin(_t * 3.0 + float(id.hash() % 10))
+	if _blades and feito.has("comporta"):
+		_blades.rotation.z += delta * 1.2
+	for id in _lights:
+		var l: OmniLight3D = _lights[id]
+		if l.visible:
+			l.light_energy = l.get_meta("base", 1.5) * (0.85 + 0.15 * sin(_t * 9.0 + id.length()))
+	if _banner_t > 0:
+		_banner_t -= delta
+		_banner.modulate.a = clampf(min(_banner_t, 3.5 - _banner_t) * 1.5, 0.0, 1.0)
+	if is_instance_valid(p):
+		var near := nearest(p.position) if not p.downed else ""
+		if _prompt:
+			if near != "" and not reading():
+				var o: Dictionary = objs[near]
+				_prompt.text = "[%s] %s: %s" % [Data.key_name("interagir"), VERBO.get(str(o["tipo"]), "Usar"), str(o["nome"])]
+			else:
+				_prompt.text = ""
+		var a := area_at(p.position)
+		if a != _area_atual and a >= 0:
+			_area_atual = a
+			if _banner:
+				_banner.text = area_name(a).to_upper()
+				_banner_t = 3.5
+				Som.play("portal", null, 0.4)
+		_guide(p, delta)
+	if Net.is_host() and not fim and world._started:
+		_check -= delta
+		if _check <= 0:
+			_check = 0.4
+			_host_check()
+		if _respawn_t >= 0:
+			_respawn_t -= delta
+			if _respawn_t < 0:
+				_respawn_all()
+
+func _host_check() -> void:
+	var changed := false
+	var players := world.get_tree().get_nodes_in_group("players")
+	for id in objs:
+		var o: Dictionary = objs[id]
+		if str(o["tipo"]) != "fogueira" or fogo == id or feito.has(id):
+			continue
+		for pl in players:
+			if not pl.downed and pl.position.distance_to(cell_pos(o)) < 3.2:
+				feito[id] = true
+				fogo = id
+				Net.call_all(self, "_sync", [step, feito, lidos, abertos, seq, fogo, fim, id, "Ponto de retorno salvo: %s" % str(o["nome"]), false, 0])
+				break
+	var cur: Dictionary = current()
+	if not cur.is_empty() and str(cur["tipo"]) == "chegar":
+		var r: Array = cur["rect"]
+		for pl in players:
+			var cx := int(pl.position.x / CELL)
+			var cy := int(pl.position.z / CELL)
+			if not pl.downed and cx >= int(r[0]) and cx <= int(r[2]) and cy >= int(r[1]) and cy <= int(r[3]):
+				feito[str(cur["id"])] = true
+				changed = true
+				break
+	if changed:
+		_advance()
+		_broadcast()
+
+## Todo mundo caiu: em vez de perder o ato inteiro, volta na última fogueira.
+func on_wipe() -> bool:
+	if _respawn_t >= 0:
+		return true
+	_respawn_t = 2.5
+	Net.call_all(self, "_feedback", ["Todos caíram! Voltando ao último ponto de retorno...", "", false])
+	return true
+
+func checkpoint_pos() -> Vector3:
+	if fogo != "" and objs.has(fogo):
+		return cell_pos(objs[fogo]) + Vector3(0, 0, 1.5)
+	return world._cell_center(world._first_cell("S"))
+
+func _respawn_all() -> void:
+	var base := checkpoint_pos()
+	var i := 0
+	for pl in world.get_tree().get_nodes_in_group("players"):
+		var off := Vector3((i % 2) * 1.4 - 0.7, 0, (i / 2) * 1.4)
+		Net.call_peer(pl, pl.peer_id, "respawn_at", [base + off])
+		i += 1
+
+# ---------- Seta e marcadores ----------
+
+func guide_target(from: Vector3) -> Variant:
+	var cur: Dictionary = current()
+	if cur.is_empty():
+		return null
+	var tipo := str(cur["tipo"])
+	if tipo == "chegar":
+		var r: Array = cur["rect"]
+		return Vector3((float(r[0]) + float(r[2])) / 2.0 * CELL, 0, (float(r[1]) + float(r[3])) / 2.0 * CELL)
+	if tipo == "rastro":
+		var nid := _next_trail(str(cur["grupo"]))
+		return cell_pos(objs[nid]) if nid != "" else null
+	var best: Variant = null
+	var best_d := 1e9
+	for o in _objs_of_step(step):
+		var id := str(o["id"])
+		if not _interactable(id) or (tipo == "lampiao" and id in seq):
+			continue
+		if tipo == "sequencia" and id in seq:
+			continue
+		var d := from.distance_to(cell_pos(o))
+		if d < best_d:
+			best_d = d
+			best = cell_pos(o)
+	return best
+
+func _guide(p: Node3D, _delta: float) -> void:
+	var target: Variant = guide_target(p.position)
+	if target == null or fim:
+		_arrow.visible = false
+		_target_mark.visible = false
+		return
+	var to: Vector3 = (target as Vector3) - p.position
+	to.y = 0
+	var dist := to.length()
+	_target_mark.visible = dist < 30.0
+	_target_mark.position = (target as Vector3) + Vector3(0, 3.2 + 0.25 * sin(_t * 4.0), 0)
+	_target_mark.rotation.y += 0.05
+	_arrow.visible = dist > 4.0
+	if _arrow.visible:
+		var dir := to / dist
+		_arrow.position = p.position + dir * 1.9 + Vector3(0, 0.15, 0)
+		_arrow.rotation = Vector3(-PI / 2.0, atan2(-dir.x, -dir.z), 0)
+		_arrow.basis = Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis(Vector3.RIGHT, PI / 2.0)
+
+# ---------- Textos ----------
+
+func objective_text() -> String:
+	if fim:
+		return "Ato 1 concluído!"
+	var cur: Dictionary = current()
+	if cur.is_empty():
+		return ""
+	var txt := "%s — %s" % [area_name(int(cur["area"])), str(cur["texto"])]
+	match str(cur["tipo"]):
+		"investigar", "coletar", "moradores":
+			var c: Array = _group_count(str(cur["grupo"]))
+			txt += " (%d/%d)" % [mini(c[0], int(cur.get("n", 1))), int(cur.get("n", 1))]
+		"rastro":
+			var c: Array = _group_count(str(cur["grupo"]))
+			txt += " (%d/%d)" % [c[0], c[1]]
+		"sequencia":
+			txt += " (%d/%d)" % [seq.size(), (cur["ordem"] as Array).size()]
+		"alavancas":
+			var n := 0
+			for gname in cur["portoes"]:
+				if abertos.has(str(gname)):
+					n += 1
+			txt += " (%d/%d abertos)" % [n, (cur["portoes"] as Array).size()]
+	return txt
+
+func _update_texts() -> void:
+	if world._objective:
+		world._objective.text = "Objetivo %d/%d · %s" % [mini(step + 1, etapas.size()), etapas.size(), objective_text()]
+	if _counter:
+		var regs := 0
+		var total := 0
+		for id in objs:
+			if str(objs[id]["tipo"]) == "registro":
+				total += 1
+				if lidos.has(id):
+					regs += 1
+		var mor := 0
+		var mor_t := 0
+		for id in objs:
+			if str(objs[id]["tipo"]) == "morador":
+				mor_t += 1
+				if feito.has(id):
+					mor += 1
+		_counter.text = "Registros %d/%d   ·   Moradores encontrados %d/%d" % [regs, total, mor, mor_t]
+
+# ---------- Visual dos objetos ----------
+
+const GATE_NAMES := {"ponte": "a ponte levadiça", "porteira_vila": "a porteira leste", "beco": "o portão do beco",
+	"porteira_mercado": "a porteira do mercado", "fundos": "o portão dos fundos", "portao_armazens": "o portão dos armazéns",
+	"atalho_porto": "o atalho do porto", "corredor_a": "o 1º portão do corredor", "corredor_b": "o 2º portão do corredor",
+	"corredor_c": "o 3º portão do corredor", "portao_celeiro": "o portão do Grande Celeiro"}
+
+func _mat(c: Color, glow := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	if glow > 0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = glow
+	return m
+
+func _cube(parent: Node3D, size: Vector3, pos: Vector3, c: Color, glow := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	mi.mesh = b
+	mi.material_override = _mat(c, glow)
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+func _diamond(c: Color, s: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(s, s, s)
+	mi.mesh = b
+	var m := _mat(c, 2.0)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	mi.rotation = Vector3(PI / 4.0, 0, PI / 4.0)
+	return mi
+
+func _build_obj(o: Dictionary) -> void:
+	var id := str(o["id"])
+	var tipo := str(o["tipo"])
+	if tipo in ["bau", "comida"]:
+		return
+	var n := Node3D.new()
+	n.position = cell_pos(o)
+	add_child(n)
+	_nodes[id] = n
+	match tipo:
+		"registro":
+			_cube(n, Vector3(0.15, 1.3, 0.15), Vector3(0, 0.65, 0), Color(0.4, 0.27, 0.15))
+			_cube(n, Vector3(0.9, 0.7, 0.08), Vector3(0, 1.3, 0), Color(0.45, 0.3, 0.17))
+			_cube(n, Vector3(0.7, 0.5, 0.1), Vector3(0, 1.3, 0.02), Color(0.95, 0.92, 0.8), 0.3).name = "Papel"
+		"deco_texto":
+			_cube(n, Vector3(0.15, 1.4, 0.15), Vector3(0, 0.7, 0), Color(0.4, 0.27, 0.15))
+			_cube(n, Vector3(1.3, 0.5, 0.1), Vector3(0, 1.3, 0), Color(0.6, 0.45, 0.25))
+		"investigar":
+			_cube(n, Vector3(0.6, 0.1, 0.6), Vector3(0, 0.05, 0), Color(0.9, 0.8, 0.4), 0.6).name = "Brilho"
+		"coletar":
+			var nome := str(o["nome"]).to_lower()
+			var metal := Color(0.4, 0.4, 0.45)
+			if "manivela" in nome:
+				_cube(n, Vector3(0.12, 0.12, 0.7), Vector3(0, 0.4, 0), metal)
+				_cube(n, Vector3(0.12, 0.5, 0.12), Vector3(0, 0.6, 0.3), metal)
+			elif "engrenagem" in nome or "correia" in nome:
+				_cube(n, Vector3(0.7, 0.15, 0.7), Vector3(0, 0.35, 0), metal)
+				_cube(n, Vector3(0.9, 0.12, 0.25), Vector3(0, 0.35, 0), metal.darkened(0.2))
+				_cube(n, Vector3(0.25, 0.12, 0.9), Vector3(0, 0.35, 0), metal.darkened(0.2))
+			else:
+				_cube(n, Vector3(0.25, 0.25, 1.4), Vector3(0, 0.3, 0), Color(0.55, 0.38, 0.22))
+			_cube(n, Vector3(0.5, 0.05, 0.5), Vector3(0, 0.03, 0), Color(1, 0.85, 0.4), 1.0)
+		"morador":
+			var shirt: Color = [Color(0.3, 0.45, 0.7), Color(0.7, 0.35, 0.3), Color(0.4, 0.6, 0.35), Color(0.75, 0.65, 0.35)][abs(id.hash()) % 4]
+			_cube(n, Vector3(0.55, 0.6, 0.35), Vector3(0, 0.45, 0), shirt).name = "Corpo"
+			_cube(n, Vector3(0.42, 0.42, 0.42), Vector3(0, 0.98, 0), Color(0.85, 0.65, 0.5)).name = "Cabeca"
+			_cube(n, Vector3(0.44, 0.12, 0.44), Vector3(0, 1.22, 0), Color(0.25, 0.17, 0.1))
+		"rastro":
+			var last: bool = int(o.get("ordem", 0)) == _group_count(str(o["grupo"]))[1]
+			if last:
+				_cube(n, Vector3(0.35, 0.08, 0.15), Vector3(0, 0.6, 0), Color(0.95, 0.8, 0.3), 1.2)
+				_cube(n, Vector3(0.8, 0.5, 0.6), Vector3(0, 0.25, 0), Color(0.78, 0.7, 0.52))
+			elif "carroça" in str(o["nome"]).to_lower():
+				for k in 2:
+					_cube(n, Vector3(0.25, 0.03, 1.8), Vector3(-0.5 + k, 0.02, 0), Color(0.3, 0.22, 0.14))
+			else:
+				for k in 6:
+					_cube(n, Vector3(0.14, 0.06, 0.14), Vector3(randf_range(-0.6, 0.6), 0.03, randf_range(-0.6, 0.6)), Color(0.96, 0.93, 0.85))
+		"usar":
+			match id:
+				"moinho":
+					_blades = Node3D.new()
+					_blades.position = Vector3(0, 4.2, 1.9)
+					n.add_child(_blades)
+					for k in 4:
+						var arm := _cube(_blades, Vector3(0.35, 3.2, 0.12), Vector3(0, 1.6, 0), Color(0.85, 0.82, 0.75))
+						var pivot := Node3D.new()
+						pivot.rotation.z = k * PI / 2.0
+						_blades.add_child(pivot)
+						arm.reparent(pivot, false)
+					_cube(n, Vector3(0.5, 0.5, 0.5), Vector3(0, 4.2, 1.7), Color(0.35, 0.25, 0.15))
+				"comporta":
+					_cube(n, Vector3(0.2, 1.4, 1.8), Vector3(0, 0.7, 0), Color(0.45, 0.3, 0.18)).name = "Tabua"
+					_cube(n, Vector3(0.3, 0.3, 0.3), Vector3(0, 1.5, 0), Color(0.3, 0.3, 0.32))
+				_:
+					_cube(n, Vector3(0.9, 0.9, 0.9), Vector3(0, 0.45, 0), Color(0.42, 0.3, 0.18))
+					_cube(n, Vector3(0.7, 0.15, 0.15), Vector3(0, 0.9, 0.5), Color(0.35, 0.35, 0.38))
+		"lampiao":
+			_cube(n, Vector3(0.18, 2.2, 0.18), Vector3(0, 1.1, 0), Color(0.25, 0.22, 0.2))
+			_cube(n, Vector3(0.45, 0.5, 0.45), Vector3(0, 2.35, 0), Color(0.3, 0.27, 0.2)).name = "Lampada"
+			var simb := {"pão": Color(0.85, 0.6, 0.3), "peixe": Color(0.4, 0.6, 0.85), "fruta": Color(0.85, 0.3, 0.3), "queijo": Color(0.95, 0.85, 0.35)}
+			_cube(n, Vector3(0.6, 0.4, 0.08), Vector3(0, 1.5, 0.12), simb.get(str(o.get("simbolo", "")), Color.WHITE))
+			var l := OmniLight3D.new()
+			l.position = Vector3(0, 2.4, 0)
+			l.omni_range = 7.0
+			l.light_color = Color(1.0, 0.75, 0.4)
+			l.set_meta("base", 2.0)
+			l.visible = false
+			n.add_child(l)
+			_lights[id] = l
+		"alavanca", "alavanca_atalho":
+			_cube(n, Vector3(0.7, 0.35, 0.5), Vector3(0, 0.18, 0), Color(0.3, 0.3, 0.32))
+			var stick := Node3D.new()
+			stick.name = "Haste"
+			stick.position = Vector3(0, 0.35, 0)
+			n.add_child(stick)
+			_cube(stick, Vector3(0.1, 0.9, 0.1), Vector3(0, 0.45, 0), Color(0.45, 0.3, 0.18))
+			_cube(stick, Vector3(0.22, 0.22, 0.22), Vector3(0, 0.95, 0), Color(0.75, 0.2, 0.15))
+			stick.rotation.x = -0.6
+			if tipo == "alavanca":
+				var panel := Node3D.new()
+				panel.name = "Painel"
+				panel.position = Vector3(0.8, 0, 0)
+				n.add_child(panel)
+				_cube(panel, Vector3(0.12, 1.6, 0.12), Vector3(0, 0.8, 0), Color(0.3, 0.3, 0.32))
+				var all_gates: Array = etapas[etapa_de.get(id, 0)].get("portoes", [])
+				for k in all_gates.size():
+					var lamp := _cube(panel, Vector3(0.22, 0.22, 0.22), Vector3(0, 1.0 + k * 0.28, 0.1), Color.RED, 1.5)
+					lamp.name = "Luz_%s" % str(all_gates[k])
+		"fogueira":
+			for k in 3:
+				var log := _cube(n, Vector3(0.9, 0.18, 0.18), Vector3(0, 0.1, 0), Color(0.35, 0.22, 0.12))
+				log.rotation.y = k * PI / 3.0
+			var flame := _cube(n, Vector3(0.4, 0.6, 0.4), Vector3(0, 0.4, 0), Color(1.0, 0.55, 0.15), 3.0)
+			flame.name = "Chama"
+			var fl := OmniLight3D.new()
+			fl.position = Vector3(0, 1.0, 0)
+			fl.omni_range = 8.0
+			fl.light_color = Color(1.0, 0.6, 0.3)
+			fl.set_meta("base", 1.8)
+			n.add_child(fl)
+			_lights[id] = fl
+	if tipo in ["registro", "investigar", "coletar", "morador", "rastro", "usar", "lampiao", "alavanca", "alavanca_atalho"]:
+		var mk := _diamond(Color(1.0, 0.85, 0.3) if tipo != "registro" else Color(0.95, 0.95, 1.0), 0.32)
+		mk.position = Vector3(0, 2.3, 0)
+		n.add_child(mk)
+		_marks[id] = mk
+
+func _build_gate(gname: String) -> void:
+	var cells: Array = portoes[gname]
+	var mn := Vector2(1e9, 1e9)
+	var mx := Vector2(-1e9, -1e9)
+	for c in cells:
+		mn = Vector2(min(mn.x, float(c[0])), min(mn.y, float(c[1])))
+		mx = Vector2(max(mx.x, float(c[0])), max(mx.y, float(c[1])))
+	var size := Vector3((mx.x - mn.x + 1) * CELL, 2.6, (mx.y - mn.y + 1) * CELL)
+	var center := Vector3((mn.x + mx.x + 1) * CELL / 2.0, 0, (mn.y + mx.y + 1) * CELL / 2.0)
+	var body := StaticBody3D.new()
+	body.collision_layer = world.MASK_WORLD
+	body.collision_mask = 0
+	body.position = center
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(size.x, 5.2, size.z)
+	shape.shape = box
+	shape.position.y = 2.6
+	body.add_child(shape)
+	add_child(body)
+	var vis := Node3D.new()
+	body.add_child(vis)
+	var wood := Color(0.45, 0.3, 0.17)
+	var across_x := size.x >= size.z # o portão é largo no eixo x
+	var span := size.x if across_x else size.z
+	if gname == "ponte":
+		# ponte levadiça erguida (parede de tábuas alta)
+		_cube(vis, Vector3(size.x, 4.2, 0.4) if not across_x else Vector3(0.4, 4.2, size.z), Vector3(0, 2.1, 0), wood)
+		for k in 4:
+			var c2 := _cube(vis, Vector3(size.x * 1.02, 0.15, 0.45) if not across_x else Vector3(0.45, 0.15, size.z * 1.02), Vector3(0, 0.6 + k * 1.0, 0), wood.darkened(0.3))
+	else:
+		var n := int(span / 0.6)
+		for k in n:
+			var off := -span / 2.0 + 0.3 + k * 0.6
+			var pos := Vector3(off, 1.2, 0) if across_x else Vector3(0, 1.2, off)
+			_cube(vis, Vector3(0.22, 2.4, 0.22), pos, wood if gname != "fundos" and not gname.begins_with("corredor") and gname != "portao_celeiro" else Color(0.35, 0.35, 0.38))
+		_cube(vis, Vector3(span, 0.2, 0.25) if across_x else Vector3(0.25, 0.2, span), Vector3(0, 2.2, 0), wood.darkened(0.25))
+		_cube(vis, Vector3(span, 0.2, 0.25) if across_x else Vector3(0.25, 0.2, span), Vector3(0, 0.7, 0), wood.darkened(0.25))
+		if gname in ["porteira_vila", "portao_armazens"]:
+			_cube(vis, Vector3(0.4, 0.5, 0.4), Vector3(0, 1.4, 0), Color(0.75, 0.62, 0.25), 0.5) # cadeado
+	_gate_nodes[gname] = {"body": body, "shape": shape, "vis": vis}
+
+func _open_gate_fx(gname: String) -> void:
+	if not _gate_nodes.has(gname):
+		return
+	var gd: Dictionary = _gate_nodes[gname]
+	world.fx_named("poof", (gd["body"] as Node3D).position + Vector3(0, 1, 0), 2.0, GOLD, 0.6)
+	Som.play("abrir_bau", (gd["body"] as Node3D).position, 0.8)
+	world.shake(0.12, (gd["body"] as Node3D).position)
+
+func _apply_visuals() -> void:
+	for gname in _gate_nodes:
+		var gd: Dictionary = _gate_nodes[gname]
+		var open := abertos.has(gname)
+		(gd["shape"] as CollisionShape3D).set_deferred("disabled", open)
+		var vis: Node3D = gd["vis"]
+		var want := -3.0 if open else 0.0
+		if not is_equal_approx(vis.position.y, want):
+			var tw := create_tween()
+			tw.tween_property(vis, "position:y", want, 0.9).set_trans(Tween.TRANS_QUAD)
+		vis.visible = true
+	for id in _nodes:
+		var o: Dictionary = objs[id]
+		var n: Node3D = _nodes[id]
+		var tipo := str(o["tipo"])
+		match tipo:
+			"coletar":
+				n.visible = not feito.has(id)
+			"investigar":
+				n.visible = not feito.has(id)
+			"rastro":
+				n.visible = true
+			"registro":
+				var paper := n.get_node_or_null("Papel") as MeshInstance3D
+				if paper:
+					(paper.material_override as StandardMaterial3D).emission_energy_multiplier = 0.0 if lidos.has(id) else 0.3
+			"morador":
+				var body := n.get_node_or_null("Corpo") as Node3D
+				var head := n.get_node_or_null("Cabeca") as Node3D
+				var found := feito.has(id)
+				if body:
+					body.scale.y = 1.0 if found else 0.7
+					head.position.y = 0.98 if found else 0.78
+			"lampiao":
+				var lit: bool = id in seq or (etapa_de.has(id) and feito.has(str(etapas[etapa_de[id]]["id"])))
+				(_lights[id] as OmniLight3D).visible = lit
+				var lamp := n.get_node_or_null("Lampada") as MeshInstance3D
+				if lamp:
+					lamp.material_override = _mat(Color(1.0, 0.78, 0.35), 2.5) if lit else _mat(Color(0.3, 0.27, 0.2))
+			"alavanca":
+				var panel := n.get_node_or_null("Painel")
+				if panel:
+					for lamp in panel.get_children():
+						if lamp.name.begins_with("Luz_"):
+							var gn := str(lamp.name).substr(4)
+							(lamp as MeshInstance3D).material_override = _mat(Color(0.3, 1.0, 0.35) if abertos.has(gn) else Color(1.0, 0.25, 0.2), 1.6)
+			"alavanca_atalho":
+				var stick := n.get_node_or_null("Haste") as Node3D
+				if stick:
+					stick.rotation.x = 0.6 if abertos.has(str(o["portao"])) else -0.6
+			"usar":
+				if id == "comporta":
+					var tabua := n.get_node_or_null("Tabua") as Node3D
+					if tabua:
+						tabua.position.y = 2.0 if feito.has(id) else 0.7
+			"fogueira":
+				var lit2: bool = feito.has(id) or fogo == id
+				(_lights[id] as OmniLight3D).visible = lit2
+				var flame := n.get_node_or_null("Chama") as Node3D
+				if flame:
+					flame.visible = lit2
+		if _marks.has(id):
+			var show := _interactable(id) and (tipo == "registro" and not lidos.has(id) or tipo != "registro" and _allowed(id))
+			if tipo == "registro":
+				show = not lidos.has(id)
+			(_marks[id] as Node3D).visible = show
