@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Devorador: as 22 habilidades ganharam ícones novos, desenhados à mão", "Placa \"Aula Grátis\" do Mister: texto dentro da placa e haste sem passar por cima das letras",
-	"Ilha da Fome · Ato 1: os 7 monstros do guia com modelo 3D novo e o guardião Mestre da Despensa", "Chefe derrotado cai e vai sumindo aos poucos; baú do mímico agora tem surpresa"]
+const NOVIDADES := ["Minimapa menor e agora você escolhe quadrado ou redondo (Configurações › Jogo)", "Devorador: as 22 habilidades ganharam ícones novos, desenhados à mão",
+	"Placa \"Aula Grátis\" do Mister: texto dentro da placa e haste sem passar por cima das letras", "Ilha da Fome · Ato 1: os 7 monstros do guia com modelo 3D novo e o guardião Mestre da Despensa"]
 
 var main: Node
 var message := ""
@@ -1574,6 +1574,7 @@ func _show_section(section: String) -> void:
 			_toggle("Guia do tutorial", Data.tutorial, func(on: bool):
 				Data.tutorial = on
 				Data.save_config(), "Dicas na tela durante o primeiro capítulo.")
+			_minimap_row()
 			_settings_body.add_child(_wrap("Atalho de testes na partida: F1 (deus, recarga, nivel N, item NOME, habs, hab q 3…).", 14, MUTED, 560))
 		"controles":
 			_view_controls()
@@ -1676,6 +1677,26 @@ func _input(event: InputEvent) -> void:
 			var why := Data.set_key(action, event.physical_keycode)
 			_key_msg = why if why != "" else "Pronto: agora é %s." % Data.key_name(action)
 		_show_section("controles")
+
+## Formato do minimapa do mapa aberto: quadrado ou redondo.
+func _minimap_row() -> void:
+	var r := HBoxContainer.new()
+	r.name = "FormatoMinimapa"
+	r.add_theme_constant_override("separation", 10)
+	var l := _label("Minimapa", 17, CREAM)
+	l.custom_minimum_size.x = 140
+	r.add_child(l)
+	for op in [["Quadrado", false], ["Redondo", true]]:
+		var on: bool = Data.minimapa_redondo == op[1]
+		var b := _button(("● " if on else "○ ") + str(op[0]), func():
+			Data.minimapa_redondo = op[1]
+			Data.save_config()
+			Som.play("clique")
+			_show_section("jogo"), on, 15)
+		b.name = str(op[0])
+		r.add_child(b)
+	_settings_body.add_child(r)
+	_settings_body.add_child(_label("Formato do minimapa no canto da tela (mapa aberto).", 13, DIM))
 
 func _volume_row(name: String, value: float, set_fn: Callable) -> void:
 	var r := HBoxContainer.new()

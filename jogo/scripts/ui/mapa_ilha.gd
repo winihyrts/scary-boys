@@ -9,6 +9,18 @@ const COR := {"~": Color8(40, 100, 150), ",": Color8(220, 200, 140), ".": Color8
 	"W": Color8(85, 55, 35), "P": Color8(120, 118, 112), "T": Color8(45, 95, 45), "|": Color8(120, 85, 50), "X": Color8(170, 130, 80),
 	"S": Color8(140, 95, 55), ";": Color8(130, 120, 105)}
 const NADO := Color8(60, 130, 175)
+const MINI_TAM := 260.0 # lado do minimapa no canto (em pixels)
+const MINI_ZOOM := 5.5 # pixels por célula no minimapa
+## Recorta o minimapa redondo: o que fica fora do círculo não é desenhado.
+const RECORTE := """shader_type canvas_item;
+uniform bool redondo = false;
+uniform vec2 tam = vec2(260.0);
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	if (redondo && distance(lp, tam * 0.5) > tam.x * 0.5) { discard; }
+}
+"""
 
 var world: Node3D
 var cheio := false # false = minimapa no canto; true = mapa inteiro (M)
@@ -34,11 +46,17 @@ func setup(w: Node3D, full: bool) -> void:
 		add_child(_tabs)
 	else:
 		set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		offset_left = -360
+		offset_left = -20 - MINI_TAM
 		offset_right = -20
 		offset_top = 16
-		offset_bottom = 356
+		offset_bottom = 16 + MINI_TAM
 		clip_contents = true
+		var sh := Shader.new()
+		sh.code = RECORTE
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("tam", Vector2(MINI_TAM, MINI_TAM))
+		material = mat
 
 ## Atos de mapa aberto que dá pra ver: o atual e os já vencidos.
 func _atos() -> Array:
@@ -111,7 +129,7 @@ func _frame() -> Array:
 		var s: float = min(area.size.x / _w, area.size.y / _h)
 		var org := area.position + (area.size - Vector2(_w, _h) * s) / 2.0
 		return [org, s]
-	var s2 := 6.5
+	var s2 := MINI_ZOOM
 	var me := _me_cell()
 	return [size / 2.0 - me * s2, s2]
 
@@ -124,6 +142,9 @@ func _me_cell() -> Vector2:
 func _draw() -> void:
 	if _tex == null:
 		return
+	var redondo := not cheio and Data.minimapa_redondo
+	if not cheio and material:
+		(material as ShaderMaterial).set_shader_parameter("redondo", redondo)
 	var fr := _frame()
 	var org: Vector2 = fr[0]
 	var s: float = fr[1]
@@ -195,8 +216,12 @@ func _draw() -> void:
 		_label("Mapa · %s" % str(chapter.get("titulo", "")).split(" — ")[-1], Vector2(size.x / 2.0, size.y - 22), 18, Color(1.0, 0.85, 0.55), 9999, true)
 		_label("[M] fechar", Vector2(size.x - 80, size.y - 22), 14, Color(0.8, 0.85, 0.9), 9999, true)
 	else:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.95, 0.85, 0.6), false, 3.0)
-		_label("[M] mapa", Vector2(size.x / 2.0, size.y - 10), 11, Color(1, 1, 1, 0.8), 9999, true)
+		if redondo:
+			draw_arc(size / 2.0, size.x / 2.0 - 1.5, 0, TAU, 64, Color(0.95, 0.85, 0.6), 3.0, true)
+			_label("[M] mapa", Vector2(size.x / 2.0, size.y - 22), 11, Color(1, 1, 1, 0.8), 9999, true)
+		else:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.95, 0.85, 0.6), false, 3.0)
+			_label("[M] mapa", Vector2(size.x / 2.0, size.y - 10), 11, Color(1, 1, 1, 0.8), 9999, true)
 
 func _label(t: String, at: Vector2, fs: int, col: Color, maxw: float, strong := false) -> void:
 	var w := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

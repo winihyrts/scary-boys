@@ -87,6 +87,7 @@ var last_ip := "127.0.0.1"
 var vol_efeitos := 1.0
 var vol_musica := 0.7
 var tutorial := true ## guia do Capítulo 1 (liga/desliga no mapa)
+var minimapa_redondo := false ## formato do minimapa do mapa aberto (Configurações > Jogo)
 var last_hero := "palito" ## último herói escolhido no menu
 var chapters: Array = []
 var completed: Array = []
@@ -278,6 +279,7 @@ func _load_config() -> void:
 		vol_efeitos = float(cfg.get_value("som", "efeitos", vol_efeitos))
 		vol_musica = float(cfg.get_value("som", "musica", vol_musica))
 		tutorial = bool(cfg.get_value("jogo", "tutorial", tutorial))
+		minimapa_redondo = bool(cfg.get_value("jogo", "minimapa_redondo", minimapa_redondo))
 		last_hero = str(cfg.get_value("jogador", "heroi", last_hero))
 		teclas = {}
 		var t = cfg.get_value("controles", "teclas", {})
@@ -294,6 +296,7 @@ func save_config() -> void:
 	cfg.set_value("som", "efeitos", vol_efeitos)
 	cfg.set_value("som", "musica", vol_musica)
 	cfg.set_value("jogo", "tutorial", tutorial)
+	cfg.set_value("jogo", "minimapa_redondo", minimapa_redondo)
 	cfg.set_value("jogador", "heroi", last_hero)
 	cfg.set_value("controles", "teclas", teclas)
 	if not testing():

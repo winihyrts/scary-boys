@@ -4555,6 +4555,15 @@ func _run_ato1() -> void:
 	w.toggle_map()
 	await frames(2)
 	check(not w.mapa_cheio.visible and w.minimapa.visible, "M fecha o mapa")
+	var redondo_antes := Data.minimapa_redondo
+	check(w.minimapa.size.x <= 270.0 and w.minimapa.material is ShaderMaterial, "minimapa menor (%d px) e com recorte" % int(w.minimapa.size.x))
+	Data.minimapa_redondo = true
+	await frames(2)
+	check(bool(w.minimapa.material.get_shader_parameter("redondo")), "minimapa redondo pela configuração")
+	Data.minimapa_redondo = false
+	await frames(2)
+	check(not bool(w.minimapa.material.get_shader_parameter("redondo")), "minimapa quadrado pela configuração")
+	Data.minimapa_redondo = redondo_antes
 	# casas: placa com o nome na porta, cor própria; baús dentro das casas abrem com F
 	var casas: Array = w.chapter.get("casas", [])
 	var placas := 0
@@ -4955,6 +4964,10 @@ func _run_see_through_photos() -> void:
 		p.position.y = w.ground_y(p.position)
 		await frames(40)
 		await _shot(dir + "/minimapa.png")
+		Data.minimapa_redondo = true
+		await frames(4)
+		await _shot(dir + "/minimapa_redondo.png")
+		Data.minimapa_redondo = false
 		w.toggle_map()
 		await frames(20)
 		await _shot(dir + "/mapa_m.png")
