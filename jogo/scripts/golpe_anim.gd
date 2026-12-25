@@ -5,39 +5,39 @@ extends Node
 ## Membros: R/RP = braço/antebraço direito, L/LP = esquerdo (escrito como o direito; é espelhado), T = tronco.
 
 ## Medido nos modelos: inclinação -1,25 = braço reto pra frente, -2,9 = pra cima, +0,3 = pra trás;
-## giro + = pra dentro (cruza o corpo). Nos modelos por peças o eixo é o contrário (convertido em _quat).
+## giro + = pra dentro (cruza o corpo). Tronco: inclinação + = curva pra frente. Nos modelos por peças o eixo é o contrário (convertido em _quat).
 const GOLPES := {
 	"soco_d": [[0.0, {}], [0.07, {"R": Vector3(0.3, -0.1, 0), "T": Vector3(0, 0.25, 0)}],
 		[0.14, {"R": Vector3(-1.3, 0.2, 0), "RP": Vector3(-0.1, 0, 0), "T": Vector3(0, -0.3, 0)}], [0.26, {"R": Vector3(-1.3, 0.2, 0), "RP": Vector3(-0.1, 0, 0), "T": Vector3(0, -0.3, 0)}], [0.42, {}]],
 	"soco_e": [[0.0, {}], [0.07, {"L": Vector3(0.3, -0.1, 0), "T": Vector3(0, -0.25, 0)}],
 		[0.14, {"L": Vector3(-1.3, 0.2, 0), "LP": Vector3(-0.1, 0, 0), "T": Vector3(0, 0.3, 0)}], [0.26, {"L": Vector3(-1.3, 0.2, 0), "LP": Vector3(-0.1, 0, 0), "T": Vector3(0, 0.3, 0)}], [0.42, {}]],
-	"soco_forte": [[0.0, {}], [0.13, {"R": Vector3(0.7, -0.25, 0), "T": Vector3(0.05, 0.5, 0)}],
-		[0.21, {"R": Vector3(-1.35, 0.15, 0), "T": Vector3(-0.18, -0.5, 0)}], [0.36, {"R": Vector3(-1.35, 0.15, 0), "T": Vector3(-0.18, -0.5, 0)}], [0.55, {}]],
-	"soco_2": [[0.0, {}], [0.09, {"R": Vector3(0.35, -0.1, 0), "L": Vector3(0.35, -0.1, 0), "T": Vector3(0.1, 0, 0)}],
-		[0.17, {"R": Vector3(-1.3, 0.3, 0), "L": Vector3(-1.3, 0.3, 0), "T": Vector3(-0.18, 0, 0)}],
-		[0.3, {"R": Vector3(-1.3, 0.3, 0), "L": Vector3(-1.3, 0.3, 0), "T": Vector3(-0.18, 0, 0)}], [0.48, {}]],
-	"marreta_cima": [[0.0, {}], [0.11, {"R": Vector3(-2.9, 0.1, 0), "RP": Vector3(-0.4, 0, 0), "T": Vector3(0.12, 0, 0)}],
-		[0.19, {"R": Vector3(-1.0, 0.15, 0), "RP": Vector3(0.2, 0, 0), "T": Vector3(-0.25, 0, 0)}],
-		[0.3, {"R": Vector3(-1.0, 0.15, 0), "RP": Vector3(0.2, 0, 0), "T": Vector3(-0.25, 0, 0)}], [0.46, {}]],
-	"marreta_chao": [[0.0, {}], [0.15, {"R": Vector3(-3.0, 0.15, 0), "RP": Vector3(-0.5, 0, 0), "L": Vector3(-2.6, 0.15, 0), "T": Vector3(0.22, 0, 0)}],
-		[0.24, {"R": Vector3(-0.85, 0.2, 0), "RP": Vector3(0.2, 0, 0), "L": Vector3(-0.8, 0.2, 0), "T": Vector3(-0.5, 0, 0)}],
-		[0.42, {"R": Vector3(-0.85, 0.2, 0), "RP": Vector3(0.2, 0, 0), "L": Vector3(-0.8, 0.2, 0), "T": Vector3(-0.5, 0, 0)}], [0.62, {}]],
-	"arremesso_d": [[0.0, {}], [0.1, {"R": Vector3(-2.8, -0.1, 0), "T": Vector3(0.1, 0.3, 0)}],
-		[0.18, {"R": Vector3(-1.3, 0.15, 0), "T": Vector3(-0.15, -0.3, 0)}], [0.24, {"R": Vector3(-1.3, 0.15, 0), "T": Vector3(-0.15, -0.3, 0)}], [0.4, {}]],
-	"arremesso_2": [[0.0, {}], [0.12, {"R": Vector3(-2.8, -0.1, 0), "L": Vector3(-2.8, -0.1, 0), "T": Vector3(0.15, 0, 0)}],
-		[0.2, {"R": Vector3(-1.3, 0.1, 0), "L": Vector3(-1.3, 0.1, 0), "T": Vector3(-0.18, 0, 0)}],
-		[0.28, {"R": Vector3(-1.3, 0.1, 0), "L": Vector3(-1.3, 0.1, 0), "T": Vector3(-0.18, 0, 0)}], [0.46, {}]],
-	"espada": [[0.0, {}], [0.08, {"R": Vector3(-1.4, -1.0, 0), "T": Vector3(0, 0.45, 0)}],
-		[0.2, {"R": Vector3(-1.2, 0.9, 0), "T": Vector3(0, -0.45, 0)}], [0.26, {"R": Vector3(-1.2, 0.9, 0), "T": Vector3(0, -0.45, 0)}], [0.42, {}]],
-	"espada_volta": [[0.0, {}], [0.08, {"R": Vector3(-1.2, 0.9, 0), "T": Vector3(0, -0.45, 0)}],
-		[0.2, {"R": Vector3(-1.4, -1.0, 0), "T": Vector3(0, 0.45, 0)}], [0.26, {"R": Vector3(-1.4, -1.0, 0), "T": Vector3(0, 0.45, 0)}], [0.42, {}]],
-	"espada_cima": [[0.0, {}], [0.1, {"R": Vector3(-2.9, 0.1, 0), "T": Vector3(0.12, 0, 0)}],
-		[0.2, {"R": Vector3(-0.7, 0.15, 0), "T": Vector3(-0.25, 0, 0)}], [0.3, {"R": Vector3(-0.7, 0.15, 0), "T": Vector3(-0.25, 0, 0)}], [0.46, {}]],
-	"lapis": [[0.0, {}], [0.06, {"R": Vector3(-1.1, -0.3, 0), "RP": Vector3(-0.3, 0, 0)}], [0.12, {"R": Vector3(-1.2, 0.35, 0), "RP": Vector3(0.2, 0, 0)}],
-		[0.18, {"R": Vector3(-1.0, -0.25, 0), "RP": Vector3(-0.3, 0, 0)}], [0.24, {"R": Vector3(-1.2, 0.3, 0), "RP": Vector3(0.2, 0, 0)}],
-		[0.3, {"R": Vector3(-1.3, 0.1, 0), "RP": Vector3(-0.2, 0, 0)}], [0.44, {}]],
-	"garra": [[0.0, {}], [0.08, {"R": Vector3(-2.5, -0.4, 0), "T": Vector3(0.1, 0.35, 0)}],
-		[0.18, {"R": Vector3(-0.5, 0.5, 0), "T": Vector3(-0.2, -0.35, 0)}], [0.26, {"R": Vector3(-0.5, 0.5, 0), "T": Vector3(-0.2, -0.35, 0)}], [0.42, {}]],
+	"soco_forte": [[0.0, {}], [0.13, {"R": Vector3(0.7, -0.25, 0), "T": Vector3(-0.05, 0.5, 0)}],
+		[0.21, {"R": Vector3(-1.35, 0.15, 0), "T": Vector3(0.18, -0.5, 0)}], [0.36, {"R": Vector3(-1.35, 0.15, 0), "T": Vector3(0.18, -0.5, 0)}], [0.55, {}]],
+	"soco_2": [[0.0, {}], [0.09, {"R": Vector3(0.35, -0.1, 0), "L": Vector3(0.35, -0.1, 0), "T": Vector3(-0.1, 0, 0)}],
+		[0.17, {"R": Vector3(-1.3, 0.3, 0), "L": Vector3(-1.3, 0.3, 0), "T": Vector3(0.18, 0, 0)}],
+		[0.3, {"R": Vector3(-1.3, 0.3, 0), "L": Vector3(-1.3, 0.3, 0), "T": Vector3(0.18, 0, 0)}], [0.48, {}]],
+	"marreta_cima": [[0.0, {}], [0.11, {"R": Vector3(-2.9, 0.1, 0), "RP": Vector3(-0.4, 0, 0), "T": Vector3(-0.12, 0, 0)}],
+		[0.19, {"R": Vector3(-1.0, 0.15, 0), "RP": Vector3(0.2, 0, 0), "T": Vector3(0.25, 0, 0)}],
+		[0.3, {"R": Vector3(-1.0, 0.15, 0), "RP": Vector3(0.2, 0, 0), "T": Vector3(0.25, 0, 0)}], [0.46, {}]],
+	"marreta_chao": [[0.0, {}], [0.15, {"R": Vector3(-3.0, 0.15, 0), "RP": Vector3(-0.5, 0, 0), "L": Vector3(-2.6, 0.15, 0), "T": Vector3(-0.22, 0, 0)}],
+		[0.24, {"R": Vector3(-0.6, 0.2, 0), "RP": Vector3(0.2, 0, 0), "L": Vector3(-0.55, 0.2, 0), "T": Vector3(0.7, 0, 0)}],
+		[0.42, {"R": Vector3(-0.6, 0.2, 0), "RP": Vector3(0.2, 0, 0), "L": Vector3(-0.55, 0.2, 0), "T": Vector3(0.7, 0, 0)}], [0.62, {}]],
+	"arremesso_d": [[0.0, {}], [0.1, {"R": Vector3(-2.8, -0.1, 0), "T": Vector3(-0.1, 0.3, 0)}],
+		[0.18, {"R": Vector3(-1.3, 0.15, 0), "T": Vector3(0.15, -0.3, 0)}], [0.24, {"R": Vector3(-1.3, 0.15, 0), "T": Vector3(0.15, -0.3, 0)}], [0.4, {}]],
+	"arremesso_2": [[0.0, {}], [0.12, {"R": Vector3(-2.8, -0.1, 0), "L": Vector3(-2.8, -0.1, 0), "T": Vector3(-0.15, 0, 0)}],
+		[0.2, {"R": Vector3(-1.3, 0.1, 0), "L": Vector3(-1.3, 0.1, 0), "T": Vector3(0.18, 0, 0)}],
+		[0.28, {"R": Vector3(-1.3, 0.1, 0), "L": Vector3(-1.3, 0.1, 0), "T": Vector3(0.18, 0, 0)}], [0.46, {}]],
+	"espada": [[0.0, {}], [0.08, {"R": Vector3(-1.4, -1.0, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(0, 0.45, 0)}],
+		[0.2, {"R": Vector3(-1.2, 0.9, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(0, -0.45, 0)}], [0.26, {"R": Vector3(-1.2, 0.9, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(0, -0.45, 0)}], [0.42, {}]],
+	"espada_volta": [[0.0, {}], [0.08, {"R": Vector3(-1.2, 0.9, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(0, -0.45, 0)}],
+		[0.2, {"R": Vector3(-1.4, -1.0, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(0, 0.45, 0)}], [0.26, {"R": Vector3(-1.4, -1.0, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(0, 0.45, 0)}], [0.42, {}]],
+	"espada_cima": [[0.0, {}], [0.1, {"R": Vector3(-2.9, 0.1, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(-0.12, 0, 0)}],
+		[0.2, {"R": Vector3(-0.7, 0.15, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(0.25, 0, 0)}], [0.3, {"R": Vector3(-0.7, 0.15, 0), "RP": Vector3(2.2, 0, 0), "T": Vector3(0.25, 0, 0)}], [0.46, {}]],
+	"lapis": [[0.0, {}], [0.06, {"R": Vector3(-1.1, -0.45, 0), "RP": Vector3(1.1, 0, 0)}], [0.12, {"R": Vector3(-1.25, 0.45, 0), "RP": Vector3(1.7, 0, 0)}],
+		[0.18, {"R": Vector3(-1.0, -0.4, 0), "RP": Vector3(1.1, 0, 0)}], [0.24, {"R": Vector3(-1.25, 0.4, 0), "RP": Vector3(1.7, 0, 0)}],
+		[0.3, {"R": Vector3(-1.3, 0.1, 0), "RP": Vector3(1.4, 0, 0)}], [0.44, {}]],
+	"garra": [[0.0, {}], [0.08, {"R": Vector3(-2.5, -0.4, 0), "T": Vector3(-0.1, 0.35, 0)}],
+		[0.18, {"R": Vector3(-0.5, 0.5, 0), "T": Vector3(0.2, -0.35, 0)}], [0.26, {"R": Vector3(-0.5, 0.5, 0), "T": Vector3(0.2, -0.35, 0)}], [0.42, {}]],
 }
 
 ## Golpe de cada personagem no 1º, 2º e 3º ataque da sequência.
@@ -71,6 +71,7 @@ var _move := ""
 var _t := 0.0
 var _hold := -1.0 # (fotos) congela o golpe neste tempo
 var debug_pose := {} # (calibração) membro → Vector3, aplicado direto
+var trocar_lados := false # Devorador: a peça "BracoD" do modelo fica do lado esquerdo dele
 
 func setup(model: Node) -> void:
 	process_priority = 100 # depois do AnimationPlayer
@@ -83,8 +84,8 @@ func setup(model: Node) -> void:
 		mod.anim = self
 		_skel.add_child(mod)
 		return
-	var bd: Node = model.find_child("BracoD", true, false)
-	var be: Node = model.find_child("BracoE", true, false)
+	var bd: Node = model.find_child("BracoE" if trocar_lados else "BracoD", true, false)
+	var be: Node = model.find_child("BracoD" if trocar_lados else "BracoE", true, false)
 	_nodes = {"R": bd, "L": be, "RP": bd.get_node_or_null("Cotovelo") if bd else null,
 		"LP": be.get_node_or_null("Cotovelo") if be else null, "T": model.find_child("Tronco", true, false)}
 	for k in _nodes.keys():
@@ -111,6 +112,8 @@ func hold(move: String, t: float) -> void:
 	_hold = t
 
 func _quat(v: Vector3, left: bool, limb := "") -> Quaternion:
+	if trocar_lados and limb != "T":
+		left = not left
 	if left:
 		v = Vector3(v.x, -v.y, -v.z)
 	if _skel == null: # modelo por peças: eixo virado (medido: 0,95 = braço reto pra frente)

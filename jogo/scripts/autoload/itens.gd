@@ -25,12 +25,12 @@ const DANO := ["arma", "luva"]
 ## Personagens com arma própria: não usam luva, e o espaço de arma vira o item de ataque deles.
 ## Qualquer arma que eles vestirem vira esse item (mesmos atributos); e esse item, vestido por outro, volta a ser espada.
 const ARMA_PROPRIA := {
-	"mister": {"visual": "altofalante", "nome": "Alto-falante", "icone": "📢"},
-	"raquetador": {"visual": "raquete", "nome": "Raquete", "icone": "🎾"},
-	"elimar": {"visual": "garrafa", "nome": "Garrafa", "icone": "🍺"},
-	"ceo": {"visual": "marreta", "nome": "Marreta", "icone": "🔨"},
-	"prompt": {"visual": "lapis", "nome": "Lápis", "icone": "✏"},
-	"palito": {"visual": "garra", "nome": "Garra", "icone": "🐾"},
+	"mister": {"visual": "altofalante", "artigo": "o", "nome": "Alto-falante", "icone": "📢"},
+	"raquetador": {"visual": "raquete", "artigo": "a", "nome": "Raquete", "icone": "🎾"},
+	"elimar": {"visual": "garrafa", "artigo": "a", "nome": "Garrafa", "icone": "🍺"},
+	"ceo": {"visual": "marreta", "artigo": "a", "nome": "Marreta", "icone": "🔨"},
+	"prompt": {"visual": "lapis", "artigo": "o", "nome": "Lápis", "icone": "✏"},
+	"palito": {"visual": "garra", "artigo": "a", "nome": "Garra", "icone": "🐾"},
 }
 ## Quem luta no soco: só luva (sem espaço de arma).
 const SO_LUVA := ["devorador", "tatame", "joelho"]
@@ -56,7 +56,8 @@ static func cant_equip_text(character_id: String, item: Dictionary) -> String:
 	var nome := str(Data.character(character_id)["nome"]).trim_prefix("O ").get_slice(" ", 0)
 	if character_id in SO_LUVA:
 		return "%s não usa arma: luta no soco (só luva)." % nome
-	return "%s não usa %s: o item de ataque é o(a) %s." % [nome, str(TIPOS[item["tipo"]]["nome"]).to_lower(), slot_name(character_id, "arma").to_lower()]
+	var art: String = ARMA_PROPRIA.get(character_id, {}).get("artigo", "o")
+	return "%s não usa %s: o item de ataque é %s %s." % [nome, str(TIPOS[item["tipo"]]["nome"]).to_lower(), art, slot_name(character_id, "arma").to_lower()]
 
 static func slot_name(character_id: String, tipo: String) -> String:
 	if tipo == "arma" and ARMA_PROPRIA.has(character_id):
@@ -412,6 +413,7 @@ func _load() -> void:
 	var data = Data.load_json(SAVE_PATH)
 	if typeof(data) != TYPE_DICTIONARY:
 		return
+	var tirados := [] # peças que o herói não pode mais vestir: entram depois da bolsa salva (não se perdem)
 	var vest = data.get("vestidos", {})
 	if typeof(vest) == TYPE_DICTIONARY:
 		for c in vest:
@@ -425,15 +427,15 @@ func _load() -> void:
 			# saves antigos podiam ter arma E luva: fica a melhor, a outra vai pra bolsa
 			if _equipped[c].has("arma") and _equipped[c].has("luva"):
 				var worse := "luva" if score(_equipped[c]["arma"]) >= score(_equipped[c]["luva"]) else "arma"
-				_bag.append(_equipped[c][worse])
+				tirados.append(_equipped[c][worse])
 				_equipped[c].erase(worse)
 			# arma própria: a luva vestida vai pra bolsa e a arma vira alto-falante/raquete
 			if c in SO_LUVA and _equipped[c].has("arma"):
-				_bag.append(_equipped[c]["arma"])
+				tirados.append(_equipped[c]["arma"])
 				_equipped[c].erase("arma")
 			if ARMA_PROPRIA.has(c):
 				if _equipped[c].has("luva"):
-					_bag.append(_equipped[c]["luva"])
+					tirados.append(_equipped[c]["luva"])
 					_equipped[c].erase("luva")
 				if _equipped[c].has("arma"):
 					_equipped[c]["arma"] = adapt(c, _equipped[c]["arma"])
@@ -443,6 +445,7 @@ func _load() -> void:
 			var item := sanitize(raw)
 			if not item.is_empty() and _bag.size() < BAG_SIZE:
 				_bag.append(item)
+	_bag.append_array(tirados) # (pode passar do limite: nada some na migração)
 
 ## Só para os testes: começa do zero.
 func reset_for_tests() -> void:

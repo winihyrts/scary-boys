@@ -44,17 +44,21 @@ func speed_mult() -> float:
 	return 0.0 if _final_ticks > 0 else 0.95
 
 func hit_flags() -> Dictionary:
-	if (_hits + 1) % RASPAGEM_EVERY == 0:
-		return {"atordoar": RASPAGEM_STUN}
-	return {}
+	return {} # o atordoar vai junto do 3º golpe (duas mãos), em custom_attack
 
 ## Direita (3), esquerda (3) e as duas juntas (6 = a soma). Um alvo só.
 const SOCO_UMA_MAO := 3.0
 func custom_attack(damage: float, flags: Dictionary) -> bool:
 	var duas := golpe_seq == 3
+	if duas:
+		flags = flags.duplicate()
+		flags["atordoar"] = RASPAGEM_STUN
+		fx("tatame_raspagem", p.position + p.aim_dir * 1.4, 1.2, Color(1, 1, 1, 0.8), 0.3)
 	var e := soco(damage * SOCO_UMA_MAO * (2.0 if duas else 1.0) / p.BASE_DAMAGE, 7.0 if duas else 3.0, flags)
 	if duas and e:
-		fx("tatame_soco_impacto", e.position + Vector3.UP * 0.8, 1.0, Color(1, 1, 1, 0.85), 0.3)
+		later(0.12, func():
+			if is_instance_valid(e):
+				fx("tatame_soco_impacto", e.position + Vector3.UP * 0.8, 1.0, Color(1, 1, 1, 0.85), 0.3))
 	return true
 
 func damage_mult() -> float:
@@ -62,8 +66,6 @@ func damage_mult() -> float:
 
 func on_attack() -> void:
 	_hits += 1
-	if _hits % RASPAGEM_EVERY == 0:
-		fx("tatame_raspagem", p.position + p.aim_dir * 1.4, 1.2, Color(1, 1, 1, 0.8), 0.3)
 
 ## Inimigo vivo mais perto, na frente dele.
 func _grab_target(reach: float) -> Node3D:
@@ -150,5 +152,5 @@ func on_down() -> void:
 func hud_status() -> String:
 	if _final_ticks > 0:
 		return "FINALIZANDO! %d golpes" % _final_ticks
-	var next := RASPAGEM_EVERY - (_hits % RASPAGEM_EVERY)
+	var next := 3 - golpe_seq if _golpe_t < 1.4 and golpe_seq < 3 else 3
 	return "Faixa Preta: raspagem %s  ·  -15%% de dano recebido" % ("no próximo golpe!" if next == 1 else "em %d golpes" % next)

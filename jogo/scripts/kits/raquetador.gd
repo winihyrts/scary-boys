@@ -58,7 +58,7 @@ func _tick_balls(delta: float) -> void:
 		ball["pos"] += ball["dir"] * step
 		ball["left"] -= step
 		var target: Node3D = null
-		for e in enemies_near(Vector3(ball["pos"].x, 0, ball["pos"].z), 0.55):
+		for e in enemies_near(ball["pos"] - Vector3(0, 1.0, 0), 0.55):
 			if not ball["hit"].has(e.name):
 				target = e
 				break

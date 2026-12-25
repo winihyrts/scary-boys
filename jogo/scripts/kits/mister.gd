@@ -66,9 +66,7 @@ func attack_cooldown_mult() -> float:
 
 ## Alto-falante: onda sonora em cone na direção da mira (o 3º da sequência é o grito).
 func custom_attack(damage: float, flags: Dictionary) -> bool:
-	combo = combo + 1 if _desde_golpe < COMBO_JANELA else 1
-	if combo > 3:
-		combo = 1
+	combo = golpe_seq # mesma sequência de 3 que o resto do jogo (golpe_n)
 	_desde_golpe = 0.0
 	var forte := combo == 3
 	var alcance := GRITO_ALCANCE if forte else CONE_ALCANCE

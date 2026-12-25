@@ -1057,7 +1057,7 @@ func _zone_effects(z: Dictionary, delta: float) -> void:
 					Net.call_peer(p, p.peer_id, "take_damage", [1.5 * z["mult"], z["pos"]])
 
 ## Garrafa/arremesso em arco (só visual). Arte: res://assets/itens/<look>/<look>.glb
-@rpc("any_peer", "unreliable")
+@rpc("any_peer", "reliable")
 func lob_fx(from: Vector3, to: Vector3, time: float, look: String, color: Color) -> void:
 	var node := Node3D.new()
 	var slot := preload("res://scripts/model_slot.gd").new()
@@ -1220,11 +1220,11 @@ func ray_end(from: Vector3, dir: Vector3, max_dist: float) -> Vector3:
 
 ## Bolinha do Raquetador (só visual; quem acerta é o computador do dono).
 ## Elimar: a garrafa quebra e deixa uma poça de cerveja por "tempo" s (o dano roda no kit dele).
-@rpc("any_peer", "unreliable")
+@rpc("any_peer", "reliable")
 func poca_cerveja(pos: Vector3, raio: float, tempo: float) -> void:
 	Som.play("vidro", pos, 0.8, 0.12)
 	var root := Node3D.new()
-	root.position = Vector3(pos.x, 0.03, pos.z)
+	root.position = Vector3(pos.x, pos.y + 0.03, pos.z)
 	add_child(root)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.95, 0.68, 0.12, 0.7)

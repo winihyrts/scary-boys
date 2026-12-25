@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Ataques novos: Devorador, Joelho e Tatame no soco (um alvo só), CEO na marreta (3º bate no chão)", "Elimar joga a garrafa de cerveja: vira uma poça que tira vida por 2 s (3º: duas garrafas)",
-	"Palito sempre com a garrinha; Eclipse com animação de espada; Prompt ataca com o lápis", "Inventário: cada um com seu item de ataque (garrafa, marreta, lápis, garra; soco = só luva)"]
+const NOVIDADES := ["Ataques acertam no alto dos morros da ilha (marreta no chão, poça de cerveja, bolinha e habilidades)", "Habilidades que turbinam o próximo ataque voltaram a funcionar com todos",
+	"Animações: Devorador soca com a direita, CEO bate no chão de verdade, espada do Eclipse e lápis do Prompt pra frente", "Golpes não atravessam parede; marretada sai quando a marreta bate; sons nos impactos; poça sem tremer a tela"]
 
 var main: Node
 var message := ""
@@ -1190,7 +1190,7 @@ func _view_gear(col: VBoxContainer) -> void:
 			return rx < ry if rx != ry else Itens.score(bag[x]) < Itens.score(bag[y]))
 	var sub := "%d de %d" % [bag.size(), Itens.BAG_SIZE]
 	if gear_filter != "":
-		sub = "%s · %d" % [Itens.TIPOS[gear_filter]["nome"], list.size()]
+		sub = "%s · %d" % [Itens.slot_name(hero, gear_filter), list.size()]
 	var b := _card("Bolsa", sub)
 	_grow(b[0])
 	row.add_child(b[0])
@@ -1258,7 +1258,7 @@ func _view_gear(col: VBoxContainer) -> void:
 	box.add_child(_wrap(Itens.describe(item), 15, CREAM, 285))
 	if item_sel["onde"] == "bolsa":
 		var cur := Itens.occupant(hero, item["tipo"])
-		var cmp := "Espaço vazio: vestir só melhora." if cur.is_empty() else ("Melhor que o vestido (%s)." % Itens.full_name(cur) if Itens.score(item) > Itens.score(cur) else "Pior ou igual ao vestido (%s)." % Itens.full_name(cur))
+		var cmp := "Espaço vazio: vestir só melhora." if cur.is_empty() else ("Melhor que a vestida (%s)." % Itens.full_name(cur) if Itens.score(item) > Itens.score(cur) else "Pior ou igual à vestida (%s)." % Itens.full_name(cur))
 		if not cur.is_empty() and cur["tipo"] != item["tipo"]:
 			cmp += " Arma e luva não vão juntas: a %s volta pra bolsa." % Itens.TIPOS[cur["tipo"]]["nome"].to_lower()
 		if not Itens.can_equip(hero, item):

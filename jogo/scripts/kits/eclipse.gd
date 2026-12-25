@@ -68,6 +68,8 @@ func custom_attack(damage: float, flags: Dictionary) -> bool:
 		var dist := to.length()
 		if dist > 0.3 and p.aim_dir.dot(to / dist) < p.ATTACK_ARC:
 			continue
+		if not p.world.has_line_of_sight(p.position, e.position): # a espada não corta através da parede
+			continue
 		var back := _backstab(e)
 		any_back = any_back or back
 		p.hit_enemy(e, damage * (BACKSTAB_MULT if back else 1.0), to.normalized() if dist > 0.01 else p.aim_dir, 3.0, flags)

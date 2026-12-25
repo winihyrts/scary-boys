@@ -21,6 +21,9 @@ const FX_SONS := {
 	"emboscada": "emboscada", "monstro_morte": "monstro_morte",
 	# Ilha da Fome
 	"prato_aviso": "", "pao_aviso": "", "apoiador_incentivo_aviso": "", "bloquear": "bloqueio",
+	# v38: impactos dos ataques novos
+	"devorador_soco_impacto": "tatame_queda", "joelho_soco_impacto": "tatame_queda", "tatame_soco_impacto": "tatame_queda",
+	"ceo_marreta_tremor": "rodizio_tremor", "ceo_marreta_impacto": "",
 }
 const MAX_PLAYERS := 16
 const SFX_BUS_DB := -4.0

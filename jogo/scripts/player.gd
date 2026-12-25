@@ -420,6 +420,7 @@ func _build_body() -> void:
 			_golpe = preload("res://scripts/golpe_anim.gd").new()
 			_golpe.name = "Golpe"
 			_golpe.speed = 0.75 if character_id == "joelho" else 1.0 # Joelho: devagar e pesado
+			_golpe.trocar_lados = character_id == "devorador" # soco de direita de verdade
 			add_child(_golpe)
 			_golpe.setup(_slot.model)
 
@@ -695,17 +696,20 @@ func attack() -> void:
 		flags = kit.hit_flags()
 		golpe_n = kit.next_golpe(preload("res://scripts/golpe_anim.gd").SEQUENCIA.get(character_id, [1, 2, 3]).size())
 		kit.on_attack()
-		if kit.custom_attack(damage, flags):
-			return
-	var reach: float = ATTACK_RANGE * max(1.0, visual_scale)
+	# próximo ataque turbinado: vale pra qualquer ataque (o bônus de dano entra em cada acerto, sem multiplicador do kit)
+	var reach_extra := 0.0
 	if not _next.is_empty():
-		damage += float(_next.get("dmg", 0.0))
 		flags = flags.duplicate()
 		flags.merge(_next.get("flags", {}), true)
-		reach += float(_next.get("reach", 0.0))
+		if float(_next.get("dmg", 0.0)) != 0.0:
+			flags["bonus"] = float(_next.get("dmg", 0.0))
+		reach_extra = float(_next.get("reach", 0.0))
 		if _next.has("fx"):
 			Net.call_all(world, "fx_named", [_next["fx"], position + aim_dir * 1.5, 1.6, _next.get("cor", Color.WHITE), 0.35])
 		_next = {}
+	if kit and kit.custom_attack(damage, flags):
+		return
+	var reach: float = ATTACK_RANGE * max(1.0, visual_scale) + reach_extra
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not enemy.is_alive():
 			continue
@@ -715,6 +719,8 @@ func attack() -> void:
 		if dist > reach + enemy.radius:
 			continue
 		if dist > 0.3 and aim_dir.dot(to / dist) < ATTACK_ARC:
+			continue
+		if dist > 0.6 and not world.has_line_of_sight(position, enemy.position): # não bate através de parede
 			continue
 		hit_enemy(enemy, damage, to.normalized() if dist > 0.01 else aim_dir, 4.0, flags)
 
@@ -882,6 +888,10 @@ func _coroa_release() -> void:
 			hit_enemy(foe, 6.0, (foe.position - position).normalized(), 4.0, {})
 
 func hit_enemy(enemy: Node, damage: float, dir: Vector3, knockback: float, flags: Dictionary = {}) -> void:
+	if flags.has("bonus"):
+		damage += float(flags["bonus"])
+		flags = flags.duplicate()
+		flags.erase("bonus")
 	damage *= damage_scale()
 	var fx_list := Itens.effects(character_id)
 	if not fx_list.is_empty():
@@ -908,7 +918,8 @@ func hit_enemy(enemy: Node, damage: float, dir: Vector3, knockback: float, flags
 		Stats.add(character_id, "dano_causado", damage)
 		Stats.add(character_id, "maior_golpe", damage)
 	Net.call_host(enemy, "take_hit", [damage, dir, knockback, peer_id, flags])
-	_hitstop(flags.get("critico", false) or damage >= 10.0)
+	if not flags.get("cerveja", false): # a poça de cerveja não trava a tela a cada tique
+		_hitstop(flags.get("critico", false) or damage >= 10.0)
 	if hab_on_hit_t > 0 and hab_on_hit.is_valid():
 		hab_on_hit.call(enemy)
 	if kit:
@@ -1236,7 +1247,7 @@ func _attach_weapon() -> void:
 	if is_instance_valid(_weapon_node):
 		_weapon_node.queue_free()
 	_weapon_node = null
-	if weapon_look == "" or character_id == "raquetador": # ele só usa a raquete: nada de arma na outra mão
+	if weapon_look == "" or character_id in ["raquetador", "eclipse"]: # raquete só; o Eclipse já tem a espada dele (a arma vestida só muda os atributos)
 		return
 	var w: Node3D = preload("res://scripts/arma_visual.gd").build(weapon_look)
 	var holder: Node3D = null
@@ -1329,7 +1340,7 @@ func _update_visuals(delta: float) -> void:
 		if character_id in ["eclipse", "prompt", "palito"]: # só quem bate em área (espada, lápis, garra) deixa o rastro do golpe
 			_swing_time = TRAIL_TIME
 		_trail_side = -_trail_side
-		if not character_id in ["raquetador", "mister", "elimar"]: # a raquete toca o som da bolinha; o Mister, a voz; o Elimar, a garrafa
+		if not character_id in ["raquetador", "mister"]: # a raquete toca o som da bolinha; o Mister, a voz
 			Som.play(attack_sound(), position, 0.8 if golpe_n < 3 else 1.0, 0.1, 1.0 if golpe_n < 3 else 0.85)
 	if hp < _hp_heard and not downed:
 		Som.play("dano_jogador", position, 1.0 if is_local() else 0.6)

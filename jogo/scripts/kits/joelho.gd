@@ -71,7 +71,9 @@ func custom_attack(damage: float, flags: Dictionary) -> bool:
 	var base := SOCO_ESQUERDA if golpe_seq == 2 else SOCO_DIREITA
 	var e := soco(damage * base / p.BASE_DAMAGE, 5.0 if golpe_seq == 2 else 4.0, flags)
 	if e:
-		fx("joelho_soco_impacto", e.position + Vector3.UP * 0.8, 0.8, Color(0.95, 0.8, 0.15, 0.85), 0.25)
+		later(0.12, func():
+			if is_instance_valid(e):
+				fx("joelho_soco_impacto", e.position + Vector3.UP * 0.8, 0.8, Color(0.95, 0.8, 0.15, 0.85), 0.25))
 	return true
 
 func attack_cooldown_mult() -> float:

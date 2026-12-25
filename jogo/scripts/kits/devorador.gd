@@ -79,7 +79,9 @@ func custom_attack(damage: float, flags: Dictionary) -> bool:
 	var forte := golpe_seq == 3
 	var e := soco(damage * (1.6 if forte else 1.0), 10.0 if forte else 3.0, flags)
 	if forte and e:
-		fx("devorador_soco_impacto", e.position + Vector3.UP * 0.8, 1.0, Color(1, 0.6, 0.2, 0.9), 0.3)
+		later(0.12, func():
+			if is_instance_valid(e):
+				fx("devorador_soco_impacto", e.position + Vector3.UP * 0.8, 1.0, Color(1, 0.6, 0.2, 0.9), 0.3))
 		p.world.shake(0.08, p.position)
 	return true
 

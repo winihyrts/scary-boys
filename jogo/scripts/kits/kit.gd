@@ -22,11 +22,23 @@ func technique_name() -> String:
 func special_name() -> String:
 	return "Especial"
 
+var _later: Array = [] # [tempo, Callable]: coisas do golpe que acontecem quando a animação chega
+
+## Roda "cb" daqui a "t" s (ex.: o impacto da marreta quando ela bate no chão).
+func later(t: float, cb: Callable) -> void:
+	_later.append([t, cb])
+
 func tick(delta: float) -> void:
 	var speed := Prog.cooldown_speed(p.character_id) * (20.0 if Dev.no_cooldown or (p.world.hub and p.world.camp and p.world.camp.treino_rapido) else 1.0) # árvore: Recarga
 	tech_cd = max(0.0, tech_cd - delta * speed)
 	special_cd = max(0.0, special_cd - delta * speed)
 	_golpe_t += delta
+	for l in _later.duplicate():
+		l[0] -= delta
+		if l[0] <= 0.0:
+			_later.erase(l)
+			if not p.downed:
+				(l[1] as Callable).call()
 	for id in slot_cd:
 		slot_cd[id] = max(0.0, float(slot_cd[id]) - delta * speed)
 
@@ -147,7 +159,7 @@ func aim_spot(reach: float) -> Vector3:
 	var dist: float = clampf(to.length(), 0.0, reach)
 	var dir: Vector3 = to.normalized() if to.length() > 0.1 else p.aim_dir
 	var end: Vector3 = p.world.ray_end(p.position, dir, dist)
-	return Vector3(end.x, 0, end.z)
+	return Vector3(end.x, p.world.ground_y(end), end.z)
 
 ## Bate em todo mundo num raio (não atravessa parede). Devolve quantos acertou.
 func hit_area(center: Vector3, radius: float, dmg: float, kb: float, flags: Dictionary = {}) -> int:
@@ -216,6 +228,7 @@ func soco(dmg: float, kb: float, flags: Dictionary = {}, reach := -1.0) -> Node3
 func enemies_near(center: Vector3, radius: float) -> Array:
 	var found := []
 	for e in p.get_tree().get_nodes_in_group("enemies"):
-		if e.is_alive() and e.position.distance_to(center) <= radius + e.radius:
+		var flat := Vector2(e.position.x - center.x, e.position.z - center.z).length()
+		if e.is_alive() and flat <= radius + e.radius and absf(e.position.y - center.y) <= 2.5:
 			found.append(e)
 	return found

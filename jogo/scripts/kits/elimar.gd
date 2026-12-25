@@ -49,15 +49,19 @@ func tick(delta: float) -> void:
 		g[1] -= delta
 		if g[1] <= 0:
 			_garrafas.erase(g)
-			_pocas.append([g[0], POCA_TEMPO, 0.0, g[2]])
+			_pocas.append([g[0], POCA_TEMPO, 0.0, g[2], g[3]])
 			Net.call_all(p.world, "poca_cerveja", [g[0], POCA_RAIO, POCA_TEMPO])
 	for pc in _pocas.duplicate():
 		pc[1] -= delta
 		pc[2] -= delta
 		if pc[2] <= 0:
 			pc[2] = POCA_TICK
+			var fl: Dictionary = pc[4].duplicate()
+			fl["cerveja"] = true
 			for e in enemies_near(pc[0], POCA_RAIO):
-				p.hit_enemy(e, pc[3], Vector3.ZERO, 0.0, {"cerveja": true})
+				if p.world.has_line_of_sight(pc[0] + Vector3.UP * 0.5, e.position + Vector3.UP * 0.5):
+					p.hit_enemy(e, pc[3], Vector3.ZERO, 0.0, fl)
+			pc[4] = {} # o bônus do próximo ataque turbinado vale só no 1º tique
 		if pc[1] <= 0:
 			_pocas.erase(pc)
 	for f in _flying.duplicate():
@@ -66,17 +70,18 @@ func tick(delta: float) -> void:
 			_flying.erase(f)
 			_splash(f[0], f[1])
 
-func custom_attack(damage: float, _flags: Dictionary) -> bool:
+func custom_attack(damage: float, flags: Dictionary) -> bool:
 	var destino := aim_spot(GARRAFA_ALCANCE)
 	var alvos := [destino]
 	if golpe_seq == 3: # duas garrafas, uma de cada lado
 		var lado: Vector3 = p.aim_dir.cross(Vector3.UP).normalized() * 1.1
-		alvos = [destino + lado, destino - lado]
+		alvos = [p.world.ray_end(destino, lado.normalized(), 1.1), p.world.ray_end(destino, -lado.normalized(), 1.1)]
 	for i in alvos.size():
 		var d: Vector3 = alvos[i]
 		var mao: Vector3 = p.aim_dir.cross(Vector3.UP).normalized() * (0.35 if i == 0 else -0.35)
 		Net.call_all(p.world, "lob_fx", [p.position + Vector3.UP * 1.5 + mao, d, GARRAFA_VOO, "garrafa", POCA_COR])
-		_garrafas.append([d, GARRAFA_VOO, damage * POCA_DANO])
+		d.y = p.world.ground_y(d)
+		_garrafas.append([d, GARRAFA_VOO, damage * POCA_DANO, flags])
 	return true
 
 func next_recipe() -> String:

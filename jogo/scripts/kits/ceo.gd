@@ -82,16 +82,19 @@ func use_ceo(id: String) -> bool:
 ## Marretada de cima pra baixo (um alvo); o 3º bate no chão: dano em círculo de 2 m.
 const MARRETA_CHAO_RAIO := 2.0
 const MARRETA_CHAO_DANO := 1.3
+const MARRETA_CHAO_ATRASO := 0.22 # o dano sai quando a marreta bate no chão
 func custom_attack(damage: float, flags: Dictionary) -> bool:
 	if golpe_seq < 3:
 		soco(damage, 4.0, flags)
 		return true
 	var centro: Vector3 = p.position + p.aim_dir * 1.1
-	centro.y = 0
-	hit_area(centro, MARRETA_CHAO_RAIO, damage * MARRETA_CHAO_DANO, 7.0, flags)
-	fx("ceo_marreta_tremor", centro, MARRETA_CHAO_RAIO, Color(1.0, 0.82, 0.2, 0.9), 0.45)
-	fx("ceo_marreta_impacto", centro, 0.9, Color(0.9, 0.75, 0.5, 0.9), 0.3)
-	p.world.shake(0.15, p.position)
+	centro.y = p.world.ground_y(centro)
+	p._attack_cd *= 1.4 # a marretada no chão é mais pesada (deixa a animação terminar)
+	later(MARRETA_CHAO_ATRASO, func():
+		hit_area(centro, MARRETA_CHAO_RAIO, damage * MARRETA_CHAO_DANO, 7.0, flags)
+		fx("ceo_marreta_tremor", centro, MARRETA_CHAO_RAIO, Color(1.0, 0.82, 0.2, 0.9), 0.45)
+		fx("ceo_marreta_impacto", centro, 0.9, Color(0.9, 0.75, 0.5, 0.9), 0.3)
+		p.world.shake(0.15, p.position))
 	return true
 
 func hit_flags() -> Dictionary:

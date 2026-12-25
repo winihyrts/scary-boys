@@ -1369,12 +1369,17 @@ func _test_golpes_novos() -> void:
 			z.max_hp = 500.0
 		var out := []
 		p.kit._golpe_t = 99.0
+		var pos0: Array = zs.map(func(z): return z.position)
 		for k in n:
+			for i in zs.size():
+				zs[i].position = pos0[i]
+				zs[i]._knock = Vector3.ZERO
+			p.position = base
 			var h0: Array = zs.map(func(z): return z.hp)
 			p._update_aim(base + Vector3(10, 0, 0))
 			p._attack_cd = 0
 			p.attack()
-			await frames(2)
+			await get_tree().create_timer(0.3).timeout # a marretada no chão sai quando a marreta bate (0,22 s)
 			out.append(range(zs.size()).map(func(i): return snappedf(h0[i] - zs[i].hp, 0.01)))
 		return out
 	var r: Array = await dano_de.call("devorador", 3, 1.4, [Vector3(1.6, 0, 0.7)])
@@ -1385,6 +1390,32 @@ func _test_golpes_novos() -> void:
 	check(r[0][1] == 0 and is_equal_approx(r[0][0], r[1][0]) and r[2][0] >= r[0][0] * 1.9, "Tatame: 3, 3 e 6 com as duas mãos, um alvo só (%s)" % [r])
 	r = await dano_de.call("ceo", 3, 1.4, [Vector3(1.4, 0, 1.5), Vector3(-2.5, 0, 0)])
 	check(r[0][1] == 0 and r[1][1] == 0 and r[2][1] > 0 and r[2][2] == 0, "CEO: marretada num alvo; a 3ª bate no chão em 2 m (%s)" % [r])
+	# próximo ataque turbinado vale também nos ataques próprios (bônus inteiro, sem o multiplicador do kit)
+	for pair in [["joelho", 4.0], ["tatame", 3.0], ["ceo", 5.0], ["devorador", 5.0]]:
+		var wb := await _start_with(pair[0])
+		var pb: Node3D = wb.local_player
+		var zb: Node3D = _zombies()[0]
+		_place(pb, zb, Vector3(1.4, 0, 0))
+		pb.kit._golpe_t = 99.0
+		pb.hab_next({"dmg": 6.0}, 5.0)
+		pb._attack_cd = 0
+		pb.attack()
+		await frames(2)
+		check(is_equal_approx(300.0 - zb.hp, pair[1] + 6.0) and not pb.has_next_bonus(), "%s: próximo ataque turbinado +6 (%.1f)" % [pair[0], 300.0 - zb.hp])
+	# lados certos: o braço "direito" do golpe fica do lado direito do herói
+	var GA := preload("res://scripts/golpe_anim.gd")
+	for id in GA.SEQUENCIA:
+		if id == "palito": # a garra dele fica na mão que está à esquerda do modelo (e é essa que golpeia)
+			continue
+		var wl := await _start_with(id)
+		var pl: Node3D = wl.local_player
+		await frames(3)
+		var g: Node = pl._golpe
+		var fw: Vector3 = -pl._slot.global_transform.basis.z
+		fw.y = 0
+		var right: Vector3 = fw.normalized().cross(Vector3.UP)
+		var pos: Vector3 = (g._skel.global_transform * g._skel.get_bone_global_pose(g.bone_of("R")).origin) if g._skel else (g._nodes["R"] as Node3D).global_position
+		check((pos - pl.global_position).dot(right) > 0.1, "%s: o braço direito do golpe está do lado direito" % id)
 	# Elimar: poça de cerveja
 	var w := await _start_with("elimar")
 	var p: Node3D = w.local_player
@@ -1661,6 +1692,7 @@ func _run_new_characters() -> void:
 	zz[2].position = base + Vector3(-2.0, 0, 0)    # atrás: nunca leva
 	var h0: Array = zz.map(func(q): return q.hp)
 	kit._desde_golpe = 99.0
+	kit._golpe_t = 99.0
 	for k in 2:
 		p._update_aim(base + Vector3(10, 0, 0))
 		p._attack_cd = 0
@@ -1863,6 +1895,8 @@ func _run_golpe_calib() -> void:
 	Net.start_solo()
 	var GA := preload("res://scripts/golpe_anim.gd")
 	for id in GA.SEQUENCIA:
+		if OS.get_environment("SO") != "" and not id in OS.get_environment("SO").split(","):
+			continue
 		var w := await _photo_game(id, 0)
 		_freeze_all()
 		var p: Node3D = w.local_player
@@ -1894,7 +1928,15 @@ func _run_golpe_calib() -> void:
 						var pn: Node3D = g._nodes[limb + "P"]
 						b = pn.global_position + pn.global_transform.basis.y * -0.25
 					var d: Vector3 = base.inverse() * (b - a).normalized()
-					txt += "  %s: frente %+.2f cima %+.2f lado(dir) %+.2f" % [limb, -d.z, d.y, d.x]
+					var om: Vector3 = base.inverse() * (a - p.global_position)
+					txt += "  %s(ombro %+.2f): frente %+.2f cima %+.2f lado(dir) %+.2f" % [limb, om.x, -d.z, d.y, d.x]
+				var up := Vector3.UP
+				if g._skel:
+					var skp: Skeleton3D = g._skel
+					up = base.inverse() * (skp.global_transform.basis * skp.get_bone_global_pose(g.bone_of("T")).basis.y).normalized()
+				elif g._nodes.has("T"):
+					up = base.inverse() * (g._nodes["T"] as Node3D).global_transform.basis.y.normalized()
+				txt += "  T(peito pra cima): frente %+.2f cima %+.2f" % [-up.z, up.y]
 				print("[pico] %-10s %-13s %d%s" % [id, m, ki, txt])
 		g._hold = -1.0
 	_finish()
@@ -1925,6 +1967,27 @@ func _run_golpe_photos() -> void:
 		for m in GA.SEQUENCIA[id]:
 			if not m in moves:
 				moves.append(m)
+		var dbg := OS.get_environment("POSES") # (calibração) "nome=R:x,y,z;RP:x,y,z|nome2=..."
+		if dbg != "":
+			for item in dbg.split("|"):
+				var nm: String = item.split("=")[0]
+				var dp := {}
+				for part in item.split("=")[1].split(";"):
+					var kv := part.split(":")
+					var n := kv[1].split(",")
+					dp[kv[0]] = Vector3(float(n[0]), float(n[1]), float(n[2]))
+				p._golpe.debug_pose = dp
+				var fw2: Vector3 = -p._slot.global_transform.basis.z
+				fw2.y = 0
+				fw2 = fw2.normalized()
+				var sd2: Vector3 = fw2.cross(Vector3.UP)
+				for view in [["frente", fw2 * 2.6 + sd2 * 0.8 + Vector3.UP * 1.5], ["lado", sd2 * 3.0 + fw2 * 0.4 + Vector3.UP * 1.5]]:
+					cam.position = c + view[1]
+					cam.look_at(c + Vector3(0, 1.1, 0))
+					await frames(3)
+					await _shot("%s/%s_dbg_%s_%s.png" % [dir, id, nm, view[0]])
+			p._golpe.debug_pose = {}
+			moves = []
 		for m in moves:
 			var keys: Array = GA.GOLPES[m]
 			for ki in [1, 2]:
@@ -4667,7 +4730,53 @@ func _run_ato1() -> void:
 	await get_tree().create_timer(2.5).timeout
 	check(w._ended and "ilha1_ato1" in Data.completed, "chegar ao Grande Celeiro conclui o Ato 1")
 	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")
+	await _test_golpes_no_alto()
 	_finish()
+
+## No alto da colina (y ~ 6 m): marretada no chão, poça de cerveja e bolinha acertam e aparecem no chão certo.
+func _test_golpes_no_alto() -> void:
+	for id in ["ceo", "elimar", "raquetador"]:
+		Net.return_to_lobby()
+		await frames(3)
+		Net.choose_character(id)
+		Net.start_game(_ci("ilha1_ato1"))
+		await frames(15)
+		var w := _world()
+		w._story_panel.visible = false
+		w.input_blocked = true
+		var p: Node3D = w.local_player
+		p.max_hp = 9999.0
+		p.hp = 9999.0
+		var base: Vector3 = w._cell_center(Vector2i(9, 121))
+		p.position = base
+		await frames(5)
+		base = p.position
+		var dir := Vector3(1, 0, 0)
+		for d in [Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 0, 1)]:
+			if w.ray_end(base, d, 5.0).distance_to(base) > 4.9:
+				dir = d
+				break
+		var e: Node3D = w.spawn_enemy("zumbi", base + dir * 1.5, 1.0)
+		await frames(2)
+		e.set_physics_process(false)
+		e.position = base + dir * (4.0 if id == "elimar" else 1.5)
+		e.position.y = base.y
+		e._rise = 0.0
+		e.hp = 300.0
+		e.max_hp = 300.0
+		check(base.y > 3.0, "%s: herói no alto da colina (y %.1f)" % [id, base.y])
+		p.kit._golpe_t = 99.0
+		for k in 3:
+			p.position = base
+			p._update_aim(e.position)
+			p._attack_cd = 0
+			p.attack()
+			await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(1.6).timeout
+		check(e.hp < 300.0, "%s: acerta monstro no alto (%.1f de dano)" % [id, 300.0 - e.hp])
+		if id == "elimar":
+			check(absf(p.kit.aim_spot(6.5).y - base.y) < 1.5, "Elimar: a garrafa cai no chão do morro, não embaixo dele")
+		e.queue_free()
 
 ## Antes e depois do "ver através" nos lugares onde o herói some atrás de paredes e rochas.
 func _run_see_through_photos() -> void:
@@ -4894,6 +5003,7 @@ func _run_ceo() -> void:
 		p._attack_cd = 0.0
 		p.attack()
 		await frames(2)
+	await get_tree().create_timer(0.3).timeout # a 3ª (marretada no chão) acerta quando a marreta bate
 	check(p.kit.moedas >= before + 1, "3 ataques básicos dão moeda (%d → %d)" % [before, p.kit.moedas])
 	p.kit.moedas = 2
 	var got: int = p.kit.ganhar(20)
