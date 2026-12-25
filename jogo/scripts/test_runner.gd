@@ -4229,6 +4229,8 @@ func _run_ato1() -> void:
 	check(w._objective.text.contains("Porto abandonado"), "objetivo no topo (%s)" % w._objective.text)
 	await frames(5)
 	check(not m._arrow.visible and w._objective.position.x < 60 and w._objective.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT, "objetivo no canto superior esquerdo, sem seta")
+	print("[ato1] enfeites chatos numa célula (máx): ", w.terreno_node.max_decal)
+	check(w.terreno_node.max_decal <= 41, "enfeites do chão cada um no seu nível, sem empate (máx %d)" % w.terreno_node.max_decal)
 	check(w.minimapa != null and w.minimapa.visible and InputMap.has_action("mapa"), "minimapa no canto e tecla M")
 	w.toggle_map()
 	await frames(3)

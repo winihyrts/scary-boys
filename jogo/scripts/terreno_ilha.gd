@@ -18,6 +18,7 @@ enum { SOLIDO, DETALHE }
 var world: Node3D
 var rows: PackedStringArray
 var areas: Array = [] # [{nome, rect, extra?}]
+var max_decal := 0 # mais enfeites chatos numa célula só (teste)
 var _decal_n := {} # célula → quantos enfeites chatos já tem (cada um numa altura)
 var _boxes := [{}, {}] # camada → setor (Vector2i) → [[Transform3D, Color, balanço], ...]
 var _rng := RandomNumberGenerator.new()
@@ -312,8 +313,9 @@ func _box(center: Vector3, size: Vector3, color: Color, rot := 0.0, layer := SOL
 			var k := Vector2i(cx, cy)
 			var n: int = _decal_n.get(k, 0)
 			_decal_n[k] = n + 1
-			size.y = 0.006
-			center.y = h + 0.006 + ((cx + cy) % 2) * 0.0035 + mini(n, 7) * 0.007
+			size.y = 0.003
+			center.y = h + 0.004 + (posmod(cx, 2) + 2 * posmod(cy, 2)) * 0.00075 + mini(n, 40) * 0.003 # cada um num nível (sem empate)
+			max_decal = maxi(max_decal, n + 1)
 	_boxb(center, Basis(Vector3.UP, rot) * Basis.from_scale(size), color, layer, sway)
 
 ## Enfeite que bloqueia a passagem (colisão do tamanho dele). Arbustos e capim ficam de fora de propósito.
