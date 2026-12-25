@@ -1394,6 +1394,25 @@ func _foam(p: Vector3, x: int, y: int) -> void:
 
 ## Lago e riachos: juncos na beira e vitórias-régias no meio.
 func _lake(p: Vector3, x: int, y: int) -> void:
+	# cachoeira: a água da vizinha está mais baixa → cortina de água caindo + espuma lá embaixo
+	var hh0: float = world.cell_h(x, y)
+	for d in DIRS:
+		if _at(x + d.x, y + d.y) != "~":
+			continue
+		var nh: float = world.cell_h(x + d.x, y + d.y)
+		if hh0 - nh < 0.4:
+			continue
+		var drop := hh0 - nh
+		var mid := Vector3(p.x + d.x * CELL * 0.5, (hh0 + nh) / 2.0 - 0.3, p.z + d.y * CELL * 0.5)
+		var sz := Vector3(CELL, drop, 0.3) if d.x == 0 else Vector3(0.3, drop, CELL)
+		_box(mid, sz, Color(0.78, 0.9, 0.97), 0.0, DETALHE)
+		for k in 3: # filetes mais claros na cortina
+			var off := (k - 1) * CELL * 0.3
+			var fp := mid + (Vector3(off, 0, -d.y * 0.18) if d.x == 0 else Vector3(-d.x * 0.18, 0, off))
+			_box(fp, Vector3(0.18, drop * 0.95, 0.08) if d.x == 0 else Vector3(0.08, drop * 0.95, 0.18), Color(0.95, 0.98, 1.0), 0.0, DETALHE)
+		for k in 4: # espuma no pé da queda
+			var fo := Vector3(p.x + d.x * CELL * 0.9, nh - 0.27, p.z + d.y * CELL * 0.9) + _jit(0.7)
+			_box(fo, Vector3(0.55, 0.12, 0.55), Color(0.93, 0.97, 1.0), _rng.randf() * 3.0, DETALHE)
 	var edge := false
 	for d in DIRS:
 		if _at(x + d.x, y + d.y) != "~":

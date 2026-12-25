@@ -1,4 +1,6 @@
 extends Node
+const ILHA_DY := 160 # o Ato 2 cresceu o mapa da ilha pro norte: o Ato 1 desceu 160 células
+
 ## Testes automáticos sem janela. Uso:
 ##   godot --headless --path jogo -- --teste solo
 ##   godot --headless --path jogo -- --teste host     (em outro terminal: -- --teste cliente)
@@ -4507,6 +4509,7 @@ func _run_ato1() -> void:
 	Net.start_solo()
 	Data.completed = []
 	Data.registros = []
+	Data.atos = {}
 	var i := _ci("ilha1_ato1")
 	check(i == 1, "Ato 1 da Ilha da Fome vem logo depois do tutorial (índice %d)" % i)
 	check(_ci("cap7") < 0, "o antigo capítulo 7 saiu")
@@ -4535,12 +4538,13 @@ func _run_ato1() -> void:
 	for st in m.etapas:
 		if not int(st["area"]) in areas:
 			areas.append(int(st["area"]))
-	check(areas == [0, 1, 2, 3, 4, 5], "objetivos seguem a ordem do guia: porto, vila, campos, mercado, armazéns, celeiro")
+	check(areas == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "objetivos seguem a ordem do guia: Ato 1 (porto ... celeiro) e Ato 2 (pomar ... Grande Arena) %s" % [areas])
+	check(m.etapas.filter(func(e): return int(e.get("ato", 1)) == 2).size() >= 15 and str(m.etapas[m.etapas.size() - 1]["id"]) == "g1", "Ato 2 continua no mesmo mapa, depois do celeiro")
 	var regs := 0
 	for id in m.objs:
 		if str(m.objs[id]["tipo"]) == "registro":
 			regs += 1
-	check(regs == 6, "6 registros dos moradores no mapa")
+	check(regs == 11, "11 registros dos moradores no mapa (6 do Ato 1, 5 do Ato 2)")
 	check(not m.etapas.any(func(e): return str(e["tipo"]) == "ler" or str(e.get("alvo", "")).begins_with("registro")), "registros são segredo: nenhum objetivo manda ler")
 	check(not m._counter.text.contains("Registros"), "contador não revela os registros antes de achar o primeiro (%s)" % m._counter.text)
 	check(w._objective.text.contains("Porto abandonado"), "objetivo no topo (%s)" % w._objective.text)
@@ -4578,12 +4582,13 @@ func _run_ato1() -> void:
 			var r: Array = h["rect"]
 			if int(o["cel"][0]) > int(r[0]) and int(o["cel"][0]) < int(r[2]) and int(o["cel"][1]) > int(r[1]) and int(o["cel"][1]) < int(r[3]):
 				dentro = true
-		if str(o["tipo"]) == "bau":
+		if str(o["tipo"]) == "bau" and int(o["cel"][1]) >= ILHA_DY:
 			baus.append(str(o["id"]))
 			if dentro:
 				baus_dentro += 1
-		if str(o["tipo"]) in ["registro", "investigar"] and not dentro:
+		if str(o["tipo"]) in ["registro", "investigar"] and not dentro and not str(o["id"]) in ["arvore_marcada"]:
 			livros_ok = false
+			print("[ato1] livro fora de casa: ", o["id"])
 	check(casas.size() > 30 and placas >= casas.size() - 2, "placa na frente das casas (%d casas, %d placas)" % [casas.size(), placas])
 	var cores := {}
 	for h in casas:
@@ -4605,9 +4610,9 @@ func _run_ato1() -> void:
 	p.position = ppos0
 	await frames(3)
 	# portões começam fechados e bloqueiam
-	check(not m.abertos.has("ponte") and w._cell_at(74, 142) == "#", "ponte levadiça erguida bloqueia a passagem")
+	check(not m.abertos.has("ponte") and w._cell_at(74, 142 + ILHA_DY) == "#", "ponte levadiça erguida bloqueia a passagem")
 	# relevo: morro do farol, rampa da torre, borda do penhasco, vila em degraus, moinho no alto
-	check(w.cell_h(9, 121) >= 5.5, "alto da colina do porto (%.1f m)" % w.cell_h(9, 121))
+	check(w.cell_h(9, 121 + ILHA_DY) >= 5.5, "alto da colina do porto (%.1f m)" % w.cell_h(9, 121 + ILHA_DY))
 	var fr: Array = w.chapter.get("farol", [])
 	check(fr.size() == 4 and w._cell_at(int(fr[0]) + 2, int(fr[1]) + 2) == "#" and int(fr[0]) > 150, "farol de pé nos campos, base bloqueada (%s)" % str(fr))
 	check(is_instance_valid(w.terreno_node._luz_farol), "luz do farol girando")
@@ -4616,12 +4621,12 @@ func _run_ato1() -> void:
 	for o in w.chapter["missao"]["objetos"]:
 		nomes.append(str(o["id"]))
 	check(not "topo_farol" in nomes and "manivela_colina" in nomes and "farol_porta" in nomes, "sem placa do topo do farol; manivela no alto da colina; porta do farol")
-	check(w.cell_h(183, 26) > w.cell_h(170, 110) + 2.0, "moinho no alto da colina (%.1f m)" % w.cell_h(183, 26))
-	check(w.cell_h(115, 120) > w.cell_h(115, 158) + 2.0, "vila desce em degraus até a praia")
-	p.position = w._cell_center(Vector2i(9, 121))
+	check(w.cell_h(183, 26 + ILHA_DY) > w.cell_h(170, 110 + ILHA_DY) + 2.0, "moinho no alto da colina (%.1f m)" % w.cell_h(183, 26 + ILHA_DY))
+	check(w.cell_h(115, 120 + ILHA_DY) > w.cell_h(115, 158 + ILHA_DY) + 2.0, "vila desce em degraus até a praia")
+	p.position = w._cell_center(Vector2i(9, 121 + ILHA_DY))
 	await frames(3)
 	check(p.position.y > 5.0, "herói fica no alto da colina (y %.1f)" % p.position.y)
-	check(w.terrain_speed(w._cell_center(Vector2i(205, 120))) < 0.6 and w.terrain_speed(w._cell_center(Vector2i(6, 135))) < 0.6, "nas bordas do penhasco o herói se esgueira devagar")
+	check(w.terrain_speed(w._cell_center(Vector2i(205, 120 + ILHA_DY))) < 0.6 and w.terrain_speed(w._cell_center(Vector2i(6, 135 + ILHA_DY))) < 0.6, "nas bordas do penhasco o herói se esgueira devagar")
 	# nado: mar perto da costa; barris boiando com itens; monstros não entram na água
 	var nado: Array = w.chapter.get("nado", [])
 	check(nado.size() > 500, "tem mar pra nadar perto da costa (%d células)" % nado.size())
@@ -4644,7 +4649,7 @@ func _run_ato1() -> void:
 	check(Data.get_meta("nadou", false), "aviso de nado aparece")
 	var e0: Node = get_tree().get_nodes_in_group("enemies")[0] if get_tree().get_nodes_in_group("enemies").size() > 0 else null
 	check(e0 == null or (int(e0.collision_mask) & 8) != 0, "monstros batem na água (não entram nadando)")
-	p.position = w._cell_center(Vector2i(40, 160))
+	p.position = w._cell_center(Vector2i(40, 160 + ILHA_DY))
 	# não dá pra pular etapa
 	await _use_obj(w, "mecanismo_ponte")
 	check(not m.feito.has("mecanismo_ponte"), "mecanismo da ponte não funciona antes de achar as manivelas")
@@ -4726,13 +4731,34 @@ func _run_ato1() -> void:
 				if is_instance_valid(b):
 					b._apply_damage(b.hp + 10.0, Color.WHITE)
 				await frames(3)
+				check(not m.fim and not w._ended, "o Mestre cai mas o capítulo continua: o Ato 2 é no mesmo mapa")
+				check(m.abertos.has("porta_fundos"), "a porta dos fundos do Grande Celeiro abre")
+				check(m._act_shown == 2 and m._act_big.text == "ATO 2" and m._act_sub.text == "A Floresta da Competição", "aparece ATO 2 grande na tela (%s)" % m._act_big.text)
+				check(Data.ato_salvo("ilha1_ato1") == 2, "o Ato 2 fica salvo (quem sair recomeça no celeiro)")
+				await get_tree().create_timer(3.2).timeout
+				var fading := false
+				var alphas := []
+				for n in w.get_children():
+					var sl: Node = n.get_node_or_null("Modelo")
+					if sl and sl.get("_alpha") != null:
+						alphas.append(snapped(float(sl.get("_alpha")), 0.01))
+						if float(sl.get("_alpha")) < 0.9 and float(sl.get("_alpha")) > 0.0:
+							fading = true
+				check(fading, "o chefe caído vai ficando transparente %s" % [alphas])
+				check(m._act_root.modulate.a > 0.5, "título do ato aparece suave e fica na tela")
+				await get_tree().create_timer(5.0).timeout
+				check(m._act_root.modulate.a < 0.05, "e some suave depois")
+			"chegar" when str(st["id"]) != "a4":
+				var r2: Array = st["rect"]
+				p.position = w._cell_center(Vector2i((int(r2[0]) + int(r2[2])) / 2, (int(r2[1]) + int(r2[3])) / 2))
+				await get_tree().create_timer(0.6).timeout
 			"chegar":
 				# antes do fim: registros secretos (explorando), atalho opcional e volta na fogueira quando todos caem
 				for id in m.objs:
-					if str(m.objs[id]["tipo"]) == "registro":
+					if str(m.objs[id]["tipo"]) == "registro" and int(m.objs[id].get("numero", 0)) <= 6:
 						await _use_obj(w, id)
-				check(m.lidos.size() == 6 and Data.registros.size() == 6, "explorando acha os 6 registros secretos e eles ficam no save")
-				check(m._counter.text.contains("Registros secretos 6/6"), "contador aparece depois de achar (%s)" % m._counter.text)
+				check(m.lidos.size() == 6 and Data.registros.size() == 6, "explorando acha os 6 registros secretos do Ato 1 e eles ficam no save")
+				check(m._counter.text.contains("Registros secretos 6/11"), "contador aparece depois de achar (%s)" % m._counter.text)
 				m.lidos.clear()
 				var haste: Node3D = m._nodes["alavanca_beco"].get_node("Haste")
 				await _use_obj(w, "alavanca_beco")
@@ -4752,26 +4778,16 @@ func _run_ato1() -> void:
 			check(false, "etapa %s não avançou" % st["id"])
 			break
 		if str(st["id"]) == "p5":
-			check(m.abertos.has("ponte") and w._cell_at(74, 142) != "#", "ponte desce e libera a vila")
+			check(m.abertos.has("ponte") and w._cell_at(74, 142 + ILHA_DY) != "#", "ponte desce e libera a vila")
 		if str(st["id"]) == "c5":
 			check(m.abertos.has("porteira_mercado"), "moinho ligado abre a porteira do mercado")
-	check(m.fim, "Ato 1 concluído do começo ao fim (%d passos)" % guard)
+	check(m.fim, "Atos 1 e 2 concluídos do começo ao fim (%d passos)" % guard)
 	for gname in m.portoes:
 		if not gname in ["beco", "atalho_porto"]:
 			check(m.abertos.has(gname), "portão %s aberto no fim" % gname)
 	check(m.lidos.is_empty(), "dá pra terminar o ato sem ler nenhum registro")
-	await get_tree().create_timer(3.2).timeout
-	var fading := false
-	var alphas := []
-	for n in w.get_children():
-		var sl: Node = n.get_node_or_null("Modelo")
-		if sl and sl.get("_alpha") != null:
-			alphas.append(snapped(float(sl.get("_alpha")), 0.01))
-			if float(sl.get("_alpha")) < 0.9 and float(sl.get("_alpha")) > 0.0:
-				fading = true
-	check(fading and not w.input_blocked, "o chefe caído vai ficando transparente (e a vitória espera ele sumir) %s" % [alphas])
-	await get_tree().create_timer(3.0).timeout
-	check(w._ended and "ilha1_ato1" in Data.completed, "derrotar o Mestre da Despensa conclui o Ato 1")
+	await get_tree().create_timer(2.0).timeout
+	check(w._ended and "ilha1_ato1" in Data.completed, "chegar na Grande Arena conclui a Ilha da Fome (por enquanto)")
 	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")
 	await _test_mobs_ato1()
 	await _test_golpes_no_alto()
@@ -4803,7 +4819,7 @@ func _test_mobs_ato1() -> void:
 			"3:cozinheiro", "3:ladrao", "3:mimico", "4:guardiao_despensa", "4:cozinheiro", "4:padeiro"]:
 		check(areas_tipos.has(need), "monstro do guia na área certa: %s" % need)
 	check(spots.size() >= 40, "monstros espalhados pelo ato (%d pontos)" % spots.size())
-	var base: Vector3 = w._cell_center(Vector2i(40, 162))
+	var base: Vector3 = w._cell_center(Vector2i(40, 162 + ILHA_DY))
 	for kind in FICHAS_ATO1:
 		var f: Array = FICHAS_ATO1[kind]
 		p.max_hp = 9999.0
@@ -4875,7 +4891,7 @@ func _test_mobs_ato1() -> void:
 	b.attack_name = "pancada"
 	b._attack()
 	await frames(3)
-	check(ref5 > 0.0 and absf((100.0 - p.hp) - ref5) < 0.01, "Pancada de Panela tira 5 (%.2f = %.2f depois das defesas do herói)" % [100.0 - p.hp, ref5])
+	check(ref5 > 0.0 and absf((100.0 - p.hp) - ref5 * 3.0) < 0.01, "Pancada de Panela tira 5 × 3 (dano do Ato 1 triplicado) (%.2f = %.2f depois das defesas do herói)" % [100.0 - p.hp, ref5])
 	check(b._stun > 0.9, "depois da pancada o Mestre fica exposto")
 	# Chuva do Banquete: no máximo 3 pratos de 1 por personagem
 	p.hp = 100.0
@@ -4889,7 +4905,7 @@ func _test_mobs_ato1() -> void:
 		p._invuln = 0.0
 		b._island_tick(0.2)
 		await frames(1)
-	check(100.0 - p.hp <= 3.01 and 100.0 - p.hp >= 1.0, "Chuva do Banquete: no máximo 3 de dano por sequência (%.1f)" % (100.0 - p.hp))
+	check(100.0 - p.hp <= 9.03 and 100.0 - p.hp >= 3.0, "Chuva do Banquete: no máximo 3 (× 3) de dano por sequência (%.1f)" % (100.0 - p.hp))
 	# Reforço da Cozinha: no máximo 2 vivos
 	b._reforco_cd = 0.0
 	b.attack_name = "invocar"
@@ -4921,7 +4937,7 @@ func _test_golpes_no_alto() -> void:
 		var p: Node3D = w.local_player
 		p.max_hp = 9999.0
 		p.hp = 9999.0
-		var base: Vector3 = w._cell_center(Vector2i(9, 121))
+		var base: Vector3 = w._cell_center(Vector2i(9, 121 + ILHA_DY))
 		p.position = base
 		await frames(5)
 		base = p.position
@@ -4959,18 +4975,19 @@ func _run_see_through_photos() -> void:
 	Net.start_solo()
 	Data.completed = ["cap1"]
 	Data.tutorial = false
+	Data.atos = {"ilha1_ato1": 2} if OS.get_cmdline_user_args().has("ato2") else {}
 	var w: Node3D = await _photo_game("devorador", _ci("ilha1_ato1"))
 	var p: Node3D = w.local_player
 	w._objective.visible = false
 	print("[fotos] blocos do terreno: ", w.terreno_node.total_blocos)
-	var spots := [["farol_saguao", Vector2i(10, 127)], ["farol_rampa", Vector2i(14, 123)], ["morro_rochas", Vector2i(14, 135)],
-		["casa_vila", Vector2i(96, 117)], ["armazem", Vector2i(12, 68)], ["penhasco", Vector2i(6, 131)],
-		["praia_porto", Vector2i(40, 166)], ["campos", Vector2i(176, 92)], ["plantacao", Vector2i(100, 30)],
-		["mercado", Vector2i(110, 85)], ["vila_rua", Vector2i(112, 141)], ["lago", Vector2i(162, 22)],
-		["celeiro_fora", Vector2i(110, 48)], ["casa_porto", Vector2i(56, 132)]]
+	var spots := [["farol_saguao", Vector2i(10, 127 + ILHA_DY)], ["farol_rampa", Vector2i(14, 123 + ILHA_DY)], ["morro_rochas", Vector2i(14, 135 + ILHA_DY)],
+		["casa_vila", Vector2i(96, 117 + ILHA_DY)], ["armazem", Vector2i(12, 68 + ILHA_DY)], ["penhasco", Vector2i(6, 131 + ILHA_DY)],
+		["praia_porto", Vector2i(40, 166 + ILHA_DY)], ["campos", Vector2i(176, 92 + ILHA_DY)], ["plantacao", Vector2i(100, 30 + ILHA_DY)],
+		["mercado", Vector2i(110, 85 + ILHA_DY)], ["vila_rua", Vector2i(112, 141 + ILHA_DY)], ["lago", Vector2i(162, 22 + ILHA_DY)],
+		["celeiro_fora", Vector2i(110, 48 + ILHA_DY)], ["casa_porto", Vector2i(56, 132 + ILHA_DY)]]
 	if OS.get_cmdline_user_args().has("mapa"):
 		w._objective.visible = true
-		p.position = w._cell_center(Vector2i(96, 127))
+		p.position = w._cell_center(Vector2i(96, 127 + ILHA_DY))
 		p.position.y = w.ground_y(p.position)
 		await frames(40)
 		await _shot(dir + "/minimapa.png")
@@ -4983,6 +5000,38 @@ func _run_see_through_photos() -> void:
 		await _shot(dir + "/mapa_m.png")
 		w.toggle_map()
 		spots = []
+	if OS.get_cmdline_user_args().has("ato2"):
+		# Ato 2: vistas do alto de cada região e fotos de perto (sem monstros)
+		w._mob_spots.clear()
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		Prog.of("devorador")["deus"] = true
+		w.missao._act_root.visible = false
+		var cam5 := Camera3D.new()
+		w.add_child(cam5)
+		cam5.fov = 60
+		var vistas := [["a2_01_quintal_celeiro", Vector2i(107, 160), 22.0], ["a2_02_pomar", Vector2i(105, 136), 38.0],
+			["a2_03_trilhas", Vector2i(30, 126), 40.0], ["a2_04_trilha_norte", Vector2i(100, 108), 30.0],
+			["a2_05_cachoeiras_sul", Vector2i(178, 112), 40.0], ["a2_06_pontes", Vector2i(180, 93), 30.0],
+			["a2_07_cachoeiras_norte", Vector2i(184, 64), 36.0], ["a2_08_primeira_arena", Vector2i(104, 80), 44.0],
+			["a2_09_ruinas", Vector2i(30, 56), 44.0], ["a2_10_arena_campeoes", Vector2i(88, 30), 40.0],
+			["a2_11_grande_arena", Vector2i(162, 22), 52.0]]
+		for v in vistas:
+			var c: Vector3 = w._cell_center(v[1])
+			c.y = w.ground_y(c)
+			p.position = c + Vector3(0, 0, 4)
+			p.position.y = w.ground_y(p.position)
+			var hgt: float = v[2]
+			cam5.position = c + Vector3(0, hgt, hgt * 0.75)
+			cam5.look_at(c)
+			cam5.make_current()
+			await frames(30)
+			await _shot(dir + "/" + str(v[0]) + ".png")
+		w.camera.make_current()
+		cam5.queue_free()
+		spots = [["a2_p_porta_fundos", Vector2i(107, 166)], ["a2_p_pomar_casas", Vector2i(80, 134)], ["a2_p_cabana", Vector2i(26, 128)],
+			["a2_p_cachoeira", Vector2i(186, 66)], ["a2_p_ponte", Vector2i(176, 99)], ["a2_p_arena1", Vector2i(104, 86)],
+			["a2_p_estatua", Vector2i(31, 60)], ["a2_p_ruinas", Vector2i(20, 70)], ["a2_p_campeoes", Vector2i(88, 38)], ["a2_p_grande_arena", Vector2i(160, 30)]]
 	if OS.get_cmdline_user_args().has("pontes"):
 		var m2 = w.missao
 		w._mob_spots.clear()
@@ -5078,10 +5127,10 @@ func _run_see_through_photos() -> void:
 			await _shot(dir + "/%s.png" % pair[0])
 		w.camera.make_current()
 		cam2.queue_free()
-		spots = [["casa_dentro", Vector2i(82, 119)], ["capitania", Vector2i(51, 127)], ["vila_fora", Vector2i(96, 127)], ["loja", Vector2i(108, 56)], ["armazem", Vector2i(14, 71)], ["vila_sul", Vector2i(110, 145)]]
+		spots = [["casa_dentro", Vector2i(82, 119 + ILHA_DY)], ["capitania", Vector2i(51, 127 + ILHA_DY)], ["vila_fora", Vector2i(96, 127 + ILHA_DY)], ["loja", Vector2i(108, 56 + ILHA_DY)], ["armazem", Vector2i(14, 71 + ILHA_DY)], ["vila_sul", Vector2i(110, 145 + ILHA_DY)]]
 	if OS.get_cmdline_user_args().has("farol"):
 		var fr: Array = w.chapter["farol"]
-		spots = [["farol_perto", Vector2i(int(fr[0]) + 2, int(fr[3]) + 4)], ["farol_longe", Vector2i(int(fr[0]) - 6, int(fr[3]) + 10)], ["colina_alto", Vector2i(10, 123)], ["colina_trilha", Vector2i(13, 134)]]
+		spots = [["farol_perto", Vector2i(int(fr[0]) + 2, int(fr[3]) + 4)], ["farol_longe", Vector2i(int(fr[0]) - 6, int(fr[3]) + 10)], ["colina_alto", Vector2i(10, 123 + ILHA_DY)], ["colina_trilha", Vector2i(13, 134 + ILHA_DY)]]
 	if OS.get_cmdline_user_args().has("mordida"):
 		spots = []
 		for c in w.terreno_node.mordidas.slice(0, 4):
@@ -5096,8 +5145,8 @@ func _run_see_through_photos() -> void:
 		for o in w.chapter["missao"]["objetos"]:
 			if str(o["tipo"]) == "barril_mar" and spots.size() < 3:
 				spots.append(["barril_%d" % spots.size(), Vector2i(int(o["cel"][0]) + 1, int(o["cel"][1]))])
-		spots.append(["praia_vila", Vector2i(110, 166)])
-		spots.append(["praia_campos", Vector2i(207, 60)])
+		spots.append(["praia_vila", Vector2i(110, 166 + ILHA_DY)])
+		spots.append(["praia_campos", Vector2i(207, 60 + ILHA_DY)])
 	if OS.get_cmdline_user_args().has("farol"):
 		# vista de longe, de câmera própria, pra ver a torre inteira
 		var fr2: Array = w.chapter["farol"]
@@ -5115,7 +5164,7 @@ func _run_see_through_photos() -> void:
 		w.camera.make_current()
 		cam.queue_free()
 	if OS.get_cmdline_user_args().has("porto"):
-		spots = [["cais_a", Vector2i(30, 152)], ["cais_b", Vector2i(15, 160)], ["pier", Vector2i(40, 166)], ["cais_c", Vector2i(60, 153)], ["cais_d", Vector2i(58, 160)]]
+		spots = [["cais_a", Vector2i(30, 152 + ILHA_DY)], ["cais_b", Vector2i(15, 160 + ILHA_DY)], ["pier", Vector2i(40, 166 + ILHA_DY)], ["cais_c", Vector2i(60, 153 + ILHA_DY)], ["cais_d", Vector2i(58, 160 + ILHA_DY)]]
 	for s in spots:
 		p.position = w._cell_center(s[1])
 		p.position.y = w.ground_y(p.position)
@@ -5140,11 +5189,11 @@ func _run_ato1_photos() -> void:
 	var p: Node3D = w.local_player
 	await frames(40)
 	await _shot(dir + "/a1_01_chegada_porto.png")
-	var spots := [["a1_02_morro_colina", Vector2i(16, 133)], ["a1_03_trilha_colina", Vector2i(11, 128)], ["a1_04_alto_colina", Vector2i(9, 121)],
-		["a1_05_penhasco_oeste", Vector2i(6, 138)], ["a1_06_vila_degraus", Vector2i(112, 141)], ["a1_07_mirante_vila", Vector2i(117, 108)],
-		["a1_08_sinos_praia", Vector2i(112, 156)], ["a1_09_campos_colinas", Vector2i(176, 92)], ["a1_10_moinho_alto", Vector2i(182, 30)],
-		["a1_11_espantalho", Vector2i(165, 50)], ["a1_12_penhasco_leste", Vector2i(205, 118)], ["a1_13_gruta", Vector2i(202, 101)],
-		["a1_14_mercado", Vector2i(110, 85)], ["a1_15_armazens", Vector2i(30, 78)], ["a1_16_grande_celeiro", Vector2i(100, 24)]]
+	var spots := [["a1_02_morro_colina", Vector2i(16, 133 + ILHA_DY)], ["a1_03_trilha_colina", Vector2i(11, 128 + ILHA_DY)], ["a1_04_alto_colina", Vector2i(9, 121 + ILHA_DY)],
+		["a1_05_penhasco_oeste", Vector2i(6, 138 + ILHA_DY)], ["a1_06_vila_degraus", Vector2i(112, 141 + ILHA_DY)], ["a1_07_mirante_vila", Vector2i(117, 108 + ILHA_DY)],
+		["a1_08_sinos_praia", Vector2i(112, 156 + ILHA_DY)], ["a1_09_campos_colinas", Vector2i(176, 92 + ILHA_DY)], ["a1_10_moinho_alto", Vector2i(182, 30 + ILHA_DY)],
+		["a1_11_espantalho", Vector2i(165, 50 + ILHA_DY)], ["a1_12_penhasco_leste", Vector2i(205, 118 + ILHA_DY)], ["a1_13_gruta", Vector2i(202, 101 + ILHA_DY)],
+		["a1_14_mercado", Vector2i(110, 85 + ILHA_DY)], ["a1_15_armazens", Vector2i(30, 78 + ILHA_DY)], ["a1_16_grande_celeiro", Vector2i(100, 24 + ILHA_DY)]]
 	for s in spots:
 		p.position = w._cell_center(s[1])
 		await frames(25)
@@ -5160,7 +5209,7 @@ func _run_ato1_photos() -> void:
 	m.step = m.etapas.map(func(e): return e["id"]).find("m3")
 	m.seq = ["lampiao_pao", "lampiao_peixe"]
 	m._apply_visuals()
-	p.position = w._cell_center(Vector2i(100, 70))
+	p.position = w._cell_center(Vector2i(100, 70 + ILHA_DY))
 	await frames(25)
 	await _shot(dir + "/a1_18_lampioes.png")
 	_finish()
@@ -5179,11 +5228,11 @@ func _run_mobs_ato1_video() -> void:
 		e.queue_free()
 	Dev.god = true
 	var cenas := [
-		["Porto abandonado", Vector2i(34, 146), [["catador", Vector2(4, -3)], ["faminto", Vector2(-3, -5)], ["faminto", Vector2(-4, -4)], ["catador", Vector2(6, 2)]]],
-		["Vila dos pescadores", Vector2i(110, 132), [["ladrao", Vector2(4, -2)], ["faminto", Vector2(-4, -4)], ["mimico", Vector2(0, -5)]]],
-		["Campos da colheita", Vector2i(176, 96), [["padeiro", Vector2(6, -4)], ["catador", Vector2(-4, -2)], ["faminto", Vector2(3, 4)]]],
-		["Mercado central", Vector2i(112, 90), [["cozinheiro", Vector2(7, -3)], ["ladrao", Vector2(-3, -3)], ["mimico", Vector2(3, -5)]]],
-		["Armazéns e celeiros", Vector2i(34, 70), [["guardiao_despensa", Vector2(2, -4)], ["padeiro", Vector2(-6, -5)], ["cozinheiro", Vector2(6, -6)]]],
+		["Porto abandonado", Vector2i(34, 146 + ILHA_DY), [["catador", Vector2(4, -3)], ["faminto", Vector2(-3, -5)], ["faminto", Vector2(-4, -4)], ["catador", Vector2(6, 2)]]],
+		["Vila dos pescadores", Vector2i(110, 132 + ILHA_DY), [["ladrao", Vector2(4, -2)], ["faminto", Vector2(-4, -4)], ["mimico", Vector2(0, -5)]]],
+		["Campos da colheita", Vector2i(176, 96 + ILHA_DY), [["padeiro", Vector2(6, -4)], ["catador", Vector2(-4, -2)], ["faminto", Vector2(3, 4)]]],
+		["Mercado central", Vector2i(112, 90 + ILHA_DY), [["cozinheiro", Vector2(7, -3)], ["ladrao", Vector2(-3, -3)], ["mimico", Vector2(3, -5)]]],
+		["Armazéns e celeiros", Vector2i(34, 70 + ILHA_DY), [["guardiao_despensa", Vector2(2, -4)], ["padeiro", Vector2(-6, -5)], ["cozinheiro", Vector2(6, -6)]]],
 	]
 	for c in cenas:
 		p.position = w._cell_center(c[1])
@@ -5203,7 +5252,7 @@ func _run_mobs_ato1_video() -> void:
 	m.feito[str(m.etapas[idx - 1]["id"])] = true
 	m._advance()
 	m._broadcast()
-	p.position = w._cell_center(Vector2i(100, 23))
+	p.position = w._cell_center(Vector2i(100, 23 + ILHA_DY))
 	await frames(5)
 	var b: Node3D = w.boss
 	b._reforco_cd = 9.0

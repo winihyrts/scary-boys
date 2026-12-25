@@ -93,6 +93,39 @@ func _ready() -> void:
 	_apply_visuals()
 
 func build_hud(root: Control) -> void:
+	_act_root = Control.new()
+	_act_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_act_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_act_root.modulate.a = 0.0
+	root.add_child(_act_root)
+	var veil := ColorRect.new() # faixa escura atrás do título
+	veil.color = Color(0, 0, 0, 0.55)
+	veil.anchor_left = 0.0; veil.anchor_right = 1.0; veil.anchor_top = 0.5; veil.anchor_bottom = 0.5
+	veil.offset_top = -110; veil.offset_bottom = 110
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_act_root.add_child(veil)
+	_act_big = Label.new()
+	_act_big.add_theme_font_override("font", FONT)
+	_act_big.add_theme_font_size_override("font_size", 120)
+	_act_big.add_theme_constant_override("outline_size", 18)
+	_act_big.add_theme_color_override("font_outline_color", Color(0.08, 0.02, 0.12))
+	_act_big.add_theme_color_override("font_color", Color("ffb64d"))
+	_act_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_act_big.anchor_left = 0.0; _act_big.anchor_right = 1.0; _act_big.anchor_top = 0.5; _act_big.anchor_bottom = 0.5
+	_act_big.offset_top = -105; _act_big.offset_bottom = 35
+	_act_big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_act_root.add_child(_act_big)
+	_act_sub = Label.new()
+	_act_sub.add_theme_font_override("font", FONT)
+	_act_sub.add_theme_font_size_override("font_size", 34)
+	_act_sub.add_theme_constant_override("outline_size", 10)
+	_act_sub.add_theme_color_override("font_outline_color", Color.BLACK)
+	_act_sub.add_theme_color_override("font_color", Color(0.95, 0.9, 1.0))
+	_act_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_act_sub.anchor_left = 0.0; _act_sub.anchor_right = 1.0; _act_sub.anchor_top = 0.5; _act_sub.anchor_bottom = 0.5
+	_act_sub.offset_top = 40; _act_sub.offset_bottom = 90
+	_act_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_act_root.add_child(_act_sub)
 	_counter = Label.new()
 	_counter.add_theme_font_size_override("font_size", 16)
 	_counter.add_theme_constant_override("outline_size", 6)
@@ -352,8 +385,92 @@ func _lever_finale(id: String, order: int) -> void:
 		_lever_busy.erase(id)
 		_apply_visuals())
 
+## Ato da etapa (1 se o capítulo não tem atos).
+func ato_de(i: int) -> int:
+	if i < 0 or etapas.is_empty():
+		return 1
+	return int(etapas[mini(i, etapas.size() - 1)].get("ato", 1))
+
+func _act_title(n: int) -> String:
+	for a in world.chapter.get("atos", []):
+		if int(a["n"]) == n:
+			return str(a["titulo"])
+	return ""
+
+## Título grande do ato: aparece suave, fica um pouco e some suave.
+func show_act(n: int) -> void:
+	_act_shown = n
+	Data.marcar_ato(str(world.chapter.get("id", "")), n)
+	if _act_root == null:
+		return
+	_act_big.text = "ATO %d" % n
+	_act_sub.text = _act_title(n)
+	_act_big.scale = Vector2.ONE
+	_act_big.pivot_offset = Vector2(_act_big.size.x / 2.0, 70)
+	var tw := create_tween()
+	_act_root.modulate.a = 0.0
+	_act_big.scale = Vector2(1.25, 1.25)
+	tw.tween_property(_act_root, "modulate:a", 1.0, 1.2).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(_act_big, "scale", Vector2.ONE, 1.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.6)
+	tw.tween_property(_act_root, "modulate:a", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
+	Som.play("abrir_bau", world.local_player.global_position if world.local_player else Vector3.ZERO, 0.5, 0.0)
+
+## Quem já venceu o Ato 1 recomeça direto no Ato 2, no quintal dos fundos do celeiro (só o anfitrião decide).
+func resume_saved_act() -> void:
+	if not Net.is_host():
+		return
+	var salvo := Data.ato_salvo(str(world.chapter.get("id", "")))
+	if salvo < 2 or step > 0:
+		return
+	var alvo := -1
+	for i in etapas.size():
+		if ato_de(i) >= salvo:
+			alvo = i
+			break
+	if alvo <= 0:
+		return
+	for i in alvo:
+		for gname in etapas[i].get("abre", []):
+			abertos[str(gname)] = true
+		if str(etapas[i]["tipo"]) == "alavancas":
+			for gname in etapas[i]["portoes"]:
+				abertos[str(gname)] = true
+		feito[str(etapas[i]["id"])] = true
+	step = alvo
+	_gates_ver += 1
+	# ponto de retorno: a fogueira mais perto da volta do ato
+	var volta: Array = []
+	for a in world.chapter.get("atos", []):
+		if int(a["n"]) == salvo:
+			volta = a.get("volta", [])
+	if not volta.is_empty():
+		var vp: Vector3 = world._cell_center(Vector2i(int(volta[0]), int(volta[1])))
+		var best := 1e9
+		for id in objs:
+			if str(objs[id]["tipo"]) == "fogueira" and ato_de(etapa_ato_area(objs[id])) >= salvo:
+				var d: float = cell_pos(objs[id]).distance_to(vp)
+				if d < best:
+					best = d
+					fogo = id
+
+## Etapa de referência de um objeto solto (pela área): usada pra saber de que ato ele é.
+func etapa_ato_area(o: Dictionary) -> int:
+	var c := Vector2i(int(o["cel"][0]), int(o["cel"][1]))
+	for i in etapas.size():
+		var a: int = int(etapas[i]["area"])
+		if a < areas.size():
+			var r: Array = areas[a]["rect"]
+			if c.x >= int(r[0]) and c.x <= int(r[2]) and c.y >= int(r[1]) and c.y <= int(r[3]):
+				return i
+	return 0
+
 ## Animação da alavanca: a haste desce com tranco, volta um pouco, faísca e "clanc". Nada some de repente.
 var _lever_side := {} # id -> lado em que a haste ficou (a de portões alterna a cada puxada)
+var _act_root: Control # título grande "ATO 2" quando o ato muda
+var _act_big: Label
+var _act_sub: Label
+var _act_shown := 0
 var _bridge_seen := {} # pontes já mostradas uma vez (a primeira vez só posiciona)
 var _levers_gone := {} # etapa das alavancas resolvida: as alavancas já foram embora
 var _lever_busy := {} # id -> animação rodando (o _apply_visuals não mexe na haste)
@@ -620,6 +737,11 @@ func _sync(s: int, f: Dictionary, l: Dictionary, a: Dictionary, sq: Array, fg: S
 	fim = fm
 	if objs.has(id) and str(objs[id]["tipo"]) in ["alavanca", "alavanca_atalho"]:
 		_pull_lever(id)
+	var ato_agora := ato_de(step)
+	if not fim and ato_agora > 1 and ato_agora != _act_shown:
+		show_act(ato_agora) # o ato mudou (ou recomeçou no ato salvo): título grande
+	elif _act_shown == 0:
+		_act_shown = ato_agora
 	_check_levers_done(objs.has(id) and str(objs[id]["tipo"]) == "alavanca") # só anima na puxada que resolveu
 	_apply_visuals()
 	for gname in abertos:
@@ -864,7 +986,11 @@ func _update_texts() -> void:
 const GATE_NAMES := {"ponte": "a ponte levadiça", "porteira_vila": "a porteira leste", "beco": "o portão do beco",
 	"porteira_mercado": "a porteira do mercado", "fundos": "o portão dos fundos", "portao_armazens": "o portão dos armazéns",
 	"atalho_porto": "o atalho do porto", "corredor_a": "o 1º portão do corredor", "corredor_b": "o 2º portão do corredor",
-	"corredor_c": "o 3º portão do corredor", "portao_celeiro": "o portão do Grande Celeiro"}
+	"corredor_c": "o 3º portão do corredor", "portao_celeiro": "o portão do Grande Celeiro",
+	"porta_fundos": "a porta dos fundos do celeiro", "porteira_pomar": "a porteira das trilhas", "cancela_trilha": "a cancela da cachoeira",
+	"ponte_velha_a": "a ponte de pedra", "ponte_velha_b": "a ponte do moinho", "ponte_velha_c": "a ponte do mar", "ponte_velha_d": "a ponte da cascata",
+	"portao_arena1": "o portão da primeira arena", "portao_ruinas": "o portão das ruínas", "portao_campeoes": "o portão dos campeões",
+	"portao_honra": "o portão de honra"}
 
 func _mat(c: Color, glow := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -1009,6 +1135,26 @@ func _build_obj(o: Dictionary) -> void:
 			_cube(pivot, Vector3(0.9, 0.15, 0.9), Vector3(0, -0.8, 0), Color(0.7, 0.52, 0.18))
 			var marca := {"praia": Color(0.85, 0.78, 0.5), "praca": Color(0.6, 0.6, 0.58), "terraco": Color(0.45, 0.62, 0.35)}
 			_cube(n, Vector3(0.5, 0.5, 0.08), Vector3(-0.8, 1.2, 0.14), marca.get(str(o.get("simbolo", "")), Color.WHITE))
+		"espantalho" when str(o.get("visual", "")) == "estatua":
+			# estátua de campeão (pedra) num pedestal: gira inteira; a frente (-z) tem escudo e o braço da espada
+			var stone := Color(0.62, 0.6, 0.56)
+			_cube(n, Vector3(1.7, 0.5, 1.7), Vector3(0, 0.25, 0), stone.darkened(0.25))
+			_cube(n, Vector3(1.4, 0.2, 1.4), Vector3(0, 0.6, 0), stone.darkened(0.15))
+			var rot := Node3D.new()
+			rot.name = "Giro"
+			n.add_child(rot)
+			_cube(rot, Vector3(0.3, 0.9, 0.3), Vector3(-0.2, 1.15, 0), stone) # pernas
+			_cube(rot, Vector3(0.3, 0.9, 0.3), Vector3(0.2, 1.15, 0), stone)
+			_cube(rot, Vector3(0.85, 0.9, 0.5), Vector3(0, 2.05, 0), stone.lightened(0.05)) # tronco
+			_cube(rot, Vector3(0.5, 0.5, 0.5), Vector3(0, 2.75, 0), stone.lightened(0.08)) # cabeça
+			_cube(rot, Vector3(0.56, 0.12, 0.56), Vector3(0, 3.06, 0), Color(0.75, 0.62, 0.25), 0.4) # coroa de louros dourada
+			_cube(rot, Vector3(0.1, 0.1, 0.05), Vector3(-0.11, 2.8, -0.26), Color(0.2, 0.2, 0.2)) # olhos (frente = -z)
+			_cube(rot, Vector3(0.1, 0.1, 0.05), Vector3(0.11, 2.8, -0.26), Color(0.2, 0.2, 0.2))
+			_cube(rot, Vector3(0.7, 0.8, 0.12), Vector3(-0.55, 1.95, -0.3), stone.darkened(0.1)) # escudo
+			_cube(rot, Vector3(0.2, 0.2, 0.9), Vector3(0.5, 2.1, -0.45), stone) # braço apontando
+			_cube(rot, Vector3(0.08, 0.08, 1.2), Vector3(0.5, 2.1, -1.1), Color(0.5, 0.5, 0.52)) # espada
+			for k in 3: # musgo
+				_cube(n, Vector3(0.3, 0.06, 0.3), Vector3(-0.6 + k * 0.55, 0.52, 0.6 - k * 0.3), Color(0.3, 0.45, 0.2))
 		"espantalho":
 			_cube(n, Vector3(1.6, 0.4, 1.6), Vector3(0, 0.2, 0), Color(0.6, 0.48, 0.3)) # base de feno
 			var rot := Node3D.new()
@@ -1119,6 +1265,11 @@ const PONTES := {
 	"corredor_b": {"passagem": "z", "lado": 1, "alto": 4.0},
 	"corredor_c": {"passagem": "z", "lado": 1, "alto": 4.0},
 	"portao_celeiro": {"passagem": "x", "lado": -1, "alto": 5.0},
+	# Ato 2: as quatro pontes antigas sobre o rio das cachoeiras (tombam pro sul, de onde o jogador vem)
+	"ponte_velha_a": {"passagem": "z", "lado": 1, "alto": 10.0},
+	"ponte_velha_b": {"passagem": "z", "lado": 1, "alto": 10.0},
+	"ponte_velha_c": {"passagem": "z", "lado": 1, "alto": 12.0},
+	"ponte_velha_d": {"passagem": "z", "lado": 1, "alto": 16.0},
 }
 
 func _build_drawbridge(gname: String, body: Node3D, vis: Node3D, size: Vector3) -> void:

@@ -479,11 +479,16 @@ func _try_start() -> void:
 	var starts := _cells_of("S")
 	var ids := Net.players.keys()
 	ids.sort()
+	if missao:
+		missao.resume_saved_act() # já venceu o Ato 1: recomeça no ato salvo, na fogueira dele
 	for i in ids.size():
 		var id: int = ids[i]
 		var info: Dictionary = Net.players[id]
+		var pos := _cell_center(starts[i % starts.size()])
+		if missao and missao.fogo != "":
+			pos = missao.checkpoint_pos() + Vector3((i % 2) * 1.4 - 0.7, 0, (i / 2) * 1.4)
 		spawner.spawn({"k": "player", "name": "P%d" % id, "id": id, "c": info["personagem"], "n": info["nome"],
-			"p": _cell_center(starts[i % starts.size()])})
+			"p": pos})
 	# Mais vida com mais jogadores, e cada capítulo é mais difícil ("dificuldade" no capitulos.json)
 	if hub:
 		for cell in _cells_of("4"):
@@ -737,9 +742,12 @@ func on_enemy_died(enemy: Node3D) -> void:
 			if not unique.is_empty():
 				Net.call_peer(p, p.peer_id, "receive_item", [unique])
 		# dá tempo de ver o chefe cair e sumir antes da tela de vitória
-		_end_mission_later(true, 5.5 if missao else 1.5)
 		if missao:
-			missao.boss_defeated()
+			missao.boss_defeated() # o ato seguinte continua no mesmo mapa; o capítulo só acaba na última etapa
+			if missao.fim:
+				_end_mission_later(true, 5.5)
+		else:
+			_end_mission_later(true, 1.5)
 		return
 	var roll := randf()
 	var scarce: float = float(Data.dificuldade(dificuldade)["comida"]) # comida e cura mais escassas

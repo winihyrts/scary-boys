@@ -91,6 +91,7 @@ var minimapa_redondo := false ## formato do minimapa do mapa aberto (Configuraç
 var last_hero := "palito" ## último herói escolhido no menu
 var chapters: Array = []
 var completed: Array = []
+var atos := {} ## capítulo -> último ato alcançado (Ilha da Fome: quem venceu o Ato 1 recomeça no Ato 2)
 var registros: Array = [] ## registros secretos já lidos (ids). Vão virar conquistas na Steam.
 
 func _ready() -> void:
@@ -310,6 +311,7 @@ func _load_progress() -> void:
 		for r in parsed.get("registros", []):
 			registros.append(str(r))
 		moedas = maxi(0, int(parsed.get("moedas", 0)))
+		atos = parsed.get("atos", {}) if parsed.get("atos", {}) is Dictionary else {}
 		vencidas = {}
 		var dv = parsed.get("dificuldades", {})
 		if dv is Dictionary:
@@ -377,6 +379,15 @@ func marcar_registro(id: String) -> void:
 	registros.append(id)
 	_save_progress()
 
+func ato_salvo(chapter_id: String) -> int:
+	return int(atos.get(chapter_id, 1))
+
+func marcar_ato(chapter_id: String, n: int) -> void:
+	if n <= ato_salvo(chapter_id):
+		return
+	atos[chapter_id] = n
+	_save_progress()
+
 func mark_completed(chapter_id: String) -> void:
 	if chapter_id in completed:
 		return
@@ -384,7 +395,7 @@ func mark_completed(chapter_id: String) -> void:
 	_save_progress()
 
 func _save_progress() -> void:
-	save_json(PROGRESS_PATH, {"concluidos": completed, "registros": registros, "moedas": moedas, "loja": {"dia": loja_dia, "comprados": loja_comprados}, "dificuldades": vencidas})
+	save_json(PROGRESS_PATH, {"concluidos": completed, "registros": registros, "atos": atos, "moedas": moedas, "loja": {"dia": loja_dia, "comprados": loja_comprados}, "dificuldades": vencidas})
 
 # ---------- Moeda Fantasmagórica ----------
 # Moeda base do jogo (vai comprar os itens de cada personagem na Loja). Cada um guarda a sua.
