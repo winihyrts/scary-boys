@@ -42,6 +42,7 @@ func _ready() -> void:
 		"ceo": _run_ceo()
 		"ato1": _run_ato1()
 		"fotos_ato1": _run_ato1_photos()
+		"fotos_atraves": _run_see_through_photos()
 		"fotos_ceo": _run_ceo_photos()
 		"acampamento": _run_camp()
 		"fotos_acampamento": _run_camp_photos()
@@ -4255,6 +4256,7 @@ func _run_ato1() -> void:
 			"ler", "usar":
 				await _use_obj(w, str(st["alvo"]))
 			"sequencia":
+				check(m.seq.is_empty(), "sequência começa vazia em %s (nada sobra da etapa anterior)" % st["id"])
 				if str(st["id"]) == "m3" and not m.get_meta("errou", false):
 					m.set_meta("errou", true)
 					await _use_obj(w, str(st["ordem"][1]))
@@ -4332,6 +4334,30 @@ func _run_ato1() -> void:
 	await get_tree().create_timer(2.5).timeout
 	check(w._ended and "ilha1_ato1" in Data.completed, "chegar ao Grande Celeiro conclui o Ato 1")
 	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")
+	_finish()
+
+## Antes e depois do "ver através" nos lugares onde o herói some atrás de paredes e rochas.
+func _run_see_through_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1"]
+	Data.tutorial = false
+	var w: Node3D = await _photo_game("devorador", _ci("ilha1_ato1"))
+	var p: Node3D = w.local_player
+	w._objective.visible = false
+	print("[fotos] blocos do terreno: ", w.terreno_node.total_blocos)
+	var spots := [["farol_saguao", Vector2i(10, 127)], ["farol_rampa", Vector2i(14, 123)], ["morro_rochas", Vector2i(14, 135)],
+		["casa_vila", Vector2i(96, 117)], ["armazem", Vector2i(12, 68)], ["penhasco", Vector2i(6, 131)],
+		["praia_porto", Vector2i(40, 166)], ["campos", Vector2i(176, 92)], ["plantacao", Vector2i(100, 30)],
+		["mercado", Vector2i(110, 85)], ["vila_rua", Vector2i(112, 141)], ["lago", Vector2i(162, 22)],
+		["celeiro_fora", Vector2i(110, 48)], ["casa_porto", Vector2i(56, 132)]]
+	for s in spots:
+		p.position = w._cell_center(s[1])
+		p.position.y = w.ground_y(p.position)
+		w.camera.position = p.position + Vector3(0, 17, 11)
+		await frames(40)
+		await _shot(dir + "/%s.png" % s[0])
 	_finish()
 
 func _run_ato1_photos() -> void:

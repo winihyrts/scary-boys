@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Capítulo 1 — Ilha da Fome, Ato 1: mapa aberto com objetivos e puzzles", "Relevo: morro do farol, penhascos, vila em degraus e colinas",
-	"Puzzles: manivelas, sinos, espantalhos, moinho, lampiões e alavancas", "6 registros secretos para quem explorar"]
+const NOVIDADES := ["Ato 1 bem mais detalhado: árvores, flores, praia, casas reviradas", "Rastro do Clone do Devorador: mordidas, pegadas e gosma",
+	"Paredes ficam transparentes e a câmera enquadra cômodos fechados", "Correções: lampiões, atalho do porto, portões e áreas"]
 
 var main: Node
 var message := ""

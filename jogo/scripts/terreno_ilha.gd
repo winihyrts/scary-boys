@@ -2,32 +2,63 @@ extends Node3D
 ## Terreno ao ar livre (capítulos com "terreno": "ilha"): água, areia, grama, estradas, tábuas, plantações,
 ## casas de madeira e pedra, cercas, árvores, rochas e caixotes. Tudo feito com blocos (cubos coloridos)
 ## agrupados em MultiMesh por setor de 16 m, e colisão juntando as células bloqueadas de cada linha.
+## Duas camadas: "sólida" (faz sombra, sempre visível) e "detalhe" (grama, flores, pedrinhas, conchas...:
+## sem sombra e só desenhada perto da câmera, pra não pesar). Folhas, grama e juncos balançam com o vento.
 ## Letras: ver ferramentas/mapa_ilha_ato1.py.
 
 const CELL := 2.0
 const SETOR := 16.0
 const ALTURA := 2.6
 const BLOQUEIA := "#WPT|X~"
+const ANDA := "._,=-:+S;" # chão onde se anda (sem contar portões)
+const DETALHE_ALCANCE := 85.0 # metros da câmera até onde o detalhe é desenhado
+
+enum { SOLIDO, DETALHE }
 
 var world: Node3D
 var rows: PackedStringArray
-var areas: Array = [] # [{nome, rect}]
-var _boxes := {} # setor (Vector2i) → [[Transform3D, Color], ...]
+var areas: Array = [] # [{nome, rect, extra?}]
+var _boxes := [{}, {}] # camada → setor (Vector2i) → [[Transform3D, Color, balanço], ...]
 var _rng := RandomNumberGenerator.new()
+var _noise := FastNoiseLite.new()
+var _busy := {} # células com objetos da missão (e em volta): sem enfeite grande em cima
+var total_blocos := 0
 
 const CHAO := {
 	".": Color(0.36, 0.47, 0.25), ",": Color(0.84, 0.75, 0.52), "=": Color(0.52, 0.4, 0.27), "-": Color(0.6, 0.58, 0.54),
 	"_": Color(0.5, 0.35, 0.21), ":": Color(0.36, 0.27, 0.17), "+": Color(0.5, 0.35, 0.21), "S": Color(0.5, 0.35, 0.21),
 	";": Color(0.46, 0.43, 0.39),
 }
+const VERDES := [Color(0.22, 0.42, 0.18), Color(0.28, 0.48, 0.2), Color(0.2, 0.36, 0.16), Color(0.33, 0.47, 0.19)]
+const FLORES := [Color(0.95, 0.85, 0.3), Color(0.9, 0.42, 0.42), Color(0.95, 0.95, 0.95), Color(0.62, 0.5, 0.9), Color(0.95, 0.6, 0.25)]
+const PEDRA := Color(0.42, 0.39, 0.35)
+const MADEIRA_VELHA := Color(0.62, 0.56, 0.46) # madeira lavada pelo mar
+const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
 var farol: Array = [] # retângulo da torre do farol (paredes altas e quebradas)
+var material: ShaderMaterial # do terreno (o "ver através" segue o herói)
+var ver_atraves := true
+
+## Liga/desliga o efeito de ver através das paredes e atualiza onde o herói está.
+func seguir(pos: Vector3) -> void:
+	if material:
+		material.set_shader_parameter("alvo", pos)
+		material.set_shader_parameter("ativo", 1.0 if ver_atraves else 0.0)
 
 func build(w: Node3D) -> void:
 	world = w
 	rows = w._rows
 	areas = w.chapter.get("missao", {}).get("areas", [])
 	farol = w.chapter.get("farol", [])
+	var t0 := Time.get_ticks_msec()
 	_rng.seed = 4242
+	_noise.seed = 77
+	_noise.frequency = 0.08
+	for o in w.chapter.get("missao", {}).get("objetos", []):
+		var c := Vector2i(int(o["cel"][0]), int(o["cel"][1]))
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				_busy[c + Vector2i(dx, dy)] = true
 	_water()
 	var body := StaticBody3D.new()
 	body.name = "Terreno"
@@ -46,7 +77,15 @@ func build(w: Node3D) -> void:
 				run_start = -1
 			if x < rows[y].length():
 				_cell(x, y, c)
+	_sea_decor()
 	_flush()
+	print_verbose("[terreno] %d blocos em %d ms" % [total_blocos, Time.get_ticks_msec() - t0])
+	if OS.get_cmdline_user_args().has("--teste"):
+		print("[terreno] %d blocos em %d ms" % [total_blocos, Time.get_ticks_msec() - t0])
+	var vida := Vida.new()
+	vida.name = "Vida"
+	add_child(vida)
+	vida.setup(self)
 
 ## Colisão de uma sequência de células bloqueadas numa linha.
 func _collision(body: StaticBody3D, x0: int, x1: int, y: int) -> void:
@@ -57,18 +96,59 @@ func _collision(body: StaticBody3D, x0: int, x1: int, y: int) -> void:
 	shape.position = Vector3((x0 + x1 + 1) * CELL / 2.0, 15.0, y * CELL + CELL / 2.0)
 	body.add_child(shape)
 
-func _water() -> void:
+## Cômodo fechado em que a célula está (casa, adega, torre do farol): {"centro": Vector3, "tam": float} ou {} ao ar livre.
+## Enche o piso de madeira até as paredes; se escapar (píer, área grande demais), não é cômodo.
+var _rooms := {}
+func room_at(cell: Vector2i) -> Dictionary:
+	if _rooms.has(cell):
+		return _rooms[cell]
+	var info := {}
+	var ch := _at(cell.x, cell.y)
+	if ch in ["_", "+"]:
+		var seen := {cell: true}
+		var todo: Array = [cell]
+		var ok := true
+		var mn := cell
+		var mx := cell
+		while not todo.is_empty() and ok:
+			var c: Vector2i = todo.pop_back()
+			for d in DIRS:
+				var n: Vector2i = c + d
+				if seen.has(n):
+					continue
+				var nc := _at(n.x, n.y)
+				if nc == "~":
+					ok = false
+					break
+				if nc in ["_", "+", "X"]:
+					seen[n] = true
+					todo.append(n)
+					mn = Vector2i(mini(mn.x, n.x), mini(mn.y, n.y))
+					mx = Vector2i(maxi(mx.x, n.x), maxi(mx.y, n.y))
+			if seen.size() > 160:
+				ok = false
+		if ok:
+			var center := Vector3((mn.x + mx.x + 1) * CELL / 2.0, world.cell_h(cell.x, cell.y), (mn.y + mx.y + 1) * CELL / 2.0)
+			info = {"centro": center, "tam": float(maxi(mx.x - mn.x + 1, mx.y - mn.y + 1)) * CELL}
+		for c in seen:
+			_rooms[c] = info
+	_rooms[cell] = info
+	return info
+
+func map_w() -> int:
 	var w := 0
 	for r in rows:
 		w = max(w, r.length())
+	return w
+
+func _water() -> void:
+	var w := map_w()
 	var sea := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(w * CELL + 240.0, rows.size() * CELL + 240.0)
 	sea.mesh = plane
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.13, 0.36, 0.48)
-	mat.roughness = 0.15
-	mat.metallic = 0.2
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/mapa/mar.gdshader")
 	sea.material_override = mat
 	sea.position = Vector3(w * CELL / 2.0, -0.32, rows.size() * CELL / 2.0)
 	sea.name = "Mar"
@@ -86,9 +166,13 @@ func _water() -> void:
 
 func area_of(x: int, y: int) -> String:
 	for a in areas:
-		var r: Array = a["rect"]
-		if x >= int(r[0]) and x <= int(r[2]) and y >= int(r[1]) and y <= int(r[3]):
-			return str(a["nome"])
+		for r in a.get("extra", []):
+			if x >= int(r[0]) and x <= int(r[2]) and y >= int(r[1]) and y <= int(r[3]):
+				return str(a["nome"])
+	for a in areas:
+		for r in [a["rect"]]:
+			if x >= int(r[0]) and x <= int(r[2]) and y >= int(r[1]) and y <= int(r[3]):
+				return str(a["nome"])
 	return ""
 
 func _at(x: int, y: int) -> String:
@@ -96,45 +180,90 @@ func _at(x: int, y: int) -> String:
 		return "~"
 	return rows[y][x]
 
+func _walk(c: String) -> bool:
+	return ANDA.contains(c)
+
+func _is_sea(x: int, y: int) -> bool:
+	return _at(x, y) == "~" and world.cell_h(x, y) <= 0.1
+
+## Quantas das 8 vizinhas são desta letra.
+func _near(x: int, y: int, ch: String, r := 1) -> int:
+	var n := 0
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if (dx != 0 or dy != 0) and ch.contains(_at(x + dx, y + dy)):
+				n += 1
+	return n
+
+func _nz(x: float, y: float) -> float:
+	return _noise.get_noise_2d(x, y) * 0.5 + 0.5
+
 # ---------- Blocos ----------
 
-func _box(center: Vector3, size: Vector3, color: Color, rot := 0.0) -> void:
-	var b := Basis(Vector3.UP, rot).scaled(size)
+func _box(center: Vector3, size: Vector3, color: Color, rot := 0.0, layer := SOLIDO, sway := 0.0) -> void:
+	_boxb(center, Basis(Vector3.UP, rot) * Basis.from_scale(size), color, layer, sway)
+
+## Bloco com rotação qualquer (galhos, folhas de palmeira, pedaços tombados).
+func _boxb(center: Vector3, b: Basis, color: Color, layer := SOLIDO, sway := 0.0) -> void:
 	var key := Vector2i(floori(center.x / SETOR), floori(center.z / SETOR))
-	if not _boxes.has(key):
-		_boxes[key] = []
-	_boxes[key].append([Transform3D(b, center), color])
+	var d: Dictionary = _boxes[layer]
+	if not d.has(key):
+		d[key] = []
+	d[key].append([Transform3D(b, center), color, sway])
+
+## Base girada em Y e depois inclinada (pra galhos e folhas).
+func _tilt(yaw: float, pitch: float, size: Vector3, roll := 0.0) -> Basis:
+	return Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.FORWARD, roll) * Basis.from_scale(size)
 
 func _flush() -> void:
 	var cube := BoxMesh.new()
 	cube.size = Vector3.ONE
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.92
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/mapa/ver_atraves.gdshader")
+	mat.set_shader_parameter("ativo", 1.0 if ver_atraves else 0.0)
+	material = mat
 	cube.material = mat
-	for key in _boxes:
-		var list: Array = _boxes[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = cube
-		mm.instance_count = list.size()
-		for i in list.size():
-			mm.set_instance_transform(i, list[i][0])
-			mm.set_instance_color(i, list[i][1])
-		var inst := MultiMeshInstance3D.new()
-		inst.multimesh = mm
-		add_child(inst)
-	_boxes.clear()
+	for layer in 2:
+		var d: Dictionary = _boxes[layer]
+		for key in d:
+			var list: Array = d[key]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.use_custom_data = true
+			mm.mesh = cube
+			mm.instance_count = list.size()
+			for i in list.size():
+				mm.set_instance_transform(i, list[i][0])
+				mm.set_instance_color(i, list[i][1])
+				mm.set_instance_custom_data(i, Color(list[i][2], 0, 0, 0))
+			total_blocos += list.size()
+			var inst := MultiMeshInstance3D.new()
+			inst.multimesh = mm
+			if layer == DETALHE:
+				inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				inst.visibility_range_end = DETALHE_ALCANCE
+				inst.visibility_range_end_margin = 6.0
+			add_child(inst)
+	_boxes = [{}, {}]
 
 func _vary(c: Color, amount := 0.06) -> Color:
 	var k := _rng.randf_range(1.0 - amount, 1.0 + amount)
 	return Color(c.r * k, c.g * k, c.b * k)
 
+func _pick(list: Array) -> Color:
+	return list[_rng.randi() % list.size()]
+
+func _jit(r := 0.7) -> Vector3:
+	return Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r))
+
 # ---------- Células ----------
 
 func _in_farol(x: int, y: int) -> bool:
 	return farol.size() == 4 and x >= int(farol[0]) and x <= int(farol[2]) and y >= int(farol[1]) and y <= int(farol[3])
+
+func _near_farol(x: int, y: int, r: int) -> bool:
+	return farol.size() == 4 and x >= int(farol[0]) - r and x <= int(farol[2]) + r and y >= int(farol[1]) - r and y <= int(farol[3]) + r
 
 func _cell(x: int, y: int, c: String) -> void:
 	var h: float = world.cell_h(x, y)
@@ -143,59 +272,154 @@ func _cell(x: int, y: int, c: String) -> void:
 		if h > 0.1: # lago, riacho ou canal no alto: espelho d'água no nível do chão em volta
 			_box(Vector3(p.x, (h - 0.9) / 2.0 - 0.3, p.z), Vector3(CELL, h + 0.3, CELL), Color(0.2, 0.17, 0.13))
 			_box(Vector3(p.x, h - 0.32, p.z), Vector3(CELL, 0.06, CELL), Color(0.16, 0.42, 0.55))
+			_lake(p, x, y)
+		else:
+			_foam(p, x, y)
 		return
 	var floor_char := c
 	if BLOQUEIA.contains(c):
 		floor_char = _floor_under(x, y, c)
 	var base: Color = CHAO.get(floor_char, CHAO["."])
-	if floor_char == "." and _rng.randf() < 0.25:
-		base = base.lerp(Color(0.48, 0.45, 0.26), _rng.randf_range(0.3, 0.8)) # grama seca
+	if floor_char == ".":
+		# manchas de grama seca e de grama mais escura (ruído contínuo, não xadrez)
+		var dry := _nz(x * 0.6, y * 0.6)
+		base = base.lerp(Color(0.5, 0.47, 0.27), clampf((dry - 0.55) * 2.2, 0.0, 0.75))
+		base = base.lerp(Color(0.25, 0.38, 0.17), clampf((0.35 - dry) * 2.0, 0.0, 0.5))
 	var checker := (1.0 if (x + y) % 2 == 0 else 0.975) * (0.9 + minf(h, 8.0) * 0.035) # mais alto = mais claro
-	_box(p + Vector3(0, -0.1, 0), Vector3(CELL, 0.2, CELL), _vary(base) * checker)
+	_box(p + Vector3(0, -0.1, 0), Vector3(CELL, 0.2, CELL), _vary(base, 0.04) * checker)
 	if h > 0.15:
 		# coluna de terra/pedra até o chão (encostas, degraus e paredões do relevo)
 		var side := Color(0.4, 0.33, 0.25) if floor_char in [".", "=", ":", ","] else base.darkened(0.3)
-		if c == "#" or floor_char == ";" or h > 3.2:
-			side = Color(0.42, 0.39, 0.35)
-		_box(Vector3(p.x, (h - 0.2 - 0.6) / 2.0, p.z), Vector3(CELL, h - 0.2 + 0.6, CELL), _vary(side, 0.08))
+		var rocky := c == "#" or floor_char == ";" or h > 3.2
+		if rocky:
+			side = PEDRA
+		var sc := _vary(side, 0.08)
+		_box(Vector3(p.x, (h - 0.2 - 0.6) / 2.0, p.z), Vector3(CELL, h - 0.2 + 0.6, CELL), sc)
+		# camadas de rocha/terra na encosta (só aparecem onde a vizinha é mais baixa)
+		var lowest := h
+		for d in DIRS:
+			lowest = minf(lowest, world.cell_h(x + d.x, y + d.y))
+		var yb := h - 0.7
+		while yb > lowest + 0.15 and yb > 0.1:
+			_box(Vector3(p.x, yb, p.z), Vector3(CELL + 0.03, 0.14, CELL + 0.03), sc.darkened(0.18), 0.0, DETALHE)
+			yb -= _rng.randf_range(0.8, 1.3)
+		if floor_char == "." and lowest < h - 0.6:
+			# beirada de grama caindo um pouco sobre a encosta
+			_box(p + Vector3(0, -0.18, 0), Vector3(CELL + 0.08, 0.12, CELL + 0.08), base.darkened(0.12), 0.0, DETALHE)
+	if _walk(c):
+		_steps(p, x, y, h, floor_char)
+		_edge_rubble(p, x, y)
+		if _near_farol(x, y, 5) and not _in_farol(x, y):
+			_farol_debris(p, x, y)
 	match c:
 		"#": _rock(p, x, y)
 		"W": _wall(p, x, y, Color(0.42, 0.27, 0.16), true)
 		"P": _wall(p, x, y, Color(0.5, 0.48, 0.45), false)
-		"T": _tree(p)
+		"T": _tree(p, x, y)
 		"|": _fence(p, x, y)
 		"X": _prop(p, x, y)
-		".": _grass(p)
+		".": _grass(p, x, y)
 		":": _crops(p, x, y)
 		"_", "+", "S": _planks(p, x, y)
 		";": _ledge(p, x, y)
-		",": if _rng.randf() < 0.03: _box(p + Vector3(_rng.randf_range(-0.6, 0.6), 0.05, _rng.randf_range(-0.6, 0.6)), Vector3(0.3, 0.1, 0.2), Color(0.95, 0.9, 0.8)) # conchas
+		",": _sand(p, x, y)
+		"=": _road(p, x, y)
+		"-": _cobble(p, x, y)
 
 func _floor_under(x: int, y: int, c: String) -> String:
 	if c == "W" or c == "P":
 		return "_"
-	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+	for d in DIRS:
 		var n := _at(x + d.x, y + d.y)
 		if CHAO.has(n):
 			return n
 	return "."
 
+## Degrau de verdade entre células onde se anda com meio metro de diferença (a vila em terraços, rampas, morros).
+func _steps(p: Vector3, x: int, y: int, h: float, floor_char: String) -> void:
+	for d in DIRS:
+		var n := _at(x + d.x, y + d.y)
+		if not _walk(n):
+			continue
+		var dh: float = world.cell_h(x + d.x, y + d.y) - h
+		if dh < 0.45:
+			continue
+		var stone := floor_char in ["-", "_", "+", "S", ";"] or n in ["-", ";"] or area_of(x, y) == "Vila dos pescadores"
+		var col: Color = Color(0.58, 0.55, 0.5) if stone else (CHAO.get(n, CHAO["."]) as Color).darkened(0.08)
+		var edge := Vector3(d.x, 0, d.y) * (CELL / 2.0 - 0.33)
+		var size := Vector3(0.66 if d.x != 0 else CELL, dh * 0.5, CELL if d.x != 0 else 0.66)
+		_box(p + edge + Vector3(0, dh * 0.25, 0), size, _vary(col, 0.05))
+		if stone:
+			_box(p + edge + Vector3(0, dh * 0.5 + 0.005, 0), size * Vector3(1.0, 0.0, 1.0) + Vector3(0, 0.01, 0) + Vector3(0.02, 0, 0.02), col.lightened(0.1), 0.0, DETALHE)
+
+## Pedrinhas soltas no pé de paredões e rochas.
+func _edge_rubble(p: Vector3, x: int, y: int) -> void:
+	for d in DIRS:
+		if _at(x + d.x, y + d.y) == "#" and _rng.randf() < 0.3:
+			var at: Vector3 = p + Vector3(d.x, 0, d.y) * 0.7 + Vector3(d.y, 0, d.x) * _rng.randf_range(-0.7, 0.7)
+			var s := _rng.randf_range(0.2, 0.5)
+			_box(at + Vector3(0, s * 0.35, 0), Vector3(s, s * 0.7, s * 0.9), _vary(PEDRA, 0.12), _rng.randf() * 3.0, DETALHE)
+
+## Entulho da torre destruída espalhado pelo morro: pedaços brancos, faixas vermelhas e cacos da lente.
+func _farol_debris(p: Vector3, x: int, y: int) -> void:
+	if _busy.has(Vector2i(x, y)):
+		return
+	if _rng.randf() < 0.22:
+		var s := _rng.randf_range(0.35, 0.9)
+		var red := _rng.randf() < 0.3
+		_boxb(p + _jit(0.6) + Vector3(0, s * 0.3, 0), _tilt(_rng.randf() * 3.0, _rng.randf_range(-0.4, 0.4), Vector3(s, s * 0.6, s * 0.8)),
+			Color(0.7, 0.22, 0.18) if red else _vary(Color(0.8, 0.78, 0.72), 0.05))
+	if _rng.randf() < 0.12:
+		for k in 3:
+			_box(p + _jit(0.8) + Vector3(0, 0.03, 0), Vector3(0.14, 0.04, 0.1), Color(0.7, 0.9, 0.95), _rng.randf() * 3.0, DETALHE)
+
 func _rock(p: Vector3, x: int, y: int) -> void:
-	var h := 2.2 + 1.4 * (0.5 + 0.5 * sin(x * 0.7 + y * 1.3))
-	var col := _vary(Color(0.42, 0.39, 0.35), 0.1)
+	var hn := _nz(x * 1.7, y * 1.7)
+	var h := 2.0 + 2.2 * hn
+	var col := _vary(PEDRA.lerp(Color(0.5, 0.46, 0.4), _nz(x * 0.3 + 50, y * 0.3)), 0.08)
 	_box(p + Vector3(0, h / 2.0, 0), Vector3(CELL, h, CELL), col)
-	if _rng.randf() < 0.35:
-		_box(p + Vector3(_rng.randf_range(-0.4, 0.4), h + 0.3, _rng.randf_range(-0.4, 0.4)), Vector3(1.0, 0.6, 1.1), col.lightened(0.08))
-	if _rng.randf() < 0.2:
-		_box(p + Vector3(0, h + 0.05, 0), Vector3(1.6, 0.1, 1.6), Color(0.3, 0.42, 0.22)) # musgo
+	# camadas (estratos) e rachaduras
+	_box(p + Vector3(0, h * 0.35, 0), Vector3(CELL + 0.03, 0.16, CELL + 0.03), col.darkened(0.15), 0.0, DETALHE)
+	if h > 2.8:
+		_box(p + Vector3(0, h * 0.7, 0), Vector3(CELL + 0.03, 0.12, CELL + 0.03), col.lightened(0.06), 0.0, DETALHE)
+	# pedra molhada e cracas onde o mar bate
+	for d in DIRS:
+		if _is_sea(x + d.x, y + d.y):
+			_box(p + Vector3(0, -0.05, 0), Vector3(CELL + 0.05, 0.5, CELL + 0.05), Color(0.22, 0.22, 0.22))
+			break
+	# blocos por cima, desencontrados
+	var top := h
+	if _rng.randf() < 0.3:
+		var s := _rng.randf_range(1.0, 1.6)
+		var t := _rng.randf_range(0.3, 0.7)
+		_box(p + _jit(0.2) + Vector3(0, h + t / 2.0, 0), Vector3(s, t, s * _rng.randf_range(0.85, 1.15)), col.lightened(0.05), _rng.randf_range(-0.12, 0.12))
+		top = h + t
+	var r := _rng.randf()
+	if r < 0.22:
+		_box(p + Vector3(0, h + 0.03, 0), Vector3(CELL, 0.06, CELL), _vary(Color(0.32, 0.44, 0.23), 0.08), 0.0, DETALHE) # musgo cobrindo o topo
+	elif r < 0.55:
+		for k in _rng.randi_range(1, 3):
+			_tuft(p + _jit(0.7) + Vector3(0, h, 0), _vary(Color(0.4, 0.5, 0.24), 0.1), _rng.randf_range(0.25, 0.45))
+	elif r < 0.65:
+		_bush(p + _jit(0.3) + Vector3(0, top, 0), 0.8)
+	# trepadeiras descendo pela face que dá pro caminho
+	for d in DIRS:
+		if _walk(_at(x + d.x, y + d.y)) and _rng.randf() < 0.14:
+			var len := _rng.randf_range(0.8, h - 0.3)
+			var at: Vector3 = p + Vector3(d.x, 0, d.y) * (CELL / 2.0 + 0.03) + Vector3(d.y, 0, d.x) * _rng.randf_range(-0.6, 0.6)
+			_box(at + Vector3(0, h - len / 2.0, 0), Vector3(0.3 if d.x == 0 else 0.05, len, 0.3 if d.x != 0 else 0.05), _vary(Color(0.25, 0.42, 0.18), 0.1), 0.0, DETALHE, 0.03)
 
-## Borda estreita do penhasco: pedra rachada e pedrinhas soltas.
+## Borda estreita do penhasco: pedra rachada, pedrinhas soltas e uma ou outra planta teimosa.
 func _ledge(p: Vector3, x: int, y: int) -> void:
-	_box(p + Vector3(0, 0.02, 0), Vector3(0.1, 0.03, CELL * 0.9), Color(0.25, 0.23, 0.2), 0.3)
-	if _rng.randf() < 0.5:
-		_box(p + Vector3(_rng.randf_range(-0.6, 0.6), 0.1, _rng.randf_range(-0.7, 0.7)), Vector3(0.3, 0.2, 0.25), Color(0.5, 0.47, 0.42))
+	_box(p + Vector3(0, 0.02, 0), Vector3(0.1, 0.03, CELL * 0.9), Color(0.25, 0.23, 0.2), 0.3, DETALHE)
+	if _rng.randf() < 0.6:
+		_box(p + _jit(0.6) + Vector3(0, 0.1, 0), Vector3(0.3, 0.2, 0.25), Color(0.5, 0.47, 0.42), _rng.randf() * 3.0, DETALHE)
+	if _rng.randf() < 0.2:
+		_tuft(p + _jit(0.6), Color(0.45, 0.5, 0.28), 0.3)
+	if _rng.randf() < 0.1:
+		_box(p + _jit(0.5) + Vector3(0, 0.02, 0), Vector3(0.25, 0.03, 0.25), Color(0.92, 0.92, 0.88), _rng.randf(), DETALHE) # cocô de gaivota
 
-## Torre do farol em ruínas: paredes altas, quebradas em alturas diferentes.
+## Torre do farol em ruínas: paredes altas, quebradas em alturas diferentes, com rachaduras e trepadeiras.
 func _tower_wall(p: Vector3, x: int, y: int) -> void:
 	var col := _vary(Color(0.78, 0.76, 0.7), 0.05)
 	var top := _rng.randf_range(2.5, 6.5) if (x + y) % 3 != 0 else _rng.randf_range(0.8, 2.0)
@@ -203,77 +427,737 @@ func _tower_wall(p: Vector3, x: int, y: int) -> void:
 	# faixas vermelhas de farol
 	for k in int(top / 2.2):
 		_box(p + Vector3(0, 1.2 + k * 2.2, 0), Vector3(CELL + 0.04, 0.5, CELL + 0.04), Color(0.7, 0.2, 0.17))
+	# topo quebrado em degraus irregulares
+	if _rng.randf() < 0.6:
+		_box(p + _jit(0.5) + Vector3(0, top + 0.25, 0), Vector3(0.8, 0.5, 0.7), col.darkened(0.1), _rng.randf())
+	if _rng.randf() < 0.3:
+		_box(p + _jit(0.4) + Vector3(0, top + 0.1, 0), Vector3(1.2, 0.2, 1.0), Color(0.3, 0.3, 0.3), _rng.randf(), DETALHE) # fuligem
+	# rachadura e hera
 	if _rng.randf() < 0.4:
-		_box(p + Vector3(_rng.randf_range(-0.5, 0.5), top + 0.25, _rng.randf_range(-0.5, 0.5)), Vector3(0.8, 0.5, 0.7), col.darkened(0.1), _rng.randf())
+		_box(p + Vector3(0, top * 0.5, 0), Vector3(CELL + 0.05, top * 0.6, 0.06), Color(0.35, 0.33, 0.3), _rng.randf_range(-0.3, 0.3), DETALHE)
+	if _rng.randf() < 0.3:
+		var hh := _rng.randf_range(1.0, top)
+		_box(p + Vector3(0, hh / 2.0, 0), Vector3(CELL + 0.06, hh, 0.5), _vary(Color(0.26, 0.44, 0.2), 0.1), 0.0, DETALHE, 0.02)
 
 func _wall(p: Vector3, x: int, y: int, col: Color, wood: bool) -> void:
 	if not wood and _in_farol(x, y):
 		_tower_wall(p, x, y)
 		return
 	var c := _vary(col, 0.05)
+	var wx := _at(x - 1, y) in ["W", "P"] or _at(x + 1, y) in ["W", "P"]
+	var wz := _at(x, y - 1) in ["W", "P"] or _at(x, y + 1) in ["W", "P"]
+	if wx != wz and _rng.randf() < 0.09 + 0.08 * _clone(x, y):
+		_bitten_wall(p, c, wx, wood)
+		return
 	_box(p + Vector3(0, ALTURA / 2.0, 0), Vector3(CELL, ALTURA, CELL), c)
 	if wood:
 		# tábuas: faixas mais escuras
-		_box(p + Vector3(0, 0.7, 0), Vector3(CELL + 0.02, 0.08, CELL + 0.02), c.darkened(0.3))
-		_box(p + Vector3(0, 1.6, 0), Vector3(CELL + 0.02, 0.08, CELL + 0.02), c.darkened(0.3))
+		_box(p + Vector3(0, 0.7, 0), Vector3(CELL + 0.02, 0.08, CELL + 0.02), c.darkened(0.3), 0.0, DETALHE)
+		_box(p + Vector3(0, 1.6, 0), Vector3(CELL + 0.02, 0.08, CELL + 0.02), c.darkened(0.3), 0.0, DETALHE)
 		# telhado em beiral (só uma faixa no topo, pra câmera de cima continuar vendo dentro)
 		_box(p + Vector3(0, ALTURA + 0.08, 0), Vector3(CELL + 0.2, 0.16, CELL + 0.2), Color(0.5, 0.26, 0.18) if (x + y) % 3 else Color(0.4, 0.2, 0.14))
+		# esteio grosso nos cantos
+		if wx and wz:
+			_box(p + Vector3(0, ALTURA / 2.0 + 0.1, 0), Vector3(CELL * 0.5, ALTURA + 0.2, CELL * 0.5) + Vector3(0.6, 0, 0.6), c.darkened(0.35))
 	else:
 		_box(p + Vector3(0, ALTURA + 0.1, 0), Vector3(CELL + 0.1, 0.2, CELL + 0.1), c.lightened(0.12))
 		if (x + y) % 2 == 0:
-			_box(p + Vector3(0, 1.3, 0), Vector3(CELL + 0.02, 0.1, CELL + 0.02), c.darkened(0.2))
+			_box(p + Vector3(0, 1.3, 0), Vector3(CELL + 0.02, 0.1, CELL + 0.02), c.darkened(0.2), 0.0, DETALHE)
+		_box(p + Vector3(0, 0.2, 0), Vector3(CELL + 0.04, 0.4, CELL + 0.04), _vary(Color(0.32, 0.42, 0.22), 0.1), 0.0, DETALHE) # musgo no pé
+	# janelas e floreiras na face de fora (parede reta); arranhões do Clone dos dois lados
+	for d in DIRS:
+		var out := _at(x + d.x, y + d.y)
+		if _walk(out) and _rng.randf() < 0.06 + 0.1 * _clone(x, y):
+			_claws(p + Vector3(d.x, 0, d.y) * (CELL / 2.0 + 0.02), d, _rng.randf_range(0.9, 1.8))
+		if not (out in [".", ",", "=", "-", ":"]):
+			continue
+		var straight := wz if d.x != 0 else wx
+		if not straight or (x * 7 + y * 3) % 4 != 0:
+			continue
+		var face := p + Vector3(d.x, 0, d.y) * (CELL / 2.0 + 0.03)
+		var thin := Vector3(0.05, 0, 1.0) if d.x != 0 else Vector3(1.0, 0, 0.05)
+		var frame_c := Color(0.75, 0.68, 0.52) if wood else Color(0.35, 0.3, 0.26)
+		_box(face + Vector3(0, 1.5, 0), thin * Vector3(1, 0, 1.15) + Vector3(0, 0.95, 0), frame_c)
+		var glass := Color(0.12, 0.16, 0.2) if _rng.randf() < 0.7 else Color(0.06, 0.05, 0.05) # vidro / janela quebrada
+		_box(face + Vector3(d.x, 0, d.y) * 0.02 + Vector3(0, 1.5, 0), thin * Vector3(1, 0, 0.9) + Vector3(0, 0.7, 0), glass)
+		if _rng.randf() < 0.5:
+			# veneziana solta, pendurada torta
+			_box(face + Vector3(d.x, 0, d.y) * 0.04 + Vector3(d.y, 0, d.x) * 0.65 + Vector3(0, 1.4, 0), thin * Vector3(1, 0, 0.4) + Vector3(0, 0.85, 0),
+				_vary(Color(0.3, 0.45, 0.5) if (x + y) % 2 else Color(0.5, 0.25, 0.2), 0.08), 0.15, DETALHE)
+		if _rng.randf() < 0.55:
+			# floreira (com flores murchas ou ainda vivas)
+			var fb := face + Vector3(d.x, 0, d.y) * 0.12 + Vector3(0, 0.92, 0)
+			_box(fb, thin * Vector3(3, 0, 0.95) + Vector3(0.12, 0.2, 0.12) * Vector3(1 if d.x != 0 else 0, 1, 1 if d.x == 0 else 0), Color(0.4, 0.26, 0.15))
+			for k in 3:
+				var off := Vector3(d.y, 0, d.x) * (k - 1) * 0.3
+				var fl: Color = _pick(FLORES) if _rng.randf() < 0.6 else Color(0.45, 0.38, 0.25)
+				_box(fb + off + Vector3(0, 0.17, 0), Vector3(0.16, 0.14, 0.16), fl, 0.0, DETALHE, 0.05)
 
-func _tree(p: Vector3) -> void:
-	var dead := _rng.randf() < 0.12 # árvores secas (ilha devastada)
-	var h := _rng.randf_range(1.6, 2.4)
-	var off := Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3))
-	_box(p + off + Vector3(0, h / 2.0, 0), Vector3(0.5, h, 0.5), _vary(Color(0.36, 0.24, 0.14)))
-	if dead:
-		_box(p + off + Vector3(0.4, h * 0.8, 0), Vector3(0.9, 0.18, 0.18), Color(0.32, 0.22, 0.14))
+## Parede com uma mordida gigante: um pedaço em arco arrancado de cima, com marcas de dente e gosma escorrendo.
+func _bitten_wall(p: Vector3, c: Color, along_x: bool, wood: bool) -> void:
+	var low := _rng.randf_range(0.9, 1.4)
+	_box(p + Vector3(0, low / 2.0, 0), Vector3(CELL, low, CELL), c)
+	var ax := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
+	var thick := Vector3(0, 0, CELL) if along_x else Vector3(CELL, 0, 0)
+	# bordas do arco subindo dos dois lados, em degraus (parece dentada)
+	for sgn in [-1, 1]:
+		for k in 3:
+			var hh := low + (k + 1) * (ALTURA - low) / 3.0
+			var wdt := 0.42 - k * 0.12
+			var at: Vector3 = p + ax * sgn * (CELL / 2.0 - wdt / 2.0 - k * 0.0) + ax * sgn * 0.0
+			_box(at + Vector3(0, hh / 2.0, 0), ax * wdt + thick + Vector3(0, hh, 0), c if k < 2 else c.lightened(0.05))
+	# dentes: pontinhas claras na borda da mordida
+	for k in 5:
+		var tx := -0.6 + k * 0.3
+		_box(p + ax * tx + Vector3(0, low + 0.06, 0), ax * 0.1 + thick * 1.02 + Vector3(0, 0.12, 0), c.lightened(0.25) if wood else c.darkened(0.25), 0.0, DETALHE)
+	# lascas no chão e gosma escorrendo
+	for k in 3:
+		_box(p + _jit(0.9) + Vector3(0, 0.04, 0) + Vector3(thick.x, 0, thick.z).normalized() * (0.0), Vector3(0.35, 0.06, 0.12), c.darkened(0.1), _rng.randf() * 3.0, DETALHE)
+	_box(p + Vector3(0, low - 0.25, 0), ax * 0.5 + thick * 1.03 + Vector3(0, 0.5, 0), GOSMA, 0.0, DETALHE)
+
+# ---------- Vegetação ----------
+
+## Tufo de capim: duas lâminas cruzadas (de cima parece um tufo).
+func _tuft(at: Vector3, col: Color, hgt: float) -> void:
+	var r := _rng.randf() * PI
+	_box(at + Vector3(0, hgt / 2.0, 0), Vector3(0.42, hgt, 0.06), col, r, DETALHE, 0.14)
+	_box(at + Vector3(0, hgt * 0.45, 0), Vector3(0.36, hgt * 0.9, 0.06), col.darkened(0.08), r + PI / 2.0, DETALHE, 0.14)
+
+func _bush(at: Vector3, s := 1.0) -> void:
+	var leaf := _vary(_pick(VERDES), 0.1)
+	_box(at + Vector3(0, 0.38 * s, 0), Vector3(1.1, 0.75, 1.0) * s, leaf, _rng.randf(), SOLIDO, 0.03)
+	_box(at + Vector3(0.25 * s, 0.6 * s, -0.15 * s), Vector3(0.7, 0.55, 0.7) * s, leaf.lightened(0.07), _rng.randf(), SOLIDO, 0.04)
+	if _rng.randf() < 0.6:
+		_box(at + Vector3(-0.35 * s, 0.3 * s, 0.25 * s), Vector3(0.6, 0.5, 0.6) * s, leaf.darkened(0.08), _rng.randf(), SOLIDO, 0.03)
+	if _rng.randf() < 0.3:
+		var berry: Color = [Color(0.8, 0.12, 0.15), Color(0.3, 0.2, 0.55), Color(0.95, 0.9, 0.9)][_rng.randi() % 3]
+		for k in 4:
+			_box(at + _jit(0.45 * s) + Vector3(0, _rng.randf_range(0.5, 0.8) * s, 0), Vector3(0.12, 0.12, 0.12), berry, 0.0, DETALHE, 0.03)
+
+func _flower(at: Vector3, col: Color) -> void:
+	var hh := _rng.randf_range(0.18, 0.34)
+	_box(at + Vector3(0, hh / 2.0, 0), Vector3(0.04, hh, 0.04), Color(0.3, 0.45, 0.2), 0.0, DETALHE, 0.12)
+	_box(at + Vector3(0, hh + 0.03, 0), Vector3(0.17, 0.08, 0.17), col, _rng.randf(), DETALHE, 0.12)
+
+func _grass(p: Vector3, x: int, y: int) -> void:
+	var busy := _busy.has(Vector2i(x, y))
+	var trees := _near(x, y, "T")
+	var area := area_of(x, y)
+	var meadow := _nz(x * 0.45 + 100, y * 0.45)
+	var dry := _nz(x * 0.6, y * 0.6) > 0.6
+	# manchinha de cor (trevo, terra batida)
+	if _rng.randf() < 0.25:
+		var pc := Color(0.27, 0.42, 0.19) if _rng.randf() < 0.7 else Color(0.45, 0.38, 0.25)
+		_box(p + _jit(0.4) + Vector3(0, 0.006, 0), Vector3(_rng.randf_range(0.6, 1.3), 0.012, _rng.randf_range(0.5, 1.1)), pc, _rng.randf() * 3.0, DETALHE)
+	# capim
+	var tufts := _rng.randi_range(0, 2) + (1 if meadow > 0.5 else 0) + (1 if trees > 0 else 0)
+	for k in tufts:
+		var tc := _vary(Color(0.5, 0.5, 0.26) if dry else _pick(VERDES).lightened(0.05), 0.1)
+		_tuft(p + _jit(0.8), tc, _rng.randf_range(0.22, 0.55))
+	# flores em canteiros naturais (mais nos campos)
+	var fchance := 0.15 + (0.35 if area == "Campos da colheita" else 0.0)
+	if meadow > 0.62 and _rng.randf() < fchance + (meadow - 0.62) * 2.0:
+		var hue: Color = FLORES[int(_nz(x * 0.2, y * 0.2 + 30) * 10.0) % FLORES.size()]
+		for k in _rng.randi_range(2, 5):
+			_flower(p + _jit(0.8), hue if _rng.randf() < 0.8 else _pick(FLORES))
+	elif _rng.randf() < 0.03:
+		_flower(p + _jit(0.7), _pick(FLORES))
+	# perto das árvores: folhas caídas, cogumelos, raízes
+	if trees > 0:
+		for k in _rng.randi_range(0, 3):
+			var lc: Color = [Color(0.7, 0.45, 0.15), Color(0.55, 0.3, 0.12), Color(0.75, 0.62, 0.2), Color(0.35, 0.45, 0.18)][_rng.randi() % 4]
+			_box(p + _jit(0.85) + Vector3(0, 0.012, 0), Vector3(0.16, 0.02, 0.12), lc, _rng.randf() * 3.0, DETALHE)
+		if _rng.randf() < 0.07:
+			var red := _rng.randf() < 0.4
+			for k in _rng.randi_range(1, 3):
+				var at: Vector3 = p + _jit(0.7)
+				_box(at + Vector3(0, 0.07, 0), Vector3(0.06, 0.14, 0.06), Color(0.9, 0.88, 0.8), 0.0, DETALHE)
+				_box(at + Vector3(0, 0.16, 0), Vector3(0.2, 0.07, 0.2), Color(0.8, 0.15, 0.12) if red else Color(0.7, 0.55, 0.38), 0.0, DETALHE)
+	if busy:
 		return
-	var leaf := _vary([Color(0.22, 0.42, 0.18), Color(0.28, 0.48, 0.2), Color(0.2, 0.36, 0.16), Color(0.36, 0.44, 0.18)][_rng.randi() % 4], 0.08)
-	var s := _rng.randf_range(1.9, 2.5)
-	_box(p + off + Vector3(0, h + 0.7, 0), Vector3(s, 1.4, s), leaf, _rng.randf() * 0.4)
-	_box(p + off + Vector3(_rng.randf_range(-0.3, 0.3), h + 1.65, _rng.randf_range(-0.3, 0.3)), Vector3(s * 0.65, 0.9, s * 0.65), leaf.lightened(0.08))
+	# enfeites maiores (não em cima de objetos da missão nem na frente de portas)
+	var by_door := false
+	for d in DIRS:
+		if _at(x + d.x, y + d.y) in ["_", "+"]:
+			by_door = true
+	if by_door:
+		return
+	var r := _rng.randf()
+	if r < (0.14 if trees > 0 else 0.035):
+		_bush(p + _jit(0.4), _rng.randf_range(0.7, 1.15))
+	elif r < 0.17:
+		# pedras com musgo
+		for k in _rng.randi_range(1, 3):
+			var s := _rng.randf_range(0.25, 0.7)
+			var at: Vector3 = p + _jit(0.6)
+			_box(at + Vector3(0, s * 0.3, 0), Vector3(s, s * 0.6, s * 0.85), _vary(Color(0.5, 0.48, 0.44), 0.1), _rng.randf() * 3.0)
+			if s > 0.45 and _rng.randf() < 0.5:
+				_box(at + Vector3(0, s * 0.6 + 0.01, 0), Vector3(s * 0.7, 0.03, s * 0.6), Color(0.32, 0.45, 0.22), 0.0, DETALHE)
+	elif r < 0.178:
+		_stump(p + _jit(0.3))
+	elif r < 0.184:
+		_log(p, _rng.randf() * PI)
+	elif r < 0.196 and area in ["Porto abandonado", "Vila dos pescadores", "Mercado central", "Armazéns e celeiros"]:
+		_scraps(p + _jit(0.6))
+	elif r < 0.196 + 0.012 * _clone(x, y):
+		_ooze(p + _jit(0.3), _rng.randf_range(0.6, 1.1))
+	elif r < 0.21 + 0.01 * _clone(x, y):
+		# chão arrancado: buraco de terra com torrões (onde o Clone cavou atrás de comida)
+		_box(p + Vector3(0, 0.008, 0), Vector3(1.3, 0.016, 1.1), Color(0.3, 0.22, 0.14), _rng.randf() * 3.0, DETALHE)
+		for k in 4:
+			var s := _rng.randf_range(0.2, 0.35)
+			_box(p + _jit(0.85) + Vector3(0, s * 0.3, 0), Vector3(s, s * 0.6, s), Color(0.38, 0.28, 0.17), _rng.randf() * 3.0, DETALHE)
+
+func _stump(at: Vector3) -> void:
+	var s := _rng.randf_range(0.5, 0.75)
+	_box(at + Vector3(0, 0.22, 0), Vector3(s, 0.44, s), _vary(Color(0.38, 0.26, 0.15)), _rng.randf())
+	_box(at + Vector3(0, 0.45, 0), Vector3(s * 0.8, 0.02, s * 0.8), Color(0.7, 0.56, 0.36), 0.0, DETALHE)
+	for k in 3:
+		var a := _rng.randf() * TAU
+		_box(at + Vector3(cos(a), 0, sin(a)) * s * 0.55 + Vector3(0, 0.07, 0), Vector3(0.35, 0.14, 0.14), Color(0.34, 0.23, 0.13), -a, DETALHE)
+
+func _log(p: Vector3, rot: float) -> void:
+	var l := _rng.randf_range(1.6, 2.4)
+	var wood := _vary(Color(0.4, 0.28, 0.17))
+	_box(p + Vector3(0, 0.2, 0), Vector3(l, 0.4, 0.42), wood, rot)
+	_box(p + Vector3(cos(rot), 0, -sin(rot)) * (l / 2.0) + Vector3(0, 0.2, 0), Vector3(0.03, 0.34, 0.36), Color(0.7, 0.56, 0.36), rot, DETALHE)
+	if _rng.randf() < 0.6:
+		_box(p + Vector3(0, 0.42, 0), Vector3(l * 0.5, 0.04, 0.3), Color(0.3, 0.45, 0.22), rot, DETALHE) # musgo
+
+## Restos de comida (a ilha foi saqueada): ossos roídos, miolos de maçã, espinhas de peixe.
+func _scraps(at: Vector3) -> void:
+	match _rng.randi() % 3:
+		0:
+			_box(at + Vector3(0, 0.05, 0), Vector3(0.45, 0.08, 0.09), Color(0.92, 0.9, 0.82), _rng.randf() * 3.0, DETALHE)
+			_box(at + Vector3(0, 0.06, 0), Vector3(0.12, 0.12, 0.2), Color(0.95, 0.93, 0.85), 0.0, DETALHE)
+		1:
+			_box(at + Vector3(0, 0.08, 0), Vector3(0.1, 0.16, 0.1), Color(0.95, 0.9, 0.75), 0.0, DETALHE)
+			_box(at + Vector3(0, 0.17, 0), Vector3(0.13, 0.05, 0.13), Color(0.7, 0.2, 0.15), 0.0, DETALHE)
+			_box(at + Vector3(0, 0.02, 0), Vector3(0.13, 0.04, 0.13), Color(0.7, 0.2, 0.15), 0.0, DETALHE)
+		2:
+			var r := _rng.randf() * 3.0
+			_box(at + Vector3(0, 0.02, 0), Vector3(0.5, 0.03, 0.04), Color(0.9, 0.9, 0.85), r, DETALHE)
+			for k in 4:
+				_box(at + Vector3(0, 0.02, 0), Vector3(0.04, 0.03, 0.25), Color(0.88, 0.88, 0.82), r + (k - 1.5) * 0.1, DETALHE)
+
+func _tree(p: Vector3, x: int, y: int) -> void:
+	var area := area_of(x, y)
+	var off := Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3))
+	var at: Vector3 = p + off
+	if _near(x, y, ",", 2) >= 2 and area != "Campos da colheita":
+		_palm(at)
+		return
+	var r := _rng.randf()
+	if r < (0.25 if _near_farol(x, y, 14) else 0.07):
+		_dead_tree(at)
+		return
+	r = _rng.randf()
+	match area:
+		"Campos da colheita":
+			if r < 0.45: _fruit_tree(at)
+			elif r < 0.8: _oak(at)
+			else: _birch(at)
+		"Armazéns e celeiros", "Grande Celeiro":
+			if r < 0.5: _pine(at)
+			elif r < 0.85: _oak(at)
+			else: _fruit_tree(at)
+		"Porto abandonado":
+			if r < 0.45: _pine(at)
+			else: _oak(at)
+		_:
+			if r < 0.5: _oak(at)
+			elif r < 0.75: _fruit_tree(at)
+			else: _birch(at)
+	# raízes aparentes
+	for k in _rng.randi_range(1, 3):
+		var a := _rng.randf() * TAU
+		_box(at + Vector3(cos(a), 0, sin(a)) * 0.38 + Vector3(0, 0.06, 0), Vector3(0.45, 0.12, 0.14), Color(0.33, 0.22, 0.13), -a, DETALHE)
+
+func _canopy(at: Vector3, h: float, s: float, leaf: Color, blobs := 3) -> void:
+	_box(at + Vector3(0, h + 0.7, 0), Vector3(s, 1.4, s), leaf, _rng.randf() * 0.5, SOLIDO, 0.05)
+	_box(at + Vector3(_rng.randf_range(-0.3, 0.3), h + 1.6, _rng.randf_range(-0.3, 0.3)), Vector3(s * 0.65, 0.9, s * 0.65), leaf.lightened(0.08), _rng.randf(), SOLIDO, 0.06)
+	for k in blobs - 2:
+		var a := _rng.randf() * TAU
+		_box(at + Vector3(cos(a), 0, sin(a)) * s * 0.45 + Vector3(0, h + 0.45, 0), Vector3(s * 0.55, 0.9, s * 0.55), leaf.darkened(0.06), _rng.randf(), SOLIDO, 0.05)
+
+func _oak(at: Vector3) -> void:
+	var h := _rng.randf_range(1.6, 2.4)
+	_box(at + Vector3(0, h / 2.0, 0), Vector3(0.5, h, 0.5), _vary(Color(0.36, 0.24, 0.14)))
+	_boxb(at + Vector3(0.3, h * 0.75, 0), _tilt(0.0, 0.0, Vector3(0.6, 0.16, 0.16), 0.6), Color(0.34, 0.23, 0.13))
+	_canopy(at, h, _rng.randf_range(2.0, 2.6), _vary(_pick(VERDES), 0.08), 4)
+
+func _birch(at: Vector3) -> void:
+	var h := _rng.randf_range(2.2, 3.0)
+	_box(at + Vector3(0, h / 2.0, 0), Vector3(0.34, h, 0.34), Color(0.9, 0.88, 0.82))
+	for k in 3:
+		_box(at + Vector3(0, 0.4 + k * h / 3.2, 0), Vector3(0.36, 0.08, 0.36), Color(0.15, 0.14, 0.13), 0.0, DETALHE)
+	_canopy(at, h - 0.3, _rng.randf_range(1.5, 1.9), _vary(Color(0.5, 0.62, 0.25), 0.08), 3)
+
+func _pine(at: Vector3) -> void:
+	var h := _rng.randf_range(0.9, 1.3)
+	_box(at + Vector3(0, h / 2.0, 0), Vector3(0.38, h, 0.38), _vary(Color(0.32, 0.21, 0.13)))
+	var leaf := _vary(Color(0.14, 0.3, 0.17), 0.08)
+	var y := h
+	var s := _rng.randf_range(2.2, 2.6)
+	for k in 4:
+		_box(at + Vector3(0, y + 0.4, 0), Vector3(s, 0.8, s), leaf.lightened(k * 0.04), PI / 4.0 * k + _rng.randf() * 0.3, SOLIDO, 0.03 + k * 0.012)
+		y += 0.7
+		s *= 0.72
+	_box(at + Vector3(0, y + 0.3, 0), Vector3(0.3, 0.6, 0.3), leaf.lightened(0.15), 0.0, SOLIDO, 0.08)
+
+func _fruit_tree(at: Vector3) -> void:
+	var h := _rng.randf_range(1.3, 1.8)
+	_box(at + Vector3(0, h / 2.0, 0), Vector3(0.42, h, 0.42), _vary(Color(0.4, 0.26, 0.15)))
+	var s := _rng.randf_range(1.8, 2.2)
+	_canopy(at, h, s, _vary(Color(0.26, 0.5, 0.22), 0.08), 3)
+	var fruit: Color = [Color(0.85, 0.15, 0.12), Color(0.95, 0.55, 0.12), Color(0.9, 0.82, 0.25)][_rng.randi() % 3]
+	for k in _rng.randi_range(4, 8):
+		var a := _rng.randf() * TAU
+		_box(at + Vector3(cos(a) * s * 0.5, h + _rng.randf_range(0.3, 1.3), sin(a) * s * 0.5), Vector3(0.18, 0.18, 0.18), fruit, 0.0, DETALHE, 0.05)
+	# frutas caídas, algumas mordidas
+	for k in _rng.randi_range(0, 3):
+		var a := _rng.randf() * TAU
+		_box(at + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(0.6, 1.3) + Vector3(0, 0.08, 0), Vector3(0.16, 0.16, 0.16), fruit.darkened(0.15), 0.0, DETALHE)
+
+func _dead_tree(at: Vector3) -> void:
+	var h := _rng.randf_range(1.8, 2.8)
+	var wood := _vary(Color(0.4, 0.34, 0.28))
+	_box(at + Vector3(0, h / 2.0, 0), Vector3(0.42, h, 0.42), wood)
+	for k in _rng.randi_range(2, 4):
+		var yaw := _rng.randf() * TAU
+		var l := _rng.randf_range(0.7, 1.3)
+		var hy := _rng.randf_range(h * 0.5, h)
+		_boxb(at + Vector3(cos(yaw), 0, -sin(yaw)) * l * 0.4 + Vector3(0, hy + 0.2, 0), _tilt(yaw, 0.0, Vector3(l, 0.13, 0.13), 0.55), wood.darkened(0.05))
+
+func _palm(at: Vector3) -> void:
+	var lean := _rng.randf() * TAU
+	var dir := Vector3(cos(lean), 0, sin(lean))
+	var trunk := _vary(Color(0.55, 0.42, 0.28))
+	var top := at
+	for k in 5:
+		var seg := at + dir * pow(k * 0.25, 1.6) + Vector3(0, 0.35 + k * 0.62, 0)
+		_box(seg, Vector3(0.36 - k * 0.02, 0.62, 0.36 - k * 0.02), trunk.darkened(0.06 * (k % 2)), lean)
+		top = seg
+	top += Vector3(0, 0.35, 0)
+	for k in 3:
+		_box(top + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.18 + Vector3(0, -0.15, 0), Vector3(0.2, 0.2, 0.2), Color(0.4, 0.28, 0.14), 0.0, DETALHE)
+	var leaf := _vary(Color(0.3, 0.55, 0.22), 0.08)
+	for k in 7:
+		var yaw := k * TAU / 7.0 + _rng.randf() * 0.3
+		var fdir := Vector3(sin(yaw), 0, cos(yaw))
+		_boxb(top + fdir * 0.85 + Vector3(0, -0.2, 0), _tilt(yaw, 0.38, Vector3(0.42, 0.06, 1.8)), leaf if k % 2 else leaf.lightened(0.08), SOLIDO, 0.06)
 
 func _fence(p: Vector3, x: int, y: int) -> void:
-	var wood := Color(0.45, 0.31, 0.19)
-	_box(p + Vector3(0, 0.55, 0), Vector3(0.22, 1.1, 0.22), wood)
+	var wood := _vary(Color(0.45, 0.31, 0.19), 0.08)
+	var ph := _rng.randf_range(1.0, 1.25)
+	_boxb(p + Vector3(0, ph / 2.0, 0), _tilt(_rng.randf() * 3.0, _rng.randf_range(-0.06, 0.06), Vector3(0.22, ph, 0.22)), wood)
+	_box(p + Vector3(0, ph + 0.02, 0), Vector3(0.26, 0.05, 0.26), wood.darkened(0.2), 0.0, DETALHE)
 	var horiz := _at(x - 1, y) == "|" or _at(x + 1, y) == "|"
 	var vert := _at(x, y - 1) == "|" or _at(x, y + 1) == "|"
+	var broken := _rng.randf() < 0.08
+	var rail := wood.lightened(0.05)
 	if horiz or not vert:
-		_box(p + Vector3(0, 0.75, 0), Vector3(CELL, 0.12, 0.1), wood.lightened(0.05))
-		_box(p + Vector3(0, 0.4, 0), Vector3(CELL, 0.12, 0.1), wood.lightened(0.05))
+		if not broken:
+			_box(p + Vector3(0, 0.75, 0), Vector3(CELL, 0.12, 0.1), rail)
+		_box(p + Vector3(0, 0.4, 0), Vector3(CELL, 0.12, 0.1), rail)
 	if vert:
-		_box(p + Vector3(0, 0.75, 0), Vector3(0.1, 0.12, CELL), wood.lightened(0.05))
-		_box(p + Vector3(0, 0.4, 0), Vector3(0.1, 0.12, CELL), wood.lightened(0.05))
-
-func _grass(p: Vector3) -> void:
-	var r := _rng.randf()
-	if r < 0.08:
-		_box(p + Vector3(_rng.randf_range(-0.7, 0.7), 0.12, _rng.randf_range(-0.7, 0.7)), Vector3(0.25, 0.25, 0.25), Color(0.3, 0.5, 0.2))
-	elif r < 0.1:
-		var flower: Color = [Color(0.9, 0.85, 0.3), Color(0.85, 0.4, 0.4), Color(0.9, 0.9, 0.9)][_rng.randi() % 3]
-		_box(p + Vector3(_rng.randf_range(-0.7, 0.7), 0.1, _rng.randf_range(-0.7, 0.7)), Vector3(0.18, 0.2, 0.18), flower)
-	elif r < 0.115:
-		_box(p + Vector3(_rng.randf_range(-0.5, 0.5), 0.15, _rng.randf_range(-0.5, 0.5)), Vector3(0.5, 0.3, 0.4), Color(0.5, 0.48, 0.44)) # pedrinha
+		if not broken:
+			_box(p + Vector3(0, 0.75, 0), Vector3(0.1, 0.12, CELL), rail)
+		_box(p + Vector3(0, 0.4, 0), Vector3(0.1, 0.12, CELL), rail)
+	if broken:
+		_box(p + _jit(0.5) + Vector3(0, 0.06, 0), Vector3(1.6, 0.1, 0.1), rail.darkened(0.1), _rng.randf() * 3.0) # tábua caída
+	if _rng.randf() < 0.45:
+		_tuft(p + _jit(0.3), _vary(_pick(VERDES), 0.1), _rng.randf_range(0.3, 0.5))
 
 func _crops(p: Vector3, x: int, y: int) -> void:
-	# fileiras de plantação, algumas comidas/pisoteadas
-	if (y % 2) == 0 and _rng.randf() > 0.25:
-		var ripe := _rng.randf() < 0.3
-		var col := Color(0.75, 0.62, 0.2) if ripe else Color(0.32, 0.5, 0.18)
-		_box(p + Vector3(-0.45, 0.22, 0), Vector3(0.3, 0.45, 0.3), col)
-		_box(p + Vector3(0.45, 0.2, 0), Vector3(0.3, 0.4, 0.3), col.darkened(0.1))
+	# sulcos de terra
+	for k in 2:
+		_box(p + Vector3(0, 0.012, -0.5 + k), Vector3(CELL, 0.025, 0.22), Color(0.28, 0.2, 0.12), 0.0, DETALHE)
+	# tipo de plantação muda por trecho do campo
+	var kind := int(_nz(floorf(x / 7.0) * 3.1, floorf(y / 5.0) * 2.3) * 4.0) % 4
+	if (y % 2) != 0:
+		if _rng.randf() < 0.2:
+			_tuft(p + _jit(0.7), Color(0.45, 0.5, 0.25), 0.2)
+		return
+	for k in 3:
+		var at: Vector3 = p + Vector3(-0.66 + k * 0.66, 0, _rng.randf_range(-0.1, 0.1))
+		if _rng.randf() < 0.22 + 0.25 * _clone(x, y):
+			# pisoteado / comido
+			_box(at + Vector3(0, 0.03, 0), Vector3(0.4, 0.05, 0.15), Color(0.6, 0.5, 0.25), _rng.randf() * 3.0, DETALHE)
+			continue
+		match kind:
+			0: # trigo
+				var wc := _vary(Color(0.85, 0.7, 0.28), 0.08)
+				for b in 3:
+					var hh := _rng.randf_range(0.6, 0.85)
+					_box(at + _jit(0.15) + Vector3(0, hh / 2.0, 0), Vector3(0.06, hh, 0.06), wc.darkened(0.1), 0.0, DETALHE, 0.18)
+					_box(at + _jit(0.12) + Vector3(0, hh, 0), Vector3(0.1, 0.18, 0.1), wc, 0.0, DETALHE, 0.18)
+			1: # repolho
+				var cc := _vary(Color(0.4, 0.62, 0.3), 0.08)
+				_box(at + Vector3(0, 0.17, 0), Vector3(0.42, 0.34, 0.42), cc, _rng.randf())
+				_box(at + Vector3(0, 0.3, 0), Vector3(0.26, 0.12, 0.26), cc.lightened(0.15), _rng.randf(), DETALHE)
+			2: # milho
+				var mc := _vary(Color(0.38, 0.55, 0.22), 0.08)
+				var hh := _rng.randf_range(1.1, 1.5)
+				_box(at + Vector3(0, hh / 2.0, 0), Vector3(0.09, hh, 0.09), mc, 0.0, SOLIDO, 0.1)
+				_boxb(at + Vector3(0.15, hh * 0.6, 0), _tilt(_rng.randf() * 3.0, 0.0, Vector3(0.45, 0.04, 0.12), 0.5), mc.lightened(0.05), DETALHE, 0.12)
+				if _rng.randf() < 0.6:
+					_box(at + Vector3(0.07, hh * 0.5, 0), Vector3(0.1, 0.22, 0.1), Color(0.95, 0.82, 0.3), 0.0, DETALHE, 0.1)
+			3: # abóbora
+				if k != 1:
+					var pc := _vary(Color(0.9, 0.5, 0.12), 0.08)
+					_box(at + Vector3(0, 0.18, 0), Vector3(0.5, 0.36, 0.45), pc, _rng.randf())
+					_box(at + Vector3(0, 0.4, 0), Vector3(0.06, 0.1, 0.06), Color(0.35, 0.3, 0.15), 0.0, DETALHE)
+				_box(at + Vector3(0.2, 0.05, 0.25), Vector3(0.3, 0.08, 0.25), Color(0.3, 0.5, 0.2), _rng.randf(), DETALHE)
+
+## Areia: conchas, estrelas-do-mar, galhos trazidos pelo mar, algas, ondulações e capim de duna.
+func _sand(p: Vector3, x: int, y: int) -> void:
+	var shore := Vector2i.ZERO
+	for d in DIRS:
+		if _is_sea(x + d.x, y + d.y):
+			shore = d
+	if shore != Vector2i.ZERO:
+		# faixa de areia molhada do lado do mar
+		var sd := Vector3(shore.x, 0, shore.y)
+		_box(p + sd * 0.55 + Vector3(0, 0.006, 0), Vector3(0.9 if shore.x != 0 else CELL, 0.012, CELL if shore.x != 0 else 0.9), Color(0.68, 0.6, 0.42), 0.0, DETALHE)
+		if _rng.randf() < 0.3:
+			for k in _rng.randi_range(2, 4):
+				_box(p + sd * 0.5 + _jit(0.6) + Vector3(0, 0.02, 0), Vector3(0.5, 0.03, 0.12), _vary(Color(0.2, 0.35, 0.18), 0.12), _rng.randf() * 3.0, DETALHE) # algas
+	elif _rng.randf() < 0.35:
+		# ondulação feita pelo vento
+		for k in 2:
+			_box(p + Vector3(0, 0.008, -0.4 + k * 0.8) + _jit(0.2), Vector3(1.5, 0.015, 0.08), Color(0.9, 0.82, 0.6), 0.15, DETALHE)
+	if _busy.has(Vector2i(x, y)):
+		return
+	var r := _rng.randf()
+	if r < (0.16 if shore != Vector2i.ZERO else 0.07):
+		_driftwood(p + _jit(0.4))
+	elif r < 0.27:
+		for k in _rng.randi_range(1, 3):
+			var sc: Color = [Color(0.96, 0.92, 0.85), Color(0.95, 0.75, 0.7), Color(0.85, 0.8, 0.7)][_rng.randi() % 3]
+			_box(p + _jit(0.8) + Vector3(0, 0.03, 0), Vector3(0.16, 0.06, 0.13), sc, _rng.randf() * 3.0, DETALHE) # conchas
+	elif r < 0.30:
+		var at: Vector3 = p + _jit(0.7) + Vector3(0, 0.02, 0)
+		var rot := _rng.randf()
+		_box(at, Vector3(0.4, 0.03, 0.1), Color(0.95, 0.5, 0.25), rot, DETALHE) # estrela-do-mar
+		_box(at, Vector3(0.4, 0.03, 0.1), Color(0.95, 0.5, 0.25), rot + 1.25, DETALHE)
+		_box(at, Vector3(0.1, 0.03, 0.3), Color(0.95, 0.5, 0.25), rot + 2.5, DETALHE)
+	elif r < 0.36:
+		for k in _rng.randi_range(2, 4):
+			var s := _rng.randf_range(0.12, 0.3)
+			_box(p + _jit(0.8) + Vector3(0, s * 0.3, 0), Vector3(s, s * 0.6, s), _vary(Color(0.6, 0.58, 0.55), 0.1), _rng.randf() * 3.0, DETALHE) # seixos
+	elif r < 0.37:
+		var at: Vector3 = p + _jit(0.5) # siri
+		_box(at + Vector3(0, 0.08, 0), Vector3(0.3, 0.12, 0.22), Color(0.85, 0.3, 0.2), _rng.randf(), DETALHE)
+		_box(at + Vector3(0.2, 0.07, 0.12), Vector3(0.1, 0.08, 0.1), Color(0.85, 0.3, 0.2), 0.0, DETALHE)
+		_box(at + Vector3(-0.2, 0.07, 0.12), Vector3(0.1, 0.08, 0.1), Color(0.85, 0.3, 0.2), 0.0, DETALHE)
+	if _near(x, y, ".") >= 2 and _rng.randf() < 0.5:
+		for k in _rng.randi_range(1, 2):
+			_tuft(p + _jit(0.7), _vary(Color(0.62, 0.6, 0.35), 0.1), _rng.randf_range(0.35, 0.6)) # capim de duna
+
+## Galho trazido pelo mar (madeira clara e lisa), às vezes com um ramo.
+func _driftwood(at: Vector3) -> void:
+	var rot := _rng.randf() * PI
+	var l := _rng.randf_range(1.0, 2.1)
+	var t := _rng.randf_range(0.12, 0.2)
+	var c := _vary(MADEIRA_VELHA, 0.08)
+	_box(at + Vector3(0, t / 2.0, 0), Vector3(l, t, t), c, rot)
+	if _rng.randf() < 0.6:
+		var b := rot + _rng.randf_range(0.5, 0.9) * (1 if _rng.randf() < 0.5 else -1)
+		var bl := l * _rng.randf_range(0.35, 0.55)
+		var base: Vector3 = at + Vector3(cos(rot), 0, -sin(rot)) * l * _rng.randf_range(-0.25, 0.25)
+		_box(base + Vector3(cos(b), 0, -sin(b)) * bl / 2.0 + Vector3(0, t * 0.4, 0), Vector3(bl, t * 0.6, t * 0.6), c.lightened(0.05), b)
+	if _rng.randf() < 0.3:
+		_box(at + _jit(0.5) + Vector3(0, 0.03, 0), Vector3(0.5, 0.05, 0.05), c.darkened(0.1), _rng.randf() * 3.0, DETALHE) # gravetos
+
+func _road(p: Vector3, x: int, y: int) -> void:
+	var lr := int(_at(x - 1, y) == "=") + int(_at(x + 1, y) == "=")
+	var ud := int(_at(x, y - 1) == "=") + int(_at(x, y + 1) == "=")
+	# sulcos de roda de carroça onde a estrada é reta
+	if lr == 2 and ud == 0:
+		for s in [-0.45, 0.45]:
+			_box(p + Vector3(0, 0.008, s), Vector3(CELL, 0.015, 0.24), Color(0.42, 0.31, 0.2), 0.0, DETALHE)
+	elif ud == 2 and lr == 0:
+		for s in [-0.45, 0.45]:
+			_box(p + Vector3(s, 0.008, 0), Vector3(0.24, 0.015, CELL), Color(0.42, 0.31, 0.2), 0.0, DETALHE)
+	if _rng.randf() < 0.18:
+		for k in _rng.randi_range(1, 3):
+			var s := _rng.randf_range(0.1, 0.22)
+			_box(p + _jit(0.8) + Vector3(0, s * 0.3, 0), Vector3(s, s * 0.6, s), _vary(Color(0.55, 0.52, 0.48), 0.1), _rng.randf() * 3.0, DETALHE)
+	if _rng.randf() < 0.025:
+		_box(p + _jit(0.4) + Vector3(0, 0.01, 0), Vector3(_rng.randf_range(0.6, 1.1), 0.02, _rng.randf_range(0.4, 0.8)), Color(0.32, 0.4, 0.45), _rng.randf() * 3.0, DETALHE) # poça
+	# pegadas do Clone seguindo a estrada (em fila, a cada 3 células)
+	if (lr == 2 and ud == 0 and x % 3 == 0) or (ud == 2 and lr == 0 and y % 3 == 0):
+		if _nz(x * 0.15 + 300, y * 0.15) > 0.58:
+			var rot := (PI / 2.0 if lr == 2 else 0.0) + (PI if _nz(x * 0.05, y * 0.05) > 0.5 else 0.0)
+			var side := Vector3(0, 0, 0.35 if x % 2 else -0.35) if lr == 2 else Vector3(0.35 if y % 2 else -0.35, 0, 0)
+			_footprint(p + side, rot, CHAO["="])
+	if _rng.randf() < 0.012 * _clone(x, y) * 3.0:
+		_ooze(p + _jit(0.3), _rng.randf_range(0.6, 1.0))
+	if _near(x, y, ".") > 0 and _rng.randf() < 0.45:
+		# capim invadindo a beira da estrada
+		for d in DIRS:
+			if _at(x + d.x, y + d.y) == ".":
+				_tuft(p + Vector3(d.x, 0, d.y) * 0.75 + Vector3(d.y, 0, d.x) * _rng.randf_range(-0.7, 0.7), _vary(_pick(VERDES), 0.1), _rng.randf_range(0.2, 0.4))
+				break
+
+## Calçamento de pedra: 4 pedras por célula com tons diferentes, rachaduras e mato entre as pedras.
+func _cobble(p: Vector3, x: int, y: int) -> void:
+	for k in 4:
+		var q := Vector3(-0.5 + (k % 2), 0, -0.5 + (k / 2)) + Vector3(0.25 if (y % 2) == 1 and k % 2 == 0 else 0.0, 0, 0)
+		_box(p + q * Vector3(1, 0, 1) + Vector3(0, 0.006, 0), Vector3(0.9, 0.012, 0.9), _vary(CHAO["-"], 0.08), 0.0, DETALHE)
+	if _rng.randf() < 0.08:
+		_box(p + _jit(0.4) + Vector3(0, 0.015, 0), Vector3(_rng.randf_range(0.6, 1.2), 0.012, 0.04), Color(0.35, 0.33, 0.3), _rng.randf() * 3.0, DETALHE)
+	if _rng.randf() < 0.07:
+		_tuft(p + _jit(0.8), _vary(_pick(VERDES), 0.1), 0.18)
+	if _rng.randf() < 0.025 and not _busy.has(Vector2i(x, y)):
+		_box(p + _jit(0.7) + Vector3(0, 0.01, 0), Vector3(0.3, 0.015, 0.22), Color(0.9, 0.88, 0.8), _rng.randf() * 3.0, DETALHE) # papel voando
+	if _rng.randf() < 0.02 * _clone(x, y) * 2.0:
+		_ooze(p + _jit(0.3), _rng.randf_range(0.7, 1.2))
+	elif _rng.randf() < 0.02:
+		_scraps(p + _jit(0.6))
 
 func _planks(p: Vector3, x: int, y: int) -> void:
-	if (x + y) % 2 == 0:
-		_box(p + Vector3(0, 0.01, 0), Vector3(CELL, 0.02, 0.08), Color(0.32, 0.22, 0.13))
-	# píer sobre a água: pilares
-	if _at(x, y + 1) == "~" or _at(x, y - 1) == "~" or _at(x + 1, y) == "~" or _at(x - 1, y) == "~":
+	for k in 3:
+		_box(p + Vector3(0, 0.01, -0.66 + k * 0.66), Vector3(CELL, 0.02, 0.05), Color(0.32, 0.22, 0.13), 0.0, DETALHE)
+	_box(p + Vector3(-0.3 + 0.6 * ((x + y) % 2), 0.01, -0.33), Vector3(0.05, 0.02, 0.66), Color(0.32, 0.22, 0.13), 0.0, DETALHE)
+	if _rng.randf() < 0.1:
+		_box(p + _jit(0.6) + Vector3(0, 0.012, 0), Vector3(0.6, 0.012, 0.6), Color(0.42, 0.29, 0.17), 0.0, DETALHE) # tábua mais nova
+	var pier := false
+	for d in DIRS:
+		if _at(x + d.x, y + d.y) == "~":
+			pier = true
+	if pier:
+		# píer sobre a água: pilares e cordas
 		_box(p + Vector3(0.8, -0.5, 0.8), Vector3(0.25, 1.0, 0.25), Color(0.3, 0.2, 0.12))
+		if _rng.randf() < 0.15:
+			_box(p + Vector3(0.8, 0.35, 0.8), Vector3(0.28, 0.7, 0.28), Color(0.3, 0.2, 0.12)) # poste de amarrar
+			_box(p + Vector3(0.8, 0.5, 0.8), Vector3(0.34, 0.1, 0.34), Color(0.75, 0.68, 0.5), 0.0, DETALHE)
+		if not _busy.has(Vector2i(x, y)) and _rng.randf() < 0.06:
+			_box(p + _jit(0.5) + Vector3(0, 0.08, 0), Vector3(0.6, 0.14, 0.6), Color(0.78, 0.7, 0.5), PI / 4.0, DETALHE) # rolo de corda
+		return
+	# dentro de casa: tudo revirado pelo Clone (móveis, armários abertos, comida roída, farinha, teias)
+	if _at(x, y) != "_":
+		return
+	_interior(p, x, y)
 
-## Caixotes, barris, barcos, barracas, feno e sacos (depende da área).
+## Piso de galpão, celeiro e armazém grande: palha, grão derramado, sacos rasgados, ferramentas e gosma.
+func _barn_floor(p: Vector3, x: int, y: int, walls: Array, busy: bool) -> void:
+	if _rng.randf() < 0.3:
+		for k in _rng.randi_range(2, 5):
+			_box(p + _jit(0.9) + Vector3(0, 0.02, 0), Vector3(0.4, 0.02, 0.05), Color(0.85, 0.72, 0.35), _rng.randf() * 3.0, DETALHE) # palha
+	if _rng.randf() < 0.06:
+		_box(p + _jit(0.4) + Vector3(0, 0.02, 0), Vector3(1.2, 0.02, 0.9), Color(0.82, 0.68, 0.32), _rng.randf() * 3.0, DETALHE) # monte de grão
+	if _rng.randf() < 0.015 * (1.0 + _clone(x, y) * 3.0):
+		_ooze(p + _jit(0.3), _rng.randf_range(0.8, 1.3))
+	if _rng.randf() < 0.04:
+		for k in 3:
+			_box(p + Vector3(-0.3 + k * 0.3, 0.022, 0), Vector3(0.07, 0.015, 1.4), Color(0.25, 0.16, 0.09), 0.4, DETALHE) # garras no piso
+	if busy:
+		return
+	var r := _rng.randf()
+	if walls.size() > 0 and r < 0.05:
+		# saco rasgado e vazio encostado
+		var d: Vector2i = walls[0]
+		_box(p + Vector3(d.x, 0, d.y) * 0.5 + Vector3(0, 0.2, 0), Vector3(0.8, 0.4, 0.6), Color(0.75, 0.66, 0.48), _rng.randf())
+		_box(p + Vector3(d.x, 0, d.y) * 0.1 + Vector3(0, 0.02, 0), Vector3(0.6, 0.02, 0.4), Color(0.88, 0.8, 0.55), _rng.randf(), DETALHE)
+	elif walls.size() > 0 and r < 0.08:
+		# ferramenta caída (forcado / pá)
+		var rot := _rng.randf() * 3.0
+		_box(p + Vector3(0, 0.05, 0), Vector3(1.5, 0.06, 0.06), Color(0.5, 0.36, 0.2), rot, DETALHE)
+		_box(p + Vector3(cos(rot), 0, -sin(rot)) * 0.8 + Vector3(0, 0.05, 0), Vector3(0.12, 0.04, 0.35), Color(0.45, 0.45, 0.48), rot, DETALHE)
+	elif r < 0.1:
+		_box(p + _jit(0.3) + Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), _vary(Color(0.46, 0.3, 0.17)), PI / 4.0) # barril vazio
+		_box(p + Vector3(0, 0.92, 0), Vector3(0.55, 0.02, 0.55), Color(0.12, 0.08, 0.05), PI / 4.0, DETALHE)
+
+func _interior(p: Vector3, x: int, y: int) -> void:
+	var walls: Array = []
+	for d in DIRS:
+		if _at(x + d.x, y + d.y) in ["W", "P"]:
+			walls.append(d)
+	var busy := _busy.has(Vector2i(x, y))
+	var wood := _vary(Color(0.45, 0.3, 0.18))
+	var room := room_at(Vector2i(x, y))
+	if room.is_empty() or float(room["tam"]) > 18.0:
+		_barn_floor(p, x, y, walls, busy)
+		return
+	# sujeira que dá pra ver de cima em qualquer canto: migalhas, farinha, gosma, arranhões no piso
+	if _rng.randf() < 0.35:
+		for k in _rng.randi_range(2, 5):
+			_box(p + _jit(0.85) + Vector3(0, 0.025, 0), Vector3(0.09, 0.03, 0.08), Color(0.8, 0.65, 0.4), _rng.randf(), DETALHE)
+	if _rng.randf() < 0.03:
+		_box(p + _jit(0.4) + Vector3(0, 0.022, 0), Vector3(_rng.randf_range(0.8, 1.4), 0.015, _rng.randf_range(0.6, 1.0)), Color(0.88, 0.86, 0.8), _rng.randf() * 3.0, DETALHE) # farinha derramada
+	if _rng.randf() < 0.05:
+		for k in 3:
+			_box(p + Vector3(-0.3 + k * 0.3, 0.022, 0), Vector3(0.06, 0.015, 1.2), Color(0.25, 0.16, 0.09), 0.5, DETALHE) # arranhões no piso
+	if _rng.randf() < 0.025:
+		_ooze(p + _jit(0.3), 0.7)
+	if walls.size() == 2 and (walls[0] as Vector2i).x != (walls[1] as Vector2i).x:
+		# canto: teia de aranha no alto
+		var cd := Vector3((walls[0] as Vector2i).x + (walls[1] as Vector2i).x, 0, (walls[0] as Vector2i).y + (walls[1] as Vector2i).y)
+		_boxb(p + cd * 0.75 + Vector3(0, 2.25, 0), Basis(Vector3.UP, atan2(cd.x, cd.z) + PI / 4.0) * Basis(Vector3.RIGHT, 0.6) * Basis.from_scale(Vector3(0.9, 0.02, 0.9)), Color(0.85, 0.85, 0.85), DETALHE)
+	if busy:
+		return
+	var r := _rng.randf()
+	if walls.size() > 0 and r < 0.1:
+		# armário encostado na parede, porta arrancada, prateleiras vazias
+		var d: Vector2i = walls[0]
+		var back := Vector3(d.x, 0, d.y) * 0.62
+		var wide := Vector3(0.45, 1.9, 1.5) if d.x != 0 else Vector3(1.5, 1.9, 0.45)
+		_box(p + back + Vector3(0, 0.95, 0), wide, wood)
+		_box(p + back - Vector3(d.x, 0, d.y) * 0.23 + Vector3(0, 0.95, 0), wide * Vector3(0.1 if d.x != 0 else 0.85, 0.88, 0.1 if d.x == 0 else 0.85), Color(0.12, 0.08, 0.05), 0.0, DETALHE)
+		for k in 2:
+			_box(p + back - Vector3(d.x, 0, d.y) * 0.18 + Vector3(0, 0.6 + k * 0.6, 0), wide * Vector3(0.75 if d.x != 0 else 0.85, 0, 0.75 if d.x == 0 else 0.85) + Vector3(0, 0.05, 0), wood.lightened(0.1), 0.0, DETALHE)
+		_box(p - Vector3(d.x, 0, d.y) * 0.4 + _jit(0.2) + Vector3(0, 0.05, 0), Vector3(0.8, 0.06, 1.4), wood.darkened(0.1), _rng.randf() * 3.0) # porta caída
+	elif walls.size() > 0 and r < 0.17:
+		# mesa mordida (falta um canto) com pratos vazios
+		_box(p + Vector3(0.1, 0.75, 0), Vector3(1.0, 0.08, 0.8), wood, 0.0)
+		_box(p + Vector3(-0.52, 0.75, 0.2), Vector3(0.12, 0.08, 0.35), wood.lightened(0.25), 0.0, DETALHE) # borda mordida
+		for k in 4:
+			_box(p + Vector3(-0.3 + 0.8 * (k % 2), 0.37, -0.3 + 0.6 * (k / 2)), Vector3(0.08, 0.74, 0.08), wood.darkened(0.15))
+		for k in _rng.randi_range(1, 3):
+			_box(p + Vector3(_rng.randf_range(-0.2, 0.4), 0.81, _rng.randf_range(-0.25, 0.25)), Vector3(0.28, 0.03, 0.28), Color(0.92, 0.92, 0.88), 0.0, DETALHE)
+		_scraps(p + Vector3(0.25, 0.8, 0.1))
+	elif r < 0.24:
+		# cadeira tombada
+		_boxb(p + _jit(0.3) + Vector3(0, 0.25, 0), _tilt(_rng.randf() * 3.0, 1.2, Vector3(0.5, 0.5, 0.08)), wood)
+		_box(p + _jit(0.3) + Vector3(0, 0.12, 0), Vector3(0.5, 0.06, 0.5), wood.darkened(0.1), _rng.randf())
+	elif r < 0.31:
+		for k in _rng.randi_range(3, 6):
+			_box(p + _jit(0.7) + Vector3(0, 0.03, 0), Vector3(0.18, 0.05, 0.12), Color(0.7, 0.45, 0.3), _rng.randf() * 3.0, DETALHE) # cacos de pote
+		if _rng.randf() < 0.5:
+			_boxb(p + _jit(0.4) + Vector3(0, 0.22, 0), _tilt(_rng.randf() * 3.0, PI / 2.0, Vector3(0.45, 0.55, 0.45)), Color(0.72, 0.48, 0.32)) # pote caído
+	elif walls.size() > 0 and r < 0.35:
+		# cama revirada, colchão rasgado com palha
+		var d: Vector2i = walls[0]
+		_boxb(p + Vector3(d.x, 0, d.y) * 0.3 + Vector3(0, 0.3, 0), _tilt(0.0 if d.x != 0 else PI / 2.0, 0.0, Vector3(1.0, 0.4, 1.8), 0.25), Color(0.75, 0.7, 0.6))
+		for k in 4:
+			_box(p + _jit(0.8) + Vector3(0, 0.02, 0), Vector3(0.35, 0.02, 0.05), Color(0.85, 0.72, 0.35), _rng.randf() * 3.0, DETALHE)
+	elif walls.size() == 0 and r < 0.4:
+		var rug: Color = [Color(0.6, 0.2, 0.18), Color(0.25, 0.35, 0.55), Color(0.55, 0.45, 0.2)][(x + y) % 3]
+		_box(p + Vector3(0, 0.02, 0), Vector3(1.6, 0.015, 1.1), rug, _rng.randf_range(-0.2, 0.2), DETALHE)
+		_box(p + Vector3(0, 0.025, 0), Vector3(1.2, 0.015, 0.7), rug.lightened(0.2), 0.0, DETALHE)
+		_box(p + Vector3(0.4, 0.03, 0.3), Vector3(0.5, 0.015, 0.4), Color(0.3, 0.2, 0.12), 0.4, DETALHE) # rasgão
+	elif r < 0.45:
+		# barril de comida arrombado e vazio
+		_box(p + _jit(0.3) + Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), _vary(Color(0.46, 0.3, 0.17)), PI / 4.0)
+		_box(p + Vector3(0, 0.92, 0), Vector3(0.55, 0.02, 0.55), Color(0.12, 0.08, 0.05), PI / 4.0, DETALHE)
+
+# ---------- Rastro do Clone do Devorador ----------
+# O chefe final passou pela ilha comendo tudo: mordidas gigantes, arranhões, pegadas enormes e gosma roxa.
+
+const GOSMA := Color(0.5, 0.16, 0.66)
+
+## Quanto o Clone marcou esta área (mais perto do Grande Celeiro, onde ele se esconde).
+func _clone(x: int, y: int) -> float:
+	match area_of(x, y):
+		"Grande Celeiro": return 1.0
+		"Armazéns e celeiros": return 0.6
+		"Mercado central": return 0.45
+		"Campos da colheita": return 0.35
+		_: return 0.25
+
+## Poça de gosma roxa (brilha um pouco: cor viva com miolo mais claro).
+func _ooze(p: Vector3, s := 1.0) -> void:
+	var r := _rng.randf() * 3.0
+	_box(p + Vector3(0, 0.012, 0), Vector3(1.2, 0.02, 0.9) * Vector3(s, 1, s), GOSMA.darkened(0.25), r, DETALHE)
+	_box(p + Vector3(0, 0.02, 0), Vector3(0.75, 0.02, 0.5) * Vector3(s, 1, s), GOSMA, r + 0.3, DETALHE)
+	_box(p + Vector3(0.15, 0.028, 0.05), Vector3(0.25, 0.02, 0.18) * Vector3(s, 1, s), Color(0.85, 0.5, 0.95), r, DETALHE)
+	for k in _rng.randi_range(1, 3):
+		_box(p + _jit(0.9 * s) + Vector3(0, 0.015, 0), Vector3(0.18, 0.02, 0.15), GOSMA.darkened(0.1), _rng.randf(), DETALHE) # respingos
+
+## Pegada enorme de três dedos afundada no chão.
+func _footprint(p: Vector3, rot: float, ground: Color) -> void:
+	var dark := ground.darkened(0.35)
+	var fwd := Vector3(sin(rot), 0, cos(rot))
+	var side := Vector3(fwd.z, 0, -fwd.x)
+	_box(p + Vector3(0, 0.01, 0), Vector3(0.8, 0.02, 1.0), dark, rot, DETALHE)
+	for k in 3:
+		_box(p + fwd * 0.75 + side * (k - 1) * 0.32 + Vector3(0, 0.01, 0), Vector3(0.22, 0.02, 0.4), dark, rot + (k - 1) * 0.25, DETALHE)
+
+## Três arranhões diagonais numa face de parede.
+func _claws(face: Vector3, d: Vector2i, h: float) -> void:
+	for k in 3:
+		var along := Vector3(d.y, 0, d.x) * (k - 1) * 0.22
+		var size := Vector3(0.03, 0.9, 0.08) if d.x != 0 else Vector3(0.08, 0.9, 0.03)
+		var b := Basis(Vector3(d.x, 0, d.y), 0.5) * Basis.from_scale(size)
+		_boxb(face + along + Vector3(0, h, 0), b, Color(0.16, 0.1, 0.07), DETALHE)
+
+# ---------- Água ----------
+
+## Espuma onde o mar bate na areia ou na pedra.
+func _foam(p: Vector3, x: int, y: int) -> void:
+	for d in DIRS:
+		var n := _at(x + d.x, y + d.y)
+		if n == "~" or n == "_" or n == "+":
+			continue
+		var e := Vector3(d.x, 0, d.y) * (CELL / 2.0 - 0.25)
+		var along := Vector3(d.y, 0, d.x)
+		_box(Vector3(p.x, -0.28, p.z) + e, Vector3(0.5 if d.x != 0 else CELL, 0.05, CELL if d.x != 0 else 0.5), Color(0.88, 0.94, 0.96), 0.0, DETALHE, 0.05)
+		if _rng.randf() < 0.6:
+			_box(Vector3(p.x, -0.29, p.z) + e * 0.4 + along * _rng.randf_range(-0.6, 0.6), Vector3(0.5, 0.04, 0.3) if d.y != 0 else Vector3(0.3, 0.04, 0.5), Color(0.7, 0.86, 0.9), 0.0, DETALHE, 0.06)
+
+## Lago e riachos: juncos na beira e vitórias-régias no meio.
+func _lake(p: Vector3, x: int, y: int) -> void:
+	var edge := false
+	for d in DIRS:
+		if _at(x + d.x, y + d.y) != "~":
+			edge = true
+	var top: float = world.cell_h(x, y) - 0.29
+	if edge and _rng.randf() < 0.6:
+		for k in _rng.randi_range(2, 5):
+			var at: Vector3 = Vector3(p.x, top, p.z) + _jit(0.8)
+			var hh := _rng.randf_range(0.7, 1.3)
+			_box(at + Vector3(0, hh / 2.0, 0), Vector3(0.06, hh, 0.06), _vary(Color(0.35, 0.5, 0.22), 0.1), 0.0, DETALHE, 0.15)
+			if _rng.randf() < 0.5:
+				_box(at + Vector3(0, hh - 0.1, 0), Vector3(0.1, 0.22, 0.1), Color(0.4, 0.26, 0.14), 0.0, DETALHE, 0.15) # taboa
+	elif not edge and _rng.randf() < 0.2:
+		for k in _rng.randi_range(1, 3):
+			var at: Vector3 = Vector3(p.x, top + 0.02, p.z) + _jit(0.7)
+			_box(at, Vector3(0.5, 0.02, 0.5), _vary(Color(0.25, 0.5, 0.22), 0.1), _rng.randf() * 3.0, DETALHE, 0.02)
+			if _rng.randf() < 0.3:
+				_box(at + Vector3(0, 0.06, 0), Vector3(0.16, 0.1, 0.16), Color(0.95, 0.7, 0.8), 0.0, DETALHE, 0.02)
+
+## Mar em volta da ilha: rochedos com espuma, destroços de barcos e barris boiando.
+func _sea_decor() -> void:
+	var w := map_w() * CELL
+	var hgt := rows.size() * CELL
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 909
+	for i in 46:
+		var side := rng.randi() % 4
+		var t := rng.randf()
+		var dist := rng.randf_range(6.0, 40.0)
+		var at: Vector3
+		match side:
+			0: at = Vector3(t * w, 0, -dist)
+			1: at = Vector3(t * w, 0, hgt + dist)
+			2: at = Vector3(-dist, 0, t * hgt)
+			_: at = Vector3(w + dist, 0, t * hgt)
+		var s := rng.randf_range(1.2, 4.0)
+		var hh := rng.randf_range(0.8, 3.2) * (s / 3.0 + 0.4)
+		var col := PEDRA.darkened(rng.randf_range(0.0, 0.2))
+		_box(at + Vector3(0, hh / 2.0 - 0.5, 0), Vector3(s, hh, s * rng.randf_range(0.7, 1.2)), col, rng.randf() * 3.0)
+		if rng.randf() < 0.6:
+			_box(at + Vector3(s * 0.3, hh * 0.35 - 0.5, -s * 0.2), Vector3(s * 0.6, hh * 0.7, s * 0.5), col.lightened(0.06), rng.randf() * 3.0)
+		if rng.randf() < 0.5:
+			_box(at + Vector3(0, hh - 0.48, 0), Vector3(s * 0.7, 0.05, s * 0.6), Color(0.92, 0.92, 0.9), rng.randf(), DETALHE) # gaivotas fazem ninho
+		_box(at + Vector3(0, -0.29, 0), Vector3(s + 0.8, 0.04, s + 0.8), Color(0.82, 0.92, 0.95), rng.randf() * 3.0, DETALHE, 0.05)
+	# barcos naufragados
+	for i in 4:
+		var at: Vector3 = Vector3(rng.randf_range(0.15, 0.85) * w, 0, hgt + rng.randf_range(8.0, 25.0)) if i < 2 else Vector3(-rng.randf_range(8.0, 20.0), 0, rng.randf_range(0.2, 0.8) * hgt)
+		var rot := rng.randf() * TAU
+		var hull := Color(0.38, 0.26, 0.17)
+		_boxb(at + Vector3(0, -0.1, 0), _tilt(rot, 0.0, Vector3(1.8, 0.8, 4.2), 0.5), hull)
+		_boxb(at + Vector3(0, 0.9, 0), _tilt(rot, 0.25, Vector3(0.18, 2.4, 0.18)), hull.darkened(0.2)) # mastro torto
+		_box(at + Vector3(0, -0.29, 0), Vector3(3.0, 0.04, 5.0), Color(0.8, 0.9, 0.94), rot, DETALHE, 0.05)
+	for i in 8:
+		var at: Vector3 = Vector3(rng.randf_range(-15.0, w + 15.0), 0, rng.randf_range(-12.0, -4.0) if i % 2 else hgt + rng.randf_range(4.0, 14.0))
+		_boxb(at + Vector3(0, -0.2, 0), _tilt(rng.randf() * 3.0, PI / 2.0, Vector3(0.8, 1.0, 0.8)), Color(0.45, 0.3, 0.17), SOLIDO, 0.05) # barril boiando
+
+# ---------- Objetos ----------
+
+## Caixotes, barris, barcos, barracas, feno, redes, armadilhas e sacos (depende da área).
 func _prop(p: Vector3, x: int, y: int) -> void:
 	var area := area_of(x, y)
 	var under := _floor_under(x, y, "X")
@@ -285,38 +1169,167 @@ func _prop(p: Vector3, x: int, y: int) -> void:
 		"Campos da colheita", "Grande Celeiro":
 			if under == "." or under == ":" or under == "=":
 				_box(p + Vector3(0, 0.55, 0), Vector3(1.7, 1.1, 1.3), _vary(Color(0.8, 0.66, 0.3)), _rng.randf() * 0.4) # feno
-				_box(p + Vector3(0, 0.55, 0), Vector3(1.72, 0.1, 1.32), Color(0.6, 0.45, 0.2))
+				_box(p + Vector3(0, 0.55, 0), Vector3(1.72, 0.1, 1.32), Color(0.6, 0.45, 0.2), 0.0, DETALHE)
+				if _rng.randf() < 0.5:
+					for k in 4:
+						_box(p + _jit(0.95) + Vector3(0, 0.02, 0), Vector3(0.4, 0.02, 0.05), Color(0.85, 0.72, 0.35), _rng.randf() * 3.0, DETALHE) # palha solta
 				return
 		"Vila dos pescadores":
 			if under == ",":
 				_boat(p)
 				return
+		"Porto abandonado":
+			var r := _rng.randf()
+			if r < 0.2:
+				# armadilha de lagosta
+				var c := Color(0.5, 0.36, 0.22)
+				_box(p + Vector3(0, 0.4, 0), Vector3(1.2, 0.8, 0.8), Color(0.18, 0.16, 0.14), _rng.randf() * 0.5)
+				for k in 3:
+					_box(p + Vector3(-0.5 + k * 0.5, 0.4, 0), Vector3(0.06, 0.84, 0.84), c, 0.0, DETALHE)
+				return
+			elif r < 0.35:
+				# rede de pesca jogada por cima de caixotes
+				var col := _vary(Color(0.6, 0.55, 0.42))
+				_box(p + Vector3(0, 0.45, 0), Vector3(1.3, 0.9, 1.3), _vary(Color(0.6, 0.45, 0.26)), _rng.randf() * 0.3)
+				_box(p + Vector3(0, 0.92, 0), Vector3(1.5, 0.06, 1.5), col, _rng.randf() * 0.3)
+				_box(p + Vector3(0.7, 0.5, 0), Vector3(0.06, 0.8, 1.4), col.darkened(0.1), 0.0, DETALHE)
+				_box(p + Vector3(0.3, 0.97, 0.2), Vector3(0.22, 0.12, 0.22), Color(0.9, 0.3, 0.2), 0.0, DETALHE) # boia
+				return
 	if _rng.randf() < 0.35:
-		# barril
-		_box(p + Vector3(0, 0.5, 0), Vector3(0.9, 1.0, 0.9), _vary(Color(0.46, 0.3, 0.17)), PI / 4.0)
-		_box(p + Vector3(0, 0.8, 0), Vector3(0.95, 0.08, 0.95), Color(0.3, 0.3, 0.32), PI / 4.0)
+		# barril (às vezes arrombado)
+		var bc := _vary(Color(0.46, 0.3, 0.17))
+		_box(p + Vector3(0, 0.5, 0), Vector3(0.9, 1.0, 0.9), bc, PI / 4.0)
+		_box(p + Vector3(0, 0.8, 0), Vector3(0.95, 0.08, 0.95), Color(0.3, 0.3, 0.32), PI / 4.0, DETALHE)
+		_box(p + Vector3(0, 0.25, 0), Vector3(0.95, 0.08, 0.95), Color(0.3, 0.3, 0.32), PI / 4.0, DETALHE)
+		if _rng.randf() < 0.4:
+			_box(p + Vector3(0, 1.01, 0), Vector3(0.6, 0.02, 0.6), Color(0.15, 0.1, 0.06), PI / 4.0, DETALHE) # vazio por dentro
+			_box(p + _jit(0.9) + Vector3(0, 0.05, 0), Vector3(0.7, 0.06, 0.25), bc.darkened(0.1), _rng.randf() * 3.0, DETALHE) # tampa no chão
 	elif _rng.randf() < 0.3:
-		# sacos
+		# sacos (alguns rasgados, com grão espalhado)
 		for k in 3:
 			_box(p + Vector3(_rng.randf_range(-0.5, 0.5), 0.3 + k * 0.15, _rng.randf_range(-0.5, 0.5)), Vector3(0.8, 0.5, 0.6), _vary(Color(0.78, 0.7, 0.52)), _rng.randf())
+		if _rng.randf() < 0.5:
+			_box(p + _jit(0.8) + Vector3(0, 0.02, 0), Vector3(0.7, 0.03, 0.5), Color(0.9, 0.85, 0.6), _rng.randf() * 3.0, DETALHE)
 	else:
-		# caixotes empilhados
+		# caixotes empilhados (às vezes quebrados)
 		var col := _vary(Color(0.6, 0.45, 0.26))
 		_box(p + Vector3(0, 0.5, 0), Vector3(1.4, 1.0, 1.4), col, _rng.randf() * 0.3)
+		_box(p + Vector3(0, 0.5, 0), Vector3(1.42, 0.08, 1.42), col.darkened(0.2), 0.0, DETALHE)
 		if _rng.randf() < 0.5:
 			_box(p + Vector3(0.1, 1.35, -0.1), Vector3(1.0, 0.7, 1.0), col.lightened(0.06), _rng.randf())
+		elif _rng.randf() < 0.5:
+			for k in 3:
+				_box(p + _jit(0.95) + Vector3(0, 0.04, 0), Vector3(0.9, 0.05, 0.16), col.darkened(0.05), _rng.randf() * 3.0, DETALHE) # tábuas soltas
 
 func _stall(p: Vector3, x: int, y: int) -> void:
 	var cloth: Color = [Color(0.75, 0.25, 0.2), Color(0.85, 0.65, 0.2), Color(0.25, 0.45, 0.65), Color(0.35, 0.6, 0.3)][(x / 4 + y) % 4]
 	_box(p + Vector3(0, 0.45, 0), Vector3(CELL, 0.9, 1.2), Color(0.5, 0.35, 0.2))
 	_box(p + Vector3(0, 2.0, 0), Vector3(CELL + 0.1, 0.12, 1.8), cloth)
+	if (x + y) % 2 == 0:
+		_box(p + Vector3(0, 2.065, 0), Vector3(CELL * 0.5, 0.02, 1.8), cloth.lightened(0.35), 0.0, DETALHE) # listras do toldo
+	_box(p + Vector3(0, 1.9, 0.92), Vector3(CELL + 0.1, 0.2, 0.04), cloth.darkened(0.15), 0.0, DETALHE, 0.03) # franja
 	for dx in [-0.9, 0.9]:
 		_box(p + Vector3(dx, 1.0, 0.7), Vector3(0.1, 2.0, 0.1), Color(0.4, 0.28, 0.16))
+	# mercadoria que sobrou (pouca: a feira foi saqueada)
+	for k in _rng.randi_range(0, 3):
+		_box(p + Vector3(_rng.randf_range(-0.7, 0.7), 0.97, _rng.randf_range(-0.35, 0.35)), Vector3(0.3, 0.15, 0.3),
+			[Color(0.85, 0.2, 0.2), Color(0.95, 0.75, 0.3), Color(0.5, 0.75, 0.3), Color(0.9, 0.85, 0.7)][_rng.randi() % 4], _rng.randf(), DETALHE)
 	if _rng.randf() < 0.5:
-		_box(p + Vector3(_rng.randf_range(-0.5, 0.5), 1.0, 0), Vector3(0.4, 0.2, 0.4), [Color(0.85, 0.2, 0.2), Color(0.95, 0.75, 0.3), Color(0.5, 0.75, 0.3)][_rng.randi() % 3])
+		_box(p + Vector3(_rng.randf_range(-0.6, 0.6), 0.25, 0.85), Vector3(0.5, 0.5, 0.4), Color(0.62, 0.5, 0.3), _rng.randf()) # cesto
 
 func _boat(p: Vector3) -> void:
 	var rot := _rng.randf_range(-0.4, 0.4)
 	var hull := _vary(Color(0.45, 0.3, 0.2))
 	_box(p + Vector3(0, 0.35, 0), Vector3(1.4, 0.7, 2.8), hull, rot)
 	_box(p + Vector3(0, 0.72, 0), Vector3(1.5, 0.08, 2.9), [Color(0.75, 0.3, 0.25), Color(0.3, 0.5, 0.7), Color(0.9, 0.9, 0.85)][_rng.randi() % 3], rot)
+	_box(p + Vector3(0, 0.72, 0), Vector3(1.2, 0.04, 0.2), hull.darkened(0.2), rot, DETALHE) # banco
+	_box(p + Vector3(0, 0.71, 0), Vector3(1.1, 0.02, 2.4), Color(0.2, 0.14, 0.1), rot, DETALHE) # fundo escuro
+	if _rng.randf() < 0.6:
+		_box(p + Vector3(0.5, 0.78, 0.3), Vector3(0.08, 0.06, 1.8), Color(0.6, 0.45, 0.25), rot + 0.3, DETALHE) # remo
+
+# ---------- Vida: gaivotas e borboletas ----------
+
+class Vida extends Node3D:
+	var _gulls: Array = [] # [{node, wings, center, r, speed, ang, y}]
+	var _bugs: Array = [] # [{node, wings, base, phase}]
+	var _t := 0.0
+
+	func setup(t: Node3D) -> void:
+		var w: float = t.map_w() * t.CELL
+		var hgt: float = t.rows.size() * t.CELL
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 31
+		var white := _mat(Color(0.95, 0.95, 0.93))
+		var grey := _mat(Color(0.6, 0.62, 0.65))
+		for i in 9:
+			var g := Node3D.new()
+			add_child(g)
+			_part(g, Vector3(0.22, 0.18, 0.55), Vector3.ZERO, white)
+			_part(g, Vector3(0.08, 0.06, 0.14), Vector3(0, 0, -0.33), _mat(Color(0.95, 0.7, 0.2)))
+			var wings: Array = []
+			for s in [-1, 1]:
+				var pivot := Node3D.new()
+				g.add_child(pivot)
+				_part(pivot, Vector3(0.7, 0.04, 0.28), Vector3(0.36 * s, 0, 0), grey)
+				wings.append(pivot)
+			var center := Vector3(rng.randf_range(0.0, 0.45) * w, 0, rng.randf_range(0.65, 1.05) * hgt) if i < 6 else Vector3(rng.randf_range(0.6, 1.0) * w, 0, rng.randf_range(0.0, 1.0) * hgt)
+			_gulls.append({"node": g, "wings": wings, "center": center, "r": rng.randf_range(8.0, 22.0),
+				"speed": rng.randf_range(0.12, 0.25) * (1 if rng.randf() < 0.5 else -1), "ang": rng.randf() * TAU, "y": rng.randf_range(9.0, 14.0)})
+		# borboletas nos campos e jardins (áreas com flores)
+		var spots: Array = []
+		for y in range(0, t.rows.size(), 3):
+			for x in range(0, t.rows[y].length(), 3):
+				if t.rows[y][x] == "." and t._nz(x * 0.45 + 100, y * 0.45) > 0.7:
+					spots.append(Vector2i(x, y))
+		var cols := [Color(0.95, 0.85, 0.25), Color(0.95, 0.95, 0.95), Color(0.9, 0.5, 0.2), Color(0.55, 0.65, 0.95)]
+		for i in mini(28, spots.size()):
+			var c: Vector2i = spots[(i * 7919) % spots.size()]
+			var b := Node3D.new()
+			add_child(b)
+			var m := _mat(cols[i % cols.size()])
+			var wings: Array = []
+			for s in [-1, 1]:
+				var pivot := Node3D.new()
+				b.add_child(pivot)
+				_part(pivot, Vector3(0.16, 0.02, 0.2), Vector3(0.09 * s, 0, 0), m)
+				wings.append(pivot)
+			var base := Vector3(c.x * t.CELL + 1.0, t.world.cell_h(c.x, c.y) + 0.7, c.y * t.CELL + 1.0)
+			_bugs.append({"node": b, "wings": wings, "base": base, "phase": rng.randf() * TAU})
+
+	func _mat(c: Color) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		return m
+
+	func _part(parent: Node3D, size: Vector3, pos: Vector3, m: Material) -> void:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+		mi.material_override = m
+		mi.position = pos
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for g in _gulls:
+			g["ang"] = float(g["ang"]) + float(g["speed"]) * delta
+			var a: float = g["ang"]
+			var n: Node3D = g["node"]
+			var c: Vector3 = g["center"]
+			n.position = c + Vector3(cos(a), 0, sin(a)) * float(g["r"]) + Vector3(0, float(g["y"]) + sin(_t * 0.7 + a) * 0.6, 0)
+			n.rotation.y = -a + (PI if float(g["speed"]) > 0 else 0.0)
+			n.rotation.z = 0.25 * sign(float(g["speed"]))
+			var flap := sin(_t * 7.0 + a * 5.0) * 0.5 if fmod(_t + a, 4.0) < 1.2 else 0.08 # bate as asas e plana
+			(g["wings"][0] as Node3D).rotation.z = flap
+			(g["wings"][1] as Node3D).rotation.z = -flap
+		for b in _bugs:
+			var ph: float = b["phase"]
+			var n: Node3D = b["node"]
+			var base: Vector3 = b["base"]
+			n.position = base + Vector3(sin(_t * 0.6 + ph) * 1.6, sin(_t * 2.3 + ph) * 0.25, cos(_t * 0.45 + ph * 1.3) * 1.6)
+			n.rotation.y = _t * 0.6 + ph
+			var f := sin(_t * 18.0 + ph) * 0.9
+			(b["wings"][0] as Node3D).rotation.z = f
+			(b["wings"][1] as Node3D).rotation.z = -f

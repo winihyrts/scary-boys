@@ -415,6 +415,7 @@ blob(24, 62, 2.5, 'T', on='.')
 blob(58, 76, 2, 'T', on='.')
 scatter(6, 6, 67, 111, 'T', 0.015)
 forest(6, 6, 67, 111, thr=0.66, seed=5)
+line([(38, 104), (38, 110), (31, 110)], 3, '=')     # trilha até a alavanca do atalho do porto
 
 # ---------------------------------------------------------------- Área 6: Grande Celeiro (x 76–145, y 6–46)
 rect(75, 6, 145, 46, '.')
@@ -488,6 +489,9 @@ obj('coletar', 'manivela_peixe', 26, 135, 'Manivela de ferro', grupo='manivela',
 obj('coletar', 'manivela_redes', 68, 137, 'Manivela de ferro', grupo='manivela', texto='Enrolada numa rede de pesca velha.')
 obj('usar', 'mecanismo_ponte', 70, 142, 'Mecanismo da ponte', texto='Você encaixa as três manivelas e gira. A ponte levadiça desce rangendo.')
 obj('fogueira', 'fogo_ponte', 66, 144, 'Fogueira da ponte')
+for (fx, fy) in [(66, 146), (65, 146), (67, 146), (66, 147)]:   # espaço pros heróis 3 e 4 renascerem
+    if g[fy][fx] == 'T':
+        g[fy][fx] = '.'
 obj('deco_texto', 'placa_farol', 19, 144, 'Placa', texto='FAROL DA ILHA ↑  —  Trilha íngreme, cuidado com as pedras.')
 
 # ---- Vila
@@ -568,7 +572,7 @@ lampioes = [('lampiao_pao', 97, 61, 'Lampião da padaria', 'pão'), ('lampiao_pe
 for (oid, x, y, nome, simb) in lampioes:
     obj('lampiao', oid, x, y, nome, grupo='lampioes', simbolo=simb)
 registro(5, 80, 57)
-rastro_merc = [(84, 68), (80, 75), (80, 84), (83, 92), (79, 99), (74, 95)]
+rastro_merc = [(84, 68), (80, 75), (80, 84), (83, 92), (79, 99), (76, 95)]
 for i, (x, y) in enumerate(rastro_merc):
     obj('rastro', 'carroca_%d' % (i + 1), x, y, 'Marcas de carroça', grupo='rastro_mercado', ordem=i + 1,
         texto='Sulcos fundos de rodas carregadas...' if i < len(rastro_merc) - 1 else 'As marcas terminam num portão enorme, trancado por uma alavanca.')
@@ -617,9 +621,29 @@ for (x, y) in [(44, 140), (88, 142), (118, 141), (170, 128), (175, 70), (186, 30
                (40, 92), (20, 60), (36, 19), (80, 20), (43, 30), (58, 34), (14, 53), (178, 140)]:
     obj('comida', 'comida_%d_%d' % (x, y), x, y, 'Comida')
 
+# ---------------------------------------------------------------- bosquinhos nos gramados vazios (só enfeite: não fecham caminho)
+def fill_trees(seed, thr=0.62):
+    busy = set()
+    for o in OBJ:
+        x, y = o['cel']
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                busy.add((x + dx, y + dy))
+    cand = []
+    for y in range(3, H - 3):
+        for x in range(3, W - 3):
+            if g[y][x] != '.' or (x, y) in busy:
+                continue
+            if all(g[y + dy][x + dx] in '.T' for dy in range(-2, 3) for dx in range(-2, 3)) and noise(x * 0.9 + seed, y * 0.9) > thr:
+                cand.append((x, y))
+    for (x, y) in cand:
+        g[y][x] = 'T'
+    return len(cand)
+N_BOSQUE = fill_trees(41, 0.3)
+
 AREAS = [
     {'nome': 'Porto abandonado', 'rect': [4, 116, 71, 175]},
-    {'nome': 'Vila dos pescadores', 'rect': [77, 111, 148, 175]},
+    {'nome': 'Vila dos pescadores', 'rect': [77, 111, 148, 175], 'extra': [[114, 106, 121, 112], [82, 106, 91, 110]]},  # + mirante e prado da vila
     {'nome': 'Campos da colheita', 'rect': [151, 0, 213, 175]},
     {'nome': 'Mercado central', 'rect': [73, 52, 147, 110]},
     {'nome': 'Armazéns e celeiros', 'rect': [0, 0, 69, 115]},
@@ -774,6 +798,14 @@ def reachable(closed):
                 q.append((nx, ny))
     return seen
 
+# alavancas de atalho: precisam ser alcançáveis com o próprio portão ainda fechado (abrem por um lado só)
+for o in OBJ:
+    if o['tipo'] == 'alavanca_atalho':
+        seen_at = reachable([o['portao']])
+        x, y = o['cel']
+        if not any((x + dx, y + dy) in seen_at for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+            ERROS.append('atalho inalcançável: %s em %s' % (o['id'], o['cel']))
+
 def bfs_from(src, closed):
     blocked = set(map(tuple, itertools.chain.from_iterable(GATES[k] for k in closed)))
     seen = {src: 0}
@@ -888,6 +920,7 @@ land = sum(1 for r in rows for ch in r if ch not in '~')
 print('mapa %dx%d (%d x %d m) · área de terra %d células (%.0f m²)' % (W, H, W * 2, H * 2, land, land * 4))
 print('caminho mínimo pelas etapas: %d células = %.0f m' % (total_cells, total_cells * 2))
 print('estimativa sem monstros: %.0f min (andar %.0f · explorar %.0f · objetivos/leitura %.0f)' % (est / 60, walk_s / 60, explore_s / 60, extra_s / 60))
+print('árvores novas nos gramados: %d' % N_BOSQUE)
 print('etapas %d · objetos %d · portões %d' % (len(ETAPAS), len(OBJ), len(GATES)))
 
 ATO1 = {

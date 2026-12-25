@@ -30,6 +30,8 @@ var terreno := "" # "ilha": mapa aberto com terreno (Ilha da Fome) em vez de mas
 var missao: Node3D # objetivos e puzzles do ato (missao_ato.gd)
 var _relevo := PackedFloat32Array() # altura de cada célula (m), só no mapa aberto
 var _rel_w := 0
+var terreno_node: Node3D
+var _cam_off := Vector3(0, 17, 11)
 const RELEVO_ALT := "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 const RELEVO_ANDA := "WPT|X~#" # o que não se anda por cima (a altura dessas células é a do chão em volta)
 var _ended := false
@@ -484,6 +486,7 @@ func _try_start() -> void:
 func _build_terrain() -> void:
 	var t := preload("res://scripts/terreno_ilha.gd").new()
 	t.name = "TerrenoIlha"
+	terreno_node = t
 	add_child(t)
 	t.build(self)
 	var ground := StaticBody3D.new()
@@ -1072,6 +1075,8 @@ func _mission_end(won: bool) -> void:
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
+	if terreno_node and is_instance_valid(local_player):
+		terreno_node.seguir(local_player.position)
 	_update_hud(delta)
 	_zones_tick(delta)
 	_update_mood(delta)
@@ -1108,9 +1113,26 @@ func _unhandled_input(event: InputEvent) -> void:
 func _update_camera(delta: float) -> void:
 	if not is_instance_valid(local_player):
 		return
-	var target := local_player.position + Vector3(0, 17, 11)
+	# no mapa aberto: dentro de cômodos, no farol e na borda do penhasco a câmera sobe e fica mais de cima,
+	# enquadrando o cômodo inteiro (as paredes não tapam a visão)
+	var want_off := Vector3(0, 17, 11)
+	var focus := local_player.position
+	if terreno_node:
+		var cell := Vector2i(floori(focus.x / CELL), floori(focus.z / CELL))
+		var room: Dictionary = terreno_node.room_at(cell)
+		if not room.is_empty():
+			var tam: float = room["tam"]
+			want_off = Vector3(0, clampf(14.0 + tam * 0.55, 18.0, 26.0), 4.5)
+			var c: Vector3 = room["centro"]
+			focus = focus.lerp(Vector3(c.x, focus.y, c.z), 0.55 if tam < 22.0 else 0.25)
+		elif _cell_at_raw(cell.x, cell.y) == ";":
+			want_off = Vector3(0, 19, 6)
+		elif terreno_node._near_farol(cell.x, cell.y, 1):
+			want_off = Vector3(0, 21, 5)
+	_cam_off = _cam_off.lerp(want_off, clamp(delta * 3.0, 0, 1))
+	var target := focus + _cam_off
 	camera.position = camera.position.lerp(target, clamp(delta * 6.0, 0, 1))
-	camera.look_at(camera.position - Vector3(0, 17, 11))
+	camera.look_at(camera.position - _cam_off)
 	if _shake > 0.0:
 		_shake = max(0.0, _shake - delta * 1.6)
 		camera.position += Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * _shake * 0.5

@@ -175,17 +175,31 @@ func build_hud(root: Control) -> void:
 
 var _closed_cache := {}
 var _closed_key := -1
+var _gates_ver := 0 # muda sempre que um portão abre ou fecha (o cache de células fechadas se refaz)
 
 ## Célula de portão fechado (conta como parede pros monstros e pro mapa).
 func closed_cell(x: int, y: int) -> bool:
-	if _closed_key != abertos.size():
-		_closed_key = abertos.size()
+	if _closed_key != _gates_ver:
+		_closed_key = _gates_ver
 		_closed_cache.clear()
 		for gname in portoes:
 			if not abertos.has(gname):
 				for c in portoes[gname]:
 					_closed_cache[Vector2i(int(c[0]), int(c[1]))] = true
 	return _closed_cache.has(Vector2i(x, y))
+
+## Algum herói (vivo ou caído) dentro do retângulo de um portão?
+func _someone_in_gate(gname: String) -> bool:
+	var cells := {}
+	for c in portoes.get(gname, []):
+		cells[Vector2i(int(c[0]), int(c[1]))] = true
+	for pl in get_tree().get_nodes_in_group("players"):
+		var p3: Vector3 = (pl as Node3D).global_position
+		for dx in [-0.4, 0.4]:
+			for dz in [-0.4, 0.4]:
+				if cells.has(Vector2i(floori((p3.x + dx) / CELL), floori((p3.z + dz) / CELL))):
+					return true
+	return false
 
 func _objs_of_step(i: int) -> Array:
 	var st: Dictionary = etapas[i]
@@ -209,6 +223,10 @@ func area_name(i: int) -> String:
 func area_at(pos: Vector3) -> int:
 	var cx := int(pos.x / CELL)
 	var cy := int(pos.z / CELL)
+	for i in areas.size(): # retângulos extras primeiro (pedaços de uma área dentro do retângulo de outra)
+		for r in areas[i].get("extra", []):
+			if cx >= int(r[0]) and cx <= int(r[2]) and cy >= int(r[1]) and cy <= int(r[3]):
+				return i
 	for i in areas.size():
 		var r: Array = areas[i]["rect"]
 		if cx >= int(r[0]) and cx <= int(r[2]) and cy >= int(r[1]) and cy <= int(r[3]):
@@ -401,6 +419,7 @@ func _request(id: String) -> void:
 			msg = str(o.get("texto", ""))
 		"alavanca_atalho":
 			abertos[str(o["portao"])] = true
+			_gates_ver += 1
 			msg = str(o.get("texto", ""))
 		"espantalho":
 			if etapa_de[id] != step:
@@ -439,6 +458,10 @@ func _request(id: String) -> void:
 			var mexeu := []
 			for gname in o["alterna"]:
 				var gn := str(gname)
+				if abertos.has(gn) and _someone_in_gate(gn):
+					mexeu.append(gn) # tem gente no vão: o portão emperra e não fecha em cima de ninguém
+					continue
+				_gates_ver += 1
 				if abertos.has(gn):
 					abertos.erase(gn)
 				else:
@@ -453,7 +476,9 @@ func _advance() -> void:
 	while step < etapas.size() and _step_done(step):
 		for gname in etapas[step].get("abre", []):
 			abertos[str(gname)] = true
+			_gates_ver += 1
 		step += 1
+		seq.clear() # sequência (sinos/lampiões) é de uma etapa só: não passa pra próxima
 		if step >= etapas.size():
 			fim = true
 
@@ -470,6 +495,7 @@ func _sync(s: int, f: Dictionary, l: Dictionary, a: Dictionary, sq: Array, fg: S
 	feito = f
 	lidos = l
 	abertos = a
+	_gates_ver += 1
 	seq = sq
 	fogo = fg
 	fim = fm
