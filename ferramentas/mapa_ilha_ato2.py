@@ -827,6 +827,52 @@ while left:
             g[y][x] = 'T'   # bolsinho entre árvores vira mato
 rows = [''.join(r) for r in g]
 
+# ================================================================ monstros do Ato 2 (bem mais que no Ato 1)
+# Quem aparece em cada região segue o guia (PDF). (área, tipo, pontos, bando). A Grande Arena fica pro chefe.
+MOB2 = [
+    (0, 'corredor', 13, 4), (0, 'armadilhador', 10, 2),
+    (1, 'corredor', 13, 4), (1, 'armadilhador', 9, 2), (1, 'atirador', 10, 2),
+    (2, 'atirador', 13, 2), (2, 'armadilhador', 10, 2), (2, 'corredor', 7, 3),
+    (3, 'desafiador', 13, 2), (3, 'apoiador', 9, 2), (3, 'corredor', 7, 3),
+    (4, 'gladiador', 11, 2), (4, 'desafiador', 10, 2), (4, 'apoiador', 8, 2), (4, 'armadilhador', 6, 2),
+    (5, 'campeao_arena', 7, 1), (5, 'gladiador', 9, 2), (5, 'atirador', 10, 2), (5, 'desafiador', 7, 2),
+]
+INIM2 = []
+_rm2 = random.Random(20261227)
+_casa2 = set()
+for (hx, hy, hw, hh, *_r) in HOUSES:
+    for yy in range(hy, hy + hh):
+        for xx in range(hx, hx + hw):
+            _casa2.add((xx, yy))
+_obj2 = {tuple(o['cel']) for o in OBJ}
+_gate2 = {tuple(c) for cs in GATES.values() for c in cs}
+def _mob2_ok(x, y, a):
+    if not inside(x, y) or rows[y][x] not in '._,=-:' or area2_of(x, y) != a or (x, y) in _gate2 or (x, y) in _casa2:
+        return False
+    if y >= HN - 2:   # nada no quintal dos fundos do celeiro (onde o Ato 2 começa)
+        return False
+    if any(abs(x - ox) + abs(y - oy) < 3 for (ox, oy) in _obj2):
+        return False
+    if any(abs(x - gx) + abs(y - gy) < 5 for (gx, gy) in _gate2):
+        return False
+    return all(rows[y + dy][x + dx] not in BLOCK for dx in (-1, 0, 1) for dy in (-1, 0, 1) if inside(x + dx, y + dy))
+for (a, tipo, n, bando) in MOB2:
+    r = AREAS2[a]['rect']
+    rs = [r] + AREAS2[a].get('extra', [])
+    feitos = tent = 0
+    while feitos < n and tent < 6000:
+        tent += 1
+        rr = _rm2.choice(rs)
+        x, y = _rm2.randint(rr[0], rr[2]), _rm2.randint(rr[1], rr[3])
+        if not _mob2_ok(x, y, a):
+            continue
+        if any(abs(x - m['cel'][0]) + abs(y - m['cel'][1]) < 7 for m in INIM2):
+            continue
+        INIM2.append({'tipo': tipo, 'cel': [x, y], 'area': A0 + a, 'bando': bando})
+        feitos += 1
+    if feitos < n:
+        ERROS.append('sem lugar para %s na área %s (%d/%d)' % (tipo, AREAS2[a]['nome'], feitos, n))
+
 if '--png' in sys.argv:
     from PIL import Image, ImageDraw, ImageFont
     COR = {'~': (40, 110, 150), ',': (220, 200, 140), '.': (110, 140, 80), '=': (150, 120, 80), '-': (160, 160, 150),
@@ -868,6 +914,7 @@ if ERROS:
 
 print('Ilha da Fome (Atos 1 e 2): mapa %dx%d (%d x %d m)' % (W, H, W * 2, H * 2))
 print('Ato 2: %d etapas · %d objetos · caminho mínimo %d m · %d portões no total' % (len(ETAPAS2), len(OBJ), caminho * 2, len(GATES)))
+print('Monstros: Ato 1 %d pontos (%d monstros) · Ato 2 %d pontos (%d monstros)' % (len(INIM1), sum(m['bando'] for m in INIM1), len(INIM2), sum(m['bando'] for m in INIM2)))
 
 ILHA = dict(A1.ATO1)
 ILHA.update({
@@ -886,7 +933,7 @@ ILHA.update({
         'O portão da Grande Arena da Floresta range atrás de você.',
         'Mais ao norte, a estrada das fortalezas sobe até o Coliseu do Banquete...',
     ],
-    'missao': {'areas': AREAS, 'objetos': ALLOBJ, 'etapas': ETAPAS, 'portoes': GATES, 'inimigos': INIM1, 'chefe': 'dono_despensa'},
+    'missao': {'areas': AREAS, 'objetos': ALLOBJ, 'etapas': ETAPAS, 'portoes': GATES, 'inimigos': INIM1 + INIM2, 'chefe': 'dono_despensa'},
     'farol': FAROL,
     'casas': CASAS1 + CASAS2,
     'nado': sorted([list(c) for c in SWIM]),

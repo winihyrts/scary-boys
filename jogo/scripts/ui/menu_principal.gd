@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Ilha da Fome: os portões das alavancas agora são pontes levadiças que descem com animação", "Resolvido o puzzle dos armazéns, as alavancas fazem uma animação final e somem",
-	"Ato 1 com muito mais monstros: bandos maiores e mais grupos em todas as áreas", "Monstros e guardião do Ato 1 batem 3x mais forte"]
+const NOVIDADES := ["ATO 2 da Ilha da Fome: depois do Mestre da Despensa, a porta do celeiro leva à Floresta da Competição (7 regiões e puzzles)", "Ato 2 com 7 monstros novos modelados e mais de 400 inimigos; quem te vê chama o bando todo",
+	"Emboscadas nas alavancas e pontes do Ato 1, e o Mestre da Despensa ficou bem maior", "Mestre do Tatame com voz gravada no Kiai e nos socos"]
 
 var main: Node
 var message := ""

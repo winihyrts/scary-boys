@@ -5975,6 +5975,1644 @@
 						],
 						"area": 4,
 						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							88,
+							135
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							108,
+							155
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							93,
+							130
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							100,
+							139
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							116,
+							131
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							109,
+							135
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							144,
+							128
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							109,
+							146
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							102,
+							129
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							135,
+							129
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							131,
+							132
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							85,
+							130
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							70,
+							139
+						],
+						"area": 6,
+						"bando": 4
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							99,
+							133
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							102,
+							153
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							111,
+							127
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							113,
+							157
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							136,
+							136
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							120,
+							127
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							80,
+							137
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							77,
+							126
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							93,
+							137
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							124,
+							133
+						],
+						"area": 6,
+						"bando": 2
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							15,
+							122
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							20,
+							135
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							74,
+							112
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							59,
+							108
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							39,
+							105
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							47,
+							120
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							42,
+							128
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							10,
+							141
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							51,
+							138
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							35,
+							110
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							95,
+							108
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							144,
+							107
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							41,
+							111
+						],
+						"area": 7,
+						"bando": 4
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							32,
+							115
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							100,
+							104
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							6,
+							119
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							133,
+							105
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							15,
+							115
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							6,
+							112
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							114,
+							107
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							105,
+							107
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							10,
+							134
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							27,
+							147
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							44,
+							140
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							22,
+							107
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							8,
+							127
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							36,
+							137
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							70,
+							107
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							98,
+							112
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							79,
+							108
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							45,
+							106
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							126,
+							109
+						],
+						"area": 7,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							204,
+							142
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							177,
+							146
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							168,
+							60
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							166,
+							101
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							187,
+							140
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							195,
+							131
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							191,
+							114
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							166,
+							86
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							201,
+							70
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							167,
+							124
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							203,
+							121
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							167,
+							117
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							168,
+							145
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							181,
+							98
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							194,
+							62
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							201,
+							86
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							199,
+							110
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							162,
+							111
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							177,
+							133
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							181,
+							129
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							199,
+							135
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							176,
+							78
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							184,
+							47
+						],
+						"area": 8,
+						"bando": 2
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							206,
+							135
+						],
+						"area": 8,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							169,
+							45
+						],
+						"area": 8,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							204,
+							79
+						],
+						"area": 8,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							162,
+							147
+						],
+						"area": 8,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							176,
+							54
+						],
+						"area": 8,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							167,
+							50
+						],
+						"area": 8,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							180,
+							83
+						],
+						"area": 8,
+						"bando": 3
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							74,
+							84
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							75,
+							77
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							106,
+							85
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							92,
+							79
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							144,
+							67
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							146,
+							80
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							96,
+							86
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							66,
+							82
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							110,
+							73
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							123,
+							71
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							79,
+							86
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							68,
+							73
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							71,
+							80
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							127,
+							77
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							138,
+							75
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							125,
+							88
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							104,
+							77
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							81,
+							76
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							133,
+							83
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							116,
+							79
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							142,
+							86
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							79,
+							70
+						],
+						"area": 9,
+						"bando": 2
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							100,
+							83
+						],
+						"area": 9,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							110,
+							88
+						],
+						"area": 9,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							87,
+							68
+						],
+						"area": 9,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							70,
+							91
+						],
+						"area": 9,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							124,
+							82
+						],
+						"area": 9,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							103,
+							89
+						],
+						"area": 9,
+						"bando": 3
+					},
+					{
+						"tipo": "corredor",
+						"cel": [
+							111,
+							81
+						],
+						"area": 9,
+						"bando": 3
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							27,
+							10
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							13,
+							75
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							50,
+							41
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							32,
+							71
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							30,
+							39
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							12,
+							35
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							26,
+							77
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							29,
+							59
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							37,
+							87
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							50,
+							15
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							20,
+							65
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							8,
+							42
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							30,
+							19
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							8,
+							63
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							13,
+							48
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							38,
+							39
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							8,
+							85
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							39,
+							70
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							21,
+							23
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							8,
+							22
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							49,
+							28
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							49,
+							64
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							18,
+							39
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							43,
+							58
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							35,
+							10
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							40,
+							76
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							17,
+							15
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							44,
+							10
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "apoiador",
+						"cel": [
+							9,
+							5
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							43,
+							32
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							19,
+							71
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							28,
+							52
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							51,
+							54
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							26,
+							16
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "armadilhador",
+						"cel": [
+							24,
+							43
+						],
+						"area": 10,
+						"bando": 2
+					},
+					{
+						"tipo": "campeao_arena",
+						"cel": [
+							118,
+							51
+						],
+						"area": 11,
+						"bando": 1
+					},
+					{
+						"tipo": "campeao_arena",
+						"cel": [
+							77,
+							30
+						],
+						"area": 11,
+						"bando": 1
+					},
+					{
+						"tipo": "campeao_arena",
+						"cel": [
+							78,
+							48
+						],
+						"area": 11,
+						"bando": 1
+					},
+					{
+						"tipo": "campeao_arena",
+						"cel": [
+							97,
+							28
+						],
+						"area": 11,
+						"bando": 1
+					},
+					{
+						"tipo": "campeao_arena",
+						"cel": [
+							90,
+							27
+						],
+						"area": 11,
+						"bando": 1
+					},
+					{
+						"tipo": "campeao_arena",
+						"cel": [
+							93,
+							5
+						],
+						"area": 11,
+						"bando": 1
+					},
+					{
+						"tipo": "campeao_arena",
+						"cel": [
+							141,
+							52
+						],
+						"area": 11,
+						"bando": 1
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							86,
+							52
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							69,
+							29
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							104,
+							17
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							90,
+							15
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							74,
+							20
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							96,
+							14
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							95,
+							36
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							108,
+							29
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "gladiador",
+						"cel": [
+							88,
+							39
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							77,
+							16
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							71,
+							43
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							124,
+							54
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							93,
+							46
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							81,
+							8
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							95,
+							52
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							105,
+							8
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							81,
+							35
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							66,
+							22
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "atirador",
+						"cel": [
+							108,
+							21
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							82,
+							14
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							85,
+							23
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							111,
+							45
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							108,
+							49
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							107,
+							40
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							70,
+							52
+						],
+						"area": 11,
+						"bando": 2
+					},
+					{
+						"tipo": "desafiador",
+						"cel": [
+							117,
+							57
+						],
+						"area": 11,
+						"bando": 2
 					}
 				],
 				"chefe": "dono_despensa"

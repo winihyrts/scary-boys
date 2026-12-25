@@ -117,23 +117,28 @@ const TYPES := {
 		"chefe": true, "escudo_frontal": 0.15, "escudo_temporario": true, "modelo": "mestre_despensa", "mestre": true,
 		"escala_modelo": 1.45, # ~4,3 m: bem maior que todo mob do Ato 1 (o maior, o Cozinheiro, tem 2,6 m); o chefe do Coliseu (Ato 3) será maior
 		"furia_em": 0.35, "furia_texto": "FÚRIA DO CELEIRO! O Mestre ataca mais rápido... mas se expõe depois da pancada."},
-	# ----- Ilha da Fome · Ato 2: A Floresta da Competição (Capítulo 8) -----
-	"corredor": {"nome": "Corredor Selvagem", "hp": 16.0, "speed": 4.6, "damage": 3.0, "range": 1.4, "windup": 0.3,
-		"cooldown": 1.0, "radius": 0.42, "scale": 0.95, "color": Color(0.3, 0.2, 0.25), "detail": Color(0.9, 0.2, 0.2)},
-	"armadilhador": {"nome": "Armadilhador", "hp": 14.0, "speed": 2.8, "damage": 2.0, "range": 9.0, "windup": 0.42,
-		"cooldown": 2.0, "radius": 0.42, "scale": 1.0, "color": Color(0.85, 0.82, 0.75), "detail": Color(0.6, 0.2, 0.2),
+	# ----- Ilha da Fome · Ato 2: A Floresta da Competição — fichas do guia (vida, dano, defesa %, velocidade 1-10 → 1,4 + 0,36 × vel) -----
+	# Modelos em blocos: ferramentas/gerar_mobs_ilha.gd (cada um com silhueta e cor própria).
+	"corredor": {"nome": "Corredor Selvagem", "hp": 30.0, "speed": 4.64, "damage": 2.0, "defesa": 0.06, "range": 1.4, "windup": 0.28,
+		"cooldown": 0.85, "radius": 0.4, "scale": 1.0, "color": Color(0.82, 0.2, 0.16), "detail": Color(0.97, 0.95, 0.9)},
+	"armadilhador": {"nome": "Armadilhador", "hp": 35.0, "speed": 3.2, "damage": 2.0, "defesa": 0.08, "range": 9.0, "windup": 0.42,
+		"cooldown": 1.9, "radius": 0.45, "scale": 1.0, "color": Color(0.28, 0.48, 0.2), "detail": Color(1.0, 0.55, 0.1),
 		"keep_distance": 5.0, "tiro": "flecha"},
-	"desafiador": {"nome": "Desafiador", "hp": 32.0, "speed": 3.2, "damage": 4.0, "range": 1.6, "windup": 0.42,
-		"cooldown": 1.2, "radius": 0.45, "scale": 1.1, "color": Color(0.85, 0.82, 0.75), "detail": Color(0.95, 0.75, 0.2)},
-	"gladiador": {"nome": "Gladiador Faminto", "hp": 70.0, "speed": 2.1, "damage": 8.0, "range": 2.4, "windup": 0.68,
-		"cooldown": 2.3, "radius": 0.7, "scale": 1.35, "color": Color(0.6, 0.6, 0.65), "detail": Color(0.8, 0.25, 0.2),
+	"desafiador": {"nome": "Desafiador", "hp": 40.0, "speed": 3.56, "damage": 2.0, "defesa": 0.12, "range": 1.8, "windup": 0.42,
+		"cooldown": 1.1, "radius": 0.45, "scale": 1.1, "color": Color(0.66, 0.1, 0.14), "detail": Color(0.92, 0.72, 0.22)},
+	"gladiador": {"nome": "Gladiador Faminto", "hp": 55.0, "speed": 2.84, "damage": 3.0, "defesa": 0.16, "range": 2.4, "windup": 0.68,
+		"cooldown": 2.1, "radius": 0.7, "scale": 1.3, "color": Color(0.48, 0.55, 0.38), "detail": Color(0.5, 0.36, 0.28),
 		"pesado": true, "arco": 2.9, "fome": true, "golpe_nome": "golpe"},
-	"apoiador": {"nome": "Apoiador da Competição", "hp": 18.0, "speed": 2.7, "damage": 2.0, "range": 10.0, "windup": 0.5,
-		"cooldown": 2.2, "radius": 0.4, "scale": 1.0, "color": Color(0.4, 0.25, 0.5), "detail": Color(0.75, 0.35, 1.0),
+	"apoiador": {"nome": "Apoiador da Competição", "hp": 30.0, "speed": 3.2, "damage": 1.0, "defesa": 0.07, "range": 10.0, "windup": 0.5,
+		"cooldown": 2.0, "radius": 0.4, "scale": 1.0, "color": Color(0.58, 0.34, 0.74), "detail": Color(0.82, 0.45, 1.0),
 		"keep_distance": 6.5, "tiro": "sombra"},
-	"atirador": {"nome": "Atirador de Precisão", "hp": 12.0, "speed": 2.6, "damage": 3.0, "range": 14.0, "windup": 0.8,
-		"cooldown": 2.6, "radius": 0.4, "scale": 1.05, "color": Color(0.3, 0.5, 0.3), "detail": Color(0.7, 1.0, 0.3),
+	"atirador": {"nome": "Atirador de Precisão", "hp": 30.0, "speed": 3.56, "damage": 3.0, "defesa": 0.05, "range": 14.0, "windup": 0.7,
+		"cooldown": 2.4, "radius": 0.4, "scale": 1.05, "color": Color(0.16, 0.3, 0.2), "detail": Color(0.6, 1.0, 0.2),
 		"keep_distance": 7.0},
+	# elite (não é chefe): Combate Supremo e investida, como o chefe antigo, mas com a ficha do guia
+	"campeao_arena": {"nome": "Campeão da Arena", "hp": 80.0, "speed": 3.56, "damage": 3.0, "defesa": 0.20, "range": 2.4, "windup": 0.6,
+		"cooldown": 1.6, "radius": 0.8, "scale": 1.6, "color": Color(0.72, 0.5, 0.26), "detail": Color(0.58, 0.08, 0.1),
+		"pesado": true, "elite": true, "arco": 3.0},
 	"campeao": {"nome": "O Campeão da Arena", "hp": 900.0, "speed": 2.8, "damage": 9.0, "range": 2.8, "windup": 0.68,
 		"cooldown": 1.8, "radius": 1.1, "scale": 2.2, "color": Color(0.75, 0.2, 0.2), "detail": Color(1.0, 0.8, 0.2),
 		"chefe": true, "arco": 3.6, "escala_modelo": 1.45,
@@ -965,7 +970,7 @@ func _pick_target() -> void:
 		if is_instance_valid(_target) and _target.is_in_group("allies") and not _target.is_in_group("taunts"):
 			_target = null
 	if is_instance_valid(_target) and _valid_target(_target) \
-			and _target.position.distance_to(position) < LEASH_RANGE:
+			and _target.position.distance_to(position) < LEASH_RANGE * (1.8 if _leash_bonus else 1.0):
 		return
 	_target = null
 	var best := INF
@@ -978,7 +983,30 @@ func _pick_target() -> void:
 			best = d
 			_target = p
 	if _target:
+		if not aggro:
+			alert_pack(_target)
 		aggro = true
+
+## "Todos atacam": quem vê um herói chama o bando em volta (no mapa aberto da ilha), e todos vão pra cima dele.
+## Os chamados não chamam mais ninguém (senão o mapa inteiro viria de uma vez).
+const ALERTA_RAIO := 18.0
+var _alerted := false
+func alert_pack(t: Node3D) -> void:
+	if _alerted or world == null or str(world.get("terreno")) == "" or t == null or t.is_in_group("allies"):
+		return
+	_alerted = true
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or e.aggro or e.is_boss() or not e.is_alive() or e.disguised or e.buried:
+			continue
+		if e.position.distance_to(position) <= ALERTA_RAIO:
+			e._alerted = true
+			e.aggro = true
+			e._target = t
+			e._leash_bonus = true
+	if is_inside_tree():
+		Net.call_all(world, "fx_text", [position + Vector3.UP * (2.0 + float(stats.get("scale", 1.0))), "!", Color(1, 0.35, 0.25)])
+
+var _leash_bonus := false # chamado pelo bando: persegue mais longe
 
 func _valid_target(p: Node3D) -> bool:
 	if p.is_in_group("allies"):
@@ -1760,6 +1788,10 @@ func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, f
 	damage = clamp(damage, 0.0, 9999.0 if Dev.enabled else 120.0) # proteção contra valores absurdos (crítico pode dobrar)
 	if buried or _rise > 0.3:
 		return
+	if not aggro:
+		var hitter: Node = world.entities.get_node_or_null("P%d" % attacker_id)
+		if hitter:
+			alert_pack(hitter)
 	aggro = true
 	if disguised:
 		_reveal(null) # bateu no "baú": era o Mímico!
@@ -2126,7 +2158,7 @@ func _frenzy_visible() -> bool:
 # =====================================================================
 
 const ISLAND_KINDS := ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico",
-	"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao", "dono_despensa"]
+	"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao", "campeao_arena", "dono_despensa"]
 
 ## Multiplicador de dano: Faminto que comeu, matilha, Incentivo do Apoiador e duelo do Desafiador.
 func _power_vs(t: Node3D) -> float:
@@ -2391,14 +2423,14 @@ func _island_special(dist: float, dir: Vector3) -> bool:
 				_start_windup("flecha", stats["windup"])
 				Net.call_all(self, "_fx_line", [dir, stats["range"], 0.25, _windup, Color(0.6, 1, 0.2, 0.35), false])
 				return true
-		"campeao":
+		"campeao", "campeao_arena":
 			var roll := randf()
-			if dist <= SUPREMO_RAIO and roll < (0.45 if enraged else 0.3):
+			if dist <= SUPREMO_RAIO and roll < (0.45 if enraged else (0.12 if kind == "campeao_arena" else 0.3)):
 				_supremos = 2 if enraged else 1
 				_start_windup("supremo", 0.93)
 				Net.call_all(world, "fx_named", ["campeao_supremo_aviso", position, SUPREMO_RAIO, Color(1, 0.2, 0.1, 0.5), _windup])
 				return true
-			if dist > 5.0 and roll < 0.6:
+			if dist > 5.0 and roll < (0.08 if kind == "campeao_arena" else 0.6):
 				_dash_dir = dir
 				_start_windup("investida", 0.8)
 				Net.call_all(self, "_fx_dash_line", [dir, BOSS_CHARGE_SPEED * BOSS_CHARGE_TIME + 1.5, 2.0, _windup])
@@ -2419,6 +2451,8 @@ func _island_attack() -> bool:
 			elif kind == "corredor":
 				_start_dash(14.0, 0.4, stats["damage"] + 1.0)
 				_combo = 2 # depois da investida emenda golpes rápidos
+			elif kind == "campeao_arena":
+				_start_dash(11.0, 0.6, stats["damage"] * 2.0) # elite: investida mais curta que a do chefe antigo
 			else:
 				_start_dash(BOSS_CHARGE_SPEED * (1.15 if enraged else 1.0), BOSS_CHARGE_TIME, BOSS_CHARGE_DAMAGE + 2.0)
 			return true

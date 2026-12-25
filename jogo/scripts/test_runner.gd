@@ -45,6 +45,7 @@ func _ready() -> void:
 		"ato1": _run_ato1()
 		"fotos_ato1": _run_ato1_photos()
 		"foto_tamanho": _run_size_photo()
+		"foto_mobs_ato2": _run_act2_mobs_photo()
 		"video_mobs_ato1": _run_mobs_ato1_video()
 		"fotos_atraves": _run_see_through_photos()
 		"fotos_ceo": _run_ceo_photos()
@@ -2424,7 +2425,7 @@ func _run_island() -> void:
 	des.set_physics_process(true)
 	await frames(3)
 	check(des.aura == 3, "brilho dourado no duelo")
-	des.take_hit(des.max_hp * 0.45, Vector3.RIGHT, 0.0, 1, {})
+	des.take_hit(des.max_hp * 0.6, Vector3.RIGHT, 0.0, 1, {}) # com a defesa da ficha (12%)
 	await frames(3)
 	check(des._duel_time <= 0, "apanhou muito: desiste do duelo")
 	des.set_physics_process(false)
@@ -2523,6 +2524,53 @@ func _run_size_photo() -> void:
 	await frames(30)
 	await _shot(dir + "/tamanho_mestre.png")
 	check(b._slot.model.scale.x > 1.4 and b._slot.model.scale.x < 1.6, "Mestre da Despensa maior que os mobs (escala %.2f)" % b._slot.model.scale.x)
+	_finish()
+
+## Os 7 mobs do Ato 2 lado a lado (e de novo no meio da habilidade de cada um).
+func _run_act2_mobs_photo() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Net.choose_character("tatame")
+	var w: Node3D = await _photo_game("tatame", _old_cap7())
+	var p: Node3D = w.local_player
+	await frames(20)
+	_freeze_all()
+	p._invuln = 999.0
+	var c: Vector3 = w._cell_center(Vector2i(40, 22))
+	var kinds := ["corredor", "armadilhador", "atirador", "desafiador", "apoiador", "gladiador", "campeao_arena"]
+	var hab := ["investida", "armadilha", "flecha", "desafio", "incentivo", "golpe", "supremo"]
+	for k in kinds:
+		var e: Node3D = w.spawn_enemy(k, c + Vector3(0, 0, -40), 1.0)
+		check(e != null and e._slot.has_model() and str(e._slot.model.scene_file_path).ends_with(k + ".tscn"), "%s tem o modelo novo" % k)
+	await frames(5)
+	_freeze_all()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.kind in kinds:
+			e.queue_free()
+	for it in get_tree().get_nodes_in_group("pickups"):
+		it.queue_free()
+	await frames(2)
+	_line_up(kinds, c + Vector3(0.0, 0, 0), 2.3)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.rotation.y = PI # de frente pra câmera
+		if e._bar:
+			e._bar.visible = false
+	p.position = c + Vector3(0, 0, 30)
+	var cam := Camera3D.new()
+	w.add_child(cam)
+	cam.fov = 40.0
+	cam.global_position = c + Vector3(0, 4.2, 15.0)
+	cam.look_at(c + Vector3(0, 1.2, 0))
+	cam.make_current()
+	await frames(30)
+	await _shot(dir + "/mobs_ato2.png")
+	for i in kinds.size():
+		var e: Node3D = _kind(kinds[i])[0]
+		check(e._slot.has_state(hab[i]) or e._slot.has_state("atacar"), "%s tem animação de %s" % [kinds[i], hab[i]])
+		e._slot.play_once(hab[i])
+	await get_tree().create_timer(0.25).timeout
+	await _shot(dir + "/mobs_ato2_habilidades.png")
 	_finish()
 
 func _line_up(kinds: Array, center: Vector3, gap: float) -> void:
@@ -4548,7 +4596,7 @@ func _run_ato1() -> void:
 	Data.completed = ["cap1"]
 	check(Data.chapter_unlocked(1) and not Data.chapter_unlocked(2), "vencer o tutorial libera a Ilha da Fome (e só ela)")
 	var fm: Array = Fichas.monstros(Data.chapter(1))
-	check(fm.size() == 7, "a ficha do Ato 1 lista os 7 monstros do guia (%d)" % fm.size())
+	check(fm.size() == 14, "a ficha da Ilha da Fome lista os 7 monstros do Ato 1 e os 7 do Ato 2 (%d)" % fm.size())
 	Net.choose_character("devorador")
 	Net.start_game(1)
 	await frames(15)
@@ -4957,6 +5005,56 @@ func _test_mobs_ato1() -> void:
 	b.enraged = false
 	b._apply_damage(b.hp - b.max_hp * 0.34, Color.WHITE)
 	check(b.enraged, "Fúria do Celeiro abaixo de 35% da vida")
+	b.queue_free()
+	await frames(2)
+	# ---- Ato 2: fichas do guia, modelos novos, muito mais monstros e "todos atacam"
+	var a2 := {} # tipo → [vida, dano, defesa, vel 1-10]
+	a2 = {"corredor": [30, 2, 0.06, 9], "armadilhador": [35, 2, 0.08, 5], "desafiador": [40, 2, 0.12, 6], "gladiador": [55, 3, 0.16, 4],
+		"apoiador": [30, 1, 0.07, 5], "atirador": [30, 3, 0.05, 6], "campeao_arena": [80, 3, 0.20, 6]}
+	var n1 := 0
+	var n2 := 0
+	var tipos2 := {}
+	for sp in spots:
+		if int(sp["area"]) >= 6:
+			n2 += int(sp["bando"])
+			tipos2[str(sp["tipo"])] = true
+		else:
+			n1 += int(sp["bando"])
+	check(n2 > n1 * 1.4, "Ato 2 tem bem mais monstros que o Ato 1 (%d contra %d)" % [n2, n1])
+	check(tipos2.size() == 7 and a2.keys().all(func(k): return tipos2.has(k)), "os 7 monstros do guia estão no Ato 2")
+	var ref: Node3D = w.spawn_enemy("faminto", base + Vector3(0, 0, -30), 1.0) # referência do Ato 1 (vida 25)
+	await frames(1)
+	var vida_k: float = ref.max_hp / 25.0
+	var dm: float = ref.dano_mult
+	ref.queue_free()
+	for k in a2:
+		var f: Array = a2[k]
+		var e: Node3D = w.spawn_enemy(k, base + Vector3(0, 0, -30), 1.0)
+		await frames(1)
+		check(absf(e.max_hp - float(f[0]) * vida_k) < 0.01 and is_equal_approx(float(e.stats["damage"]), float(f[1])) and is_equal_approx(float(e.stats["defesa"]), float(f[2]))
+			and absf(float(e.stats["speed"]) - (1.4 + 0.36 * float(f[3]))) < 0.01, "%s: ficha do guia (vida %d, dano %d, defesa %d%%, vel %d)" % [k, f[0], f[1], int(f[2] * 100), f[3]])
+		check(e._slot.has_model() and str(e._slot.model.scene_file_path).ends_with("/%s.tscn" % k), "%s com o modelo novo em blocos" % k)
+		check(absf(e.dano_mult - dm) < 0.01, "%s: mesmo multiplicador de dano do Ato 1 (× %.1f)" % [k, dm])
+		e.queue_free()
+	await frames(2)
+	check(not w.chapter["missao"]["inimigos"].any(func(sp): return int(sp["area"]) == 12), "Grande Arena sem monstros comuns (fica pro chefe)")
+	# Todos atacam: o primeiro que vê o herói chama o bando em volta
+	p.position = base
+	var bando: Array = []
+	for i in 6:
+		var e2: Node3D = w.spawn_enemy(["corredor", "gladiador", "atirador"][i % 3], base + Vector3(-6 + i * 2.4, 0, -11.0 - (i % 2) * 3.0), 1.0)
+		e2.aggro = false
+		e2._target = null
+		bando.append(e2)
+	var longe: Node3D = w.spawn_enemy("corredor", base + Vector3(0, 0, -60), 1.0)
+	await frames(1)
+	bando[0].alert_pack(p)
+	var todos := bando.slice(1).all(func(e3): return e3.aggro and e3._target == p)
+	check(todos, "todos atacam: um vê o herói e o bando inteiro vem junto")
+	check(not longe.aggro, "quem está longe (60 m) não é chamado")
+	for e4 in bando + [longe]:
+		e4.queue_free()
+	await frames(2)
 
 ## No alto da colina (y ~ 6 m): marretada no chão, poça de cerveja e bolinha acertam e aparecem no chão certo.
 func _test_golpes_no_alto() -> void:

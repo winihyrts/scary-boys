@@ -19,7 +19,8 @@ var lib: AnimationLibrary
 
 func _initialize() -> void:
 	var so := OS.get_environment("SO")
-	for id in ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico", "mestre_despensa"]:
+	for id in ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico", "mestre_despensa",
+			"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao_arena"]:
 		if so != "" and not id in so.split(","):
 			continue
 		_begin(id)
@@ -63,6 +64,27 @@ const PALETA := {
 	"listrado": [Color(0.85, 0.85, 0.88), 0.03, "listra_azul"], "farinha": [Color(0.97, 0.96, 0.92), 0.03, "pele"],
 	"couro": [Color(0.4, 0.26, 0.16), 0.06, "pele"], "barba": [Color(0.32, 0.2, 0.12), 0.06, "trama"],
 	"bau": [Color(0.55, 0.32, 0.16), 0.07, "listra"], "bau_esc": [Color(0.36, 0.2, 0.1), 0.06, "listra"],
+	# Ato 2 · A Floresta da Competição
+	"pele_bronze": [Color(0.66, 0.42, 0.3), 0.06, "pele"], "pele_bronze_esc": [Color(0.5, 0.3, 0.22), 0.05, "pele"],
+	"pele_musgo": [Color(0.48, 0.55, 0.38), 0.07, "pele"], "pele_musgo_esc": [Color(0.34, 0.4, 0.27), 0.06, "pele"],
+	"pele_palida": [Color(0.8, 0.74, 0.68), 0.05, "pele"], "pele_lilas": [Color(0.62, 0.52, 0.66), 0.06, "pele"],
+	"camisa_corrida": [Color(0.82, 0.2, 0.16), 0.05, "trama"], "numero": [Color(0.97, 0.95, 0.9), 0.02, "liso"],
+	"short": [Color(0.14, 0.13, 0.16), 0.04, "trama"], "faixa": [Color(0.9, 0.86, 0.74), 0.06, "listra"],
+	"cabelo_selvagem": [Color(0.16, 0.1, 0.08), 0.06, "trama"], "pintura": [Color(0.95, 0.95, 0.92), 0.03, "liso"],
+	"folhagem": [Color(0.28, 0.48, 0.2), 0.12, "trama"], "folhagem_esc": [Color(0.18, 0.32, 0.14), 0.1, "trama"],
+	"folha_seca": [Color(0.62, 0.48, 0.2), 0.1, "trama"], "mascara_madeira": [Color(0.7, 0.55, 0.34), 0.06, "listra"],
+	"olho_laranja": [Color(1.0, 0.55, 0.1), 0.03, "brilho"], "olho_lima": [Color(0.6, 1.0, 0.2), 0.03, "brilho"],
+	"olho_ouro": [Color(1.0, 0.82, 0.3), 0.03, "brilho"], "espinho": [Color(0.75, 0.72, 0.64), 0.05, "metal"],
+	"tabardo": [Color(0.66, 0.1, 0.14), 0.05, "trama"], "tabardo_ouro": [Color(0.92, 0.72, 0.22), 0.05, "trama"],
+	"prata": [Color(0.78, 0.8, 0.84), 0.05, "metal"], "pena_vermelha": [Color(0.9, 0.18, 0.16), 0.06, "listra"],
+	"ferrugem": [Color(0.5, 0.36, 0.28), 0.08, "metal"], "ferro_esc": [Color(0.24, 0.24, 0.27), 0.05, "metal"],
+	"tanga": [Color(0.46, 0.2, 0.16), 0.06, "trama"], "atadura": [Color(0.84, 0.8, 0.68), 0.06, "listra"],
+	"roxo_claro": [Color(0.58, 0.34, 0.74), 0.06, "trama"], "roxo_esc": [Color(0.26, 0.12, 0.36), 0.05, "trama"],
+	"orbe": [Color(0.82, 0.45, 1.0), 0.03, "brilho"], "verde_capa": [Color(0.16, 0.3, 0.2), 0.05, "trama"],
+	"couro_esc": [Color(0.26, 0.17, 0.11), 0.05, "pele"], "flecha_veneno": [Color(0.55, 1.0, 0.2), 0.03, "brilho"],
+	"bronze": [Color(0.72, 0.5, 0.26), 0.06, "metal"], "bronze_esc": [Color(0.48, 0.32, 0.16), 0.05, "metal"],
+	"capa_vermelha": [Color(0.58, 0.08, 0.1), 0.05, "trama"], "louro": [Color(0.55, 0.72, 0.2), 0.05, "liso"],
+	"lamina": [Color(0.86, 0.88, 0.92), 0.04, "metal"],
 }
 
 func _mat(nome: String) -> StandardMaterial3D:
@@ -813,3 +835,457 @@ func _m_mestre_despensa() -> void:
 		[0.5, {"JoelhoD": Vector3(1.5, 0, 0), "JoelhoE": Vector3(1.5, 0, 0), "PernaD": Vector3(-1.3, 0, 0), "PernaE": Vector3(-1.3, 0, 0), "Tronco": Vector3(0.1, 0, 0), "BracoD": Vector3(0.1, 0, 0.4), "BracoE": Vector3(0.1, 0, -0.4), "Cabeca": Vector3(0.4, 0, 0)}, {"Corpo": Vector3(0, -0.55, 0)}],
 		[0.9, {"JoelhoD": Vector3(1.5, 0, 0), "JoelhoE": Vector3(1.5, 0, 0), "PernaD": Vector3(-1.3, 0, 0), "PernaE": Vector3(-1.3, 0, 0), "Tronco": Vector3(0.3, 0, 0), "BracoD": Vector3(0.1, 0, 0.6), "BracoE": Vector3(0.1, 0, -0.6), "Cabeca": Vector3(0.6, 0, 0)}, {"Corpo": Vector3(0, -0.55, 0)}],
 		[1.4, {"Corpo": Vector3(1.45, 0, 0), "JoelhoD": Vector3(0.4, 0, 0), "JoelhoE": Vector3(0.4, 0, 0), "BracoD": Vector3(0.3, 0, 1.2), "BracoE": Vector3(0.3, 0, -1.2), "Cabeca": Vector3(0.2, 0, 0)}, {"Corpo": Vector3(0, 0.25, 0.3)}]])
+
+# ######################################################################
+# ATO 2 · A Floresta da Competição — cada um com silhueta e cor próprias
+# ######################################################################
+
+## Olhos brilhando (par) numa cabeça.
+func _olhos(piv: String, x: float, y: float, z: float, mat: String, w := 0.08, h := 0.045) -> void:
+	par(piv, Vector3(w, h, 0.02), Vector3(x, y, z), mat)
+
+# ======================================================================
+# 8. Corredor Selvagem — velocista feroz: magro, curvado pra frente, camisa de corrida rasgada com número,
+#    faixa vermelha na testa com pontas voando, cabelo espetado, pintura de guerra e pés descalços
+# ======================================================================
+
+func _m_corredor() -> void:
+	humanoide({"quadril": 0.84, "coxa": 0.44, "canela": 0.44, "perna_l": 0.12, "tronco": Vector3(0.36, 0.44, 0.22), "curva": -0.4,
+		"braco": 0.38, "antebraco": 0.38, "braco_l": 0.09, "mao": 0.12, "roupa": "camisa_corrida", "calca": "short", "canela_mat": "pele_bronze",
+		"pe": "pele_bronze_esc", "manga": "pele_bronze", "pele": "pele_bronze", "mao_mat": "faixa", "cabeca_rx": 0.45, "pescoco_z": -0.05, "braco_rx": 0.3})
+	# camisa rasgada com o número 7, barriga à mostra, short com listra
+	bx("Tronco", Vector3(0.2, 0.22, 0.02), Vector3(0, 0.28, -0.115), "numero")
+	bx("Tronco", Vector3(0.04, 0.14, 0.025), Vector3(0.03, 0.27, -0.125), "camisa_corrida", Vector3(0, 0, -0.35))
+	bx("Tronco", Vector3(0.12, 0.035, 0.025), Vector3(-0.01, 0.33, -0.125), "camisa_corrida")
+	bx("Tronco", Vector3(0.3, 0.1, 0.02), Vector3(0, 0.05, -0.112), "pele_bronze")
+	for i in 4:
+		bx("Tronco", Vector3(0.07, 0.06 + (i % 2) * 0.05, 0.23), Vector3(-0.13 + i * 0.087, 0.1 - (i % 2) * 0.02, 0), "camisa_corrida")
+	par("PernaD", Vector3(0.025, 0.2, 0.14), Vector3(0.065, -0.1, 0), "numero")
+	par("JoelhoD", Vector3(0.14, 0.05, 0.14), Vector3(0, -0.3, 0), "faixa") # tornozeleira
+	par("Tronco", Vector3(0.1, 0.06, 0.1), Vector3(0.25, 0.4, 0), "faixa") # ombro enfaixado
+	bx("Pescoco", Vector3(0.1, 0.1, 0.1), Vector3(0, 0.03, 0), "pele_bronze")
+	# cabeça estreita e comprida, maxilar pra frente, dentes cerrados
+	bx("Cabeca", Vector3(0.3, 0.3, 0.32), Vector3(0, 0.15, -0.04), "pele_bronze")
+	bx("Cabeca", Vector3(0.26, 0.1, 0.12), Vector3(0, 0.03, -0.2), "pele_bronze_esc")
+	bx("Cabeca", Vector3(0.2, 0.03, 0.02), Vector3(0, 0.04, -0.262), "boca")
+	for i in 5:
+		bx("Cabeca", Vector3(0.03, 0.03, 0.02), Vector3(-0.08 + i * 0.04, 0.05, -0.268), "dente")
+	_olhos("Cabeca", 0.075, 0.19, -0.205, "olho_laranja", 0.08, 0.035)
+	par("Cabeca", Vector3(0.02, 0.12, 0.02), Vector3(0.11, 0.13, -0.205), "pintura") # pintura de guerra
+	bx("Cabeca", Vector3(0.02, 0.1, 0.02), Vector3(0, 0.24, -0.205), "pintura")
+	# faixa na testa e as pontas que voam (pivô para animar)
+	bx("Cabeca", Vector3(0.32, 0.05, 0.34), Vector3(0, 0.24, -0.04), "camisa_corrida")
+	pv("Fita", "Cabeca", Vector3(0, 0.24, 0.13), Vector3(-0.5, 0, 0))
+	bx("Fita", Vector3(0.05, 0.03, 0.3), Vector3(0.03, 0, 0.15), "camisa_corrida", Vector3(0, 0.2, 0))
+	bx("Fita", Vector3(0.05, 0.03, 0.26), Vector3(-0.04, -0.02, 0.13), "camisa_corrida", Vector3(0, -0.25, 0))
+	# cabelo espetado pra trás
+	for i in 6:
+		var a := -0.12 + i * 0.05
+		bx("Cabeca", Vector3(0.06, 0.08, 0.22), Vector3(a, 0.31 + (i % 2) * 0.03, 0.02 + (i % 3) * 0.03), "cabelo_selvagem", Vector3(-0.6, 0, a))
+	bx("Cabeca", Vector3(0.32, 0.06, 0.3), Vector3(0, 0.28, 0.0), "cabelo_selvagem")
+	# mãos enfaixadas com garras
+	for lado in ["D", "E"]:
+		for f in 3:
+			bx("Mao" + lado, Vector3(0.025, 0.06, 0.025), Vector3(-0.035 + f * 0.035, -0.14, -0.05), "unha", Vector3(0.5, 0, 0))
+	anims_humanoide(0.7, 0.6, 0.6)
+	# anda sempre meio trotando, os braços balançando
+	an("parado", 1.0, true, [[0.0, {"Tronco": Vector3(0, 0, 0), "BracoD": Vector3(0.3, 0, 0), "BracoE": Vector3(-0.2, 0, 0), "Fita": Vector3(0, 0, 0)}, {"Quadril": Vector3.ZERO}],
+		[0.25, {"Tronco": Vector3(-0.05, 0.06, 0), "BracoD": Vector3(0.1, 0, 0), "BracoE": Vector3(0.0, 0, 0), "Fita": Vector3(0.3, 0.2, 0)}, {"Quadril": Vector3(0, -0.04, 0)}],
+		[0.5, {"Tronco": Vector3(0, 0, 0), "BracoD": Vector3(-0.2, 0, 0), "BracoE": Vector3(0.3, 0, 0), "Fita": Vector3(0, 0, 0)}, {"Quadril": Vector3.ZERO}],
+		[0.75, {"Tronco": Vector3(-0.05, -0.06, 0), "BracoD": Vector3(0.0, 0, 0), "BracoE": Vector3(0.1, 0, 0), "Fita": Vector3(0.3, -0.2, 0)}, {"Quadril": Vector3(0, -0.04, 0)}],
+		[1.0, {"Tronco": Vector3(0, 0, 0), "BracoD": Vector3(0.3, 0, 0), "BracoE": Vector3(-0.2, 0, 0), "Fita": Vector3(0, 0, 0)}, {"Quadril": Vector3.ZERO}]])
+	# largada de velocista: agacha com a mão no chão
+	an("preparar", 0.45, true, [[0.0, {"Tronco": Vector3(-0.6, 0, 0), "PernaD": Vector3(1.0, 0, 0), "JoelhoD": Vector3(1.4, 0, 0), "PernaE": Vector3(-0.5, 0, 0), "JoelhoE": Vector3(0.8, 0, 0),
+			"BracoD": Vector3(1.2, 0, 0), "BracoE": Vector3(-0.8, 0, 0), "Cabeca": Vector3(0.5, 0, 0), "Fita": Vector3(0.6, 0, 0)}, {"Quadril": Vector3(0, -0.32, 0)}],
+		[0.45, {"Tronco": Vector3(-0.65, 0, 0), "PernaD": Vector3(1.05, 0, 0), "JoelhoD": Vector3(1.45, 0, 0), "PernaE": Vector3(-0.5, 0, 0), "JoelhoE": Vector3(0.85, 0, 0),
+			"BracoD": Vector3(1.25, 0, 0), "BracoE": Vector3(-0.85, 0, 0), "Cabeca": Vector3(0.5, 0, 0), "Fita": Vector3(0.7, 0, 0)}, {"Quadril": Vector3(0, -0.34, 0)}]])
+	# dois tapas rápidos alternados
+	an("atacar", 0.4, false, [[0.0, {}], [0.1, {"BracoD": Vector3(1.8, 0.3, -0.3), "Tronco": Vector3(-0.2, -0.35, 0)}],
+		[0.2, {"BracoD": Vector3(0.2, 0, 0), "BracoE": Vector3(1.8, -0.3, 0.3), "Tronco": Vector3(-0.2, 0.35, 0)}], [0.4, {}]])
+	# Investida Frenética: corre inclinado, braços pra trás
+	var r := []
+	for i in 5:
+		var ph := i / 4.0 * TAU
+		var sn := sin(ph)
+		var c := cos(ph)
+		r.append([0.3 * i / 4.0, {"PernaD": Vector3(-sn * 1.1, 0, 0), "PernaE": Vector3(sn * 1.1, 0, 0), "JoelhoD": Vector3(maxf(0.0, -c) * 1.6 + 0.3, 0, 0),
+			"JoelhoE": Vector3(maxf(0.0, c) * 1.6 + 0.3, 0, 0), "BracoD": Vector3(-1.0, 0, 0.3), "BracoE": Vector3(-1.0, 0, -0.3), "Tronco": Vector3(-0.7, 0, 0),
+			"Cabeca": Vector3(0.6, 0, 0), "Fita": Vector3(1.0, sn * 0.3, 0)}, {"Quadril": Vector3(0, absf(c) * 0.06 - 0.12, 0)}])
+	an("investida", 0.3, true, r)
+
+# ======================================================================
+# 9. Armadilhador — caçador camuflado de folhas, máscara de madeira entalhada, bandeja de espinhos e
+#    arapucas penduradas no cinto. Anda agachado, quase sumindo no mato.
+# ======================================================================
+
+func _m_armadilhador() -> void:
+	humanoide({"quadril": 0.7, "coxa": 0.36, "canela": 0.36, "perna_l": 0.15, "tronco": Vector3(0.46, 0.46, 0.3), "curva": -0.3,
+		"braco": 0.32, "antebraco": 0.32, "braco_l": 0.12, "mao": 0.13, "roupa": "folhagem_esc", "calca": "couro_esc", "pe": "couro",
+		"manga": "folhagem_esc", "antebraco_mat": "couro_esc", "pele": "pele_musgo", "mao_mat": "couro", "cabeca_rx": 0.25, "pescoco_z": -0.03})
+	# capa de folhas (vários tufos) por cima de tudo
+	var tufos := [[-0.18, 0.4, 0.12], [0.16, 0.42, 0.1], [0.0, 0.46, 0.16], [-0.2, 0.2, 0.14], [0.2, 0.22, 0.14], [0.0, 0.26, 0.18], [-0.1, 0.05, 0.15], [0.12, 0.06, 0.15]]
+	for i in tufos.size():
+		var t: Array = tufos[i]
+		bx("Tronco", Vector3(0.2, 0.16, 0.12), Vector3(t[0], t[1], t[2]), ["folhagem", "folhagem_esc", "folha_seca"][i % 3], Vector3(0.3, t[0], 0.2))
+	for i in 5:
+		bx("Tronco", Vector3(0.1, 0.16 + (i % 2) * 0.08, 0.32), Vector3(-0.2 + i * 0.1, -0.06 - (i % 2) * 0.04, 0), ["folhagem", "folha_seca"][i % 2])
+	par("BracoD", Vector3(0.18, 0.14, 0.18), Vector3(0.02, 0.0, 0), "folhagem")
+	bx("Tronco", Vector3(0.5, 0.06, 0.34), Vector3(0, 0.02, 0), "corda") # cinto
+	# arapucas (dentes de ferro) e cordas no cinto
+	for sx in [-0.2, 0.2]:
+		bx("Tronco", Vector3(0.14, 0.03, 0.14), Vector3(sx, -0.06, -0.17), "ferro_esc")
+		for k in 4:
+			bx("Tronco", Vector3(0.02, 0.05, 0.02), Vector3(sx - 0.05 + k * 0.033, -0.03, -0.24), "espinho")
+	bx("Tronco", Vector3(0.12, 0.12, 0.12), Vector3(0.0, -0.04, 0.18), "corda")
+	bx("Pescoco", Vector3(0.14, 0.08, 0.14), Vector3(0, 0.03, 0), "pele_musgo")
+	# capuz de folhas e máscara de madeira com olhos laranja
+	bx("Cabeca", Vector3(0.32, 0.3, 0.3), Vector3(0, 0.15, 0), "pele_musgo")
+	pv("Capuz", "Cabeca", Vector3(0, 0.15, 0.02))
+	bx("Capuz", Vector3(0.42, 0.4, 0.4), Vector3(0, 0.06, 0.03), "folhagem_esc")
+	bx("Capuz", Vector3(0.2, 0.18, 0.2), Vector3(0, 0.28, 0.12), "folhagem", Vector3(-0.5, 0, 0))
+	bx("Capuz", Vector3(0.14, 0.12, 0.14), Vector3(0, 0.34, 0.24), "folha_seca", Vector3(-0.8, 0, 0))
+	bx("Cabeca", Vector3(0.28, 0.28, 0.04), Vector3(0, 0.14, -0.17), "mascara_madeira")
+	bx("Cabeca", Vector3(0.06, 0.12, 0.04), Vector3(0, 0.1, -0.195), "madeira_esc") # nariz entalhado
+	_olhos("Cabeca", 0.07, 0.19, -0.195, "olho_laranja", 0.07, 0.04)
+	bx("Cabeca", Vector3(0.16, 0.03, 0.02), Vector3(0, 0.04, -0.195), "preto") # boca riscada
+	par("Cabeca", Vector3(0.02, 0.1, 0.02), Vector3(0.12, 0.13, -0.195), "madeira_esc")
+	# bandeja de espinhos (mão esquerda) e um punhado de estrepes (direita)
+	pv("Bandeja", "MaoE", Vector3(0, -0.12, -0.1))
+	bx("Bandeja", Vector3(0.44, 0.03, 0.34), Vector3(0, 0, -0.08), "panela")
+	bx("Bandeja", Vector3(0.46, 0.05, 0.03), Vector3(0, 0.02, -0.25), "panela_esc")
+	for k in 9:
+		bx("Bandeja", Vector3(0.03, 0.1, 0.03), Vector3(-0.15 + (k % 3) * 0.15, 0.06, -0.18 + (k / 3) * 0.1), "espinho", Vector3(0.2, 0, 0.2 * ((k % 3) - 1)))
+	for k in 3:
+		bx("MaoD", Vector3(0.03, 0.09, 0.03), Vector3(-0.03 + k * 0.03, -0.12, -0.06), "espinho", Vector3(0.4 * (k - 1), 0, 0.6))
+	anims_humanoide(1.0, 0.35, 0.3)
+	# anda agachado, olhando pros lados
+	var w := []
+	for i in 5:
+		var ph := i / 4.0 * TAU
+		var sn := sin(ph)
+		w.append([0.6 * i / 4.0, {"PernaD": Vector3(-sn * 0.4 - 0.4, 0, 0), "PernaE": Vector3(sn * 0.4 - 0.4, 0, 0), "JoelhoD": Vector3(0.7 + maxf(0.0, sn) * 0.4, 0, 0),
+			"JoelhoE": Vector3(0.7 + maxf(0.0, -sn) * 0.4, 0, 0), "Tronco": Vector3(-0.25, 0, 0), "BracoE": Vector3(0.8, 0, 0), "CotoveloE": Vector3(0.6, 0, 0),
+			"BracoD": Vector3(sn * 0.3, 0, 0), "Cabeca": Vector3(0.1, sn * 0.5, 0)}, {"Quadril": Vector3(0, -0.14 + absf(cos(ph)) * 0.02, 0)}])
+	an("andar", 0.6, true, w)
+	an("preparar", 0.42, true, [[0.0, {"BracoD": Vector3(2.4, 0, 0.3), "CotoveloD": Vector3(0.8, 0, 0), "BracoE": Vector3(0.8, 0, 0), "CotoveloE": Vector3(0.6, 0, 0), "Tronco": Vector3(0.1, 0.4, 0)}],
+		[0.42, {"BracoD": Vector3(2.5, 0, 0.35), "CotoveloD": Vector3(0.9, 0, 0), "BracoE": Vector3(0.8, 0, 0), "CotoveloE": Vector3(0.6, 0, 0), "Tronco": Vector3(0.12, 0.45, 0)}]])
+	# arremessa os estrepes
+	an("atacar", 0.4, false, [[0.0, {"BracoD": Vector3(2.4, 0, 0.3), "CotoveloD": Vector3(0.8, 0, 0)}],
+		[0.14, {"BracoD": Vector3(0.6, 0, -0.1), "Tronco": Vector3(-0.3, -0.35, 0)}], [0.4, {}]])
+	# Armadilha de Espinhos: ajoelha e crava a bandeja no chão
+	an("armadilha", 0.66, false, [[0.0, {}], [0.25, {"PernaD": Vector3(1.4, 0, 0), "JoelhoD": Vector3(1.6, 0, 0), "PernaE": Vector3(-0.2, 0, 0), "JoelhoE": Vector3(1.8, 0, 0),
+			"Tronco": Vector3(-0.6, 0, 0), "BracoE": Vector3(1.6, 0, 0), "CotoveloE": Vector3(0.0, 0, 0), "BracoD": Vector3(1.4, 0, 0)}, {"Quadril": Vector3(0, -0.36, 0)}],
+		[0.45, {"PernaD": Vector3(1.4, 0, 0), "JoelhoD": Vector3(1.6, 0, 0), "PernaE": Vector3(-0.2, 0, 0), "JoelhoE": Vector3(1.8, 0, 0),
+			"Tronco": Vector3(-0.8, 0, 0), "BracoE": Vector3(1.1, 0, 0), "CotoveloE": Vector3(0.0, 0, 0), "BracoD": Vector3(1.0, 0, 0)}, {"Quadril": Vector3(0, -0.4, 0)}], [0.66, {}]])
+
+# ======================================================================
+# 10. Desafiador — duelista orgulhoso e alto: elmo de prata com penacho vermelho, tabardo vermelho e dourado,
+#     capa, espada longa erguida e broquel. Postura reta, queixo pra cima.
+# ======================================================================
+
+func _m_desafiador() -> void:
+	humanoide({"quadril": 0.94, "coxa": 0.45, "canela": 0.45, "perna_l": 0.14, "tronco": Vector3(0.46, 0.56, 0.26), "curva": 0.05,
+		"braco": 0.36, "antebraco": 0.34, "braco_l": 0.12, "mao": 0.12, "roupa": "tabardo", "calca": "preto", "canela_mat": "prata", "pe": "prata",
+		"manga": "prata", "antebraco_mat": "couro_esc", "pele": "pele_palida", "mao_mat": "couro_esc", "cabeca_rx": -0.12})
+	# tabardo com faixa dourada e brasão (coroa de louros)
+	bx("Tronco", Vector3(0.12, 0.58, 0.02), Vector3(0, 0.28, -0.135), "tabardo_ouro")
+	bx("Tronco", Vector3(0.22, 0.18, 0.025), Vector3(0, 0.36, -0.14), "tabardo_ouro")
+	bx("Tronco", Vector3(0.14, 0.1, 0.03), Vector3(0, 0.36, -0.15), "tabardo")
+	bx("Tronco", Vector3(0.5, 0.07, 0.3), Vector3(0, 0.03, 0), "couro_esc") # cinto
+	bx("Tronco", Vector3(0.08, 0.08, 0.03), Vector3(0, 0.03, -0.16), "ouro")
+	bx("Tronco", Vector3(0.06, 0.62, 0.03), Vector3(0.0, 0.28, -0.14), "tabardo_ouro", Vector3(0, 0, 0.6)) # faixa
+	bx("Quadril", Vector3(0.44, 0.3, 0.27), Vector3(0, -0.12, 0), "tabardo") # saia do tabardo
+	bx("Quadril", Vector3(0.12, 0.3, 0.02), Vector3(0, -0.12, -0.14), "tabardo_ouro")
+	par("BracoD", Vector3(0.22, 0.12, 0.22), Vector3(0.02, 0.0, 0), "prata") # ombreiras
+	par("BracoD", Vector3(0.24, 0.03, 0.24), Vector3(0.02, -0.07, 0), "ouro")
+	par("JoelhoD", Vector3(0.17, 0.08, 0.17), Vector3(0, 0.0, -0.02), "prata")
+	# capa (pivô)
+	pv("Capa", "Tronco", Vector3(0, 0.52, 0.15))
+	bx("Capa", Vector3(0.5, 0.95, 0.04), Vector3(0, -0.45, 0.02), "capa_vermelha")
+	bx("Capa", Vector3(0.52, 0.06, 0.05), Vector3(0, -0.92, 0.02), "tabardo_ouro")
+	bx("Pescoco", Vector3(0.12, 0.08, 0.12), Vector3(0, 0.03, 0), "pele_palida")
+	# elmo de prata com fenda dos olhos brilhando e penacho
+	bx("Cabeca", Vector3(0.34, 0.36, 0.34), Vector3(0, 0.17, 0), "prata")
+	bx("Cabeca", Vector3(0.36, 0.04, 0.36), Vector3(0, 0.02, 0), "ouro")
+	bx("Cabeca", Vector3(0.28, 0.045, 0.02), Vector3(0, 0.2, -0.175), "preto")
+	_olhos("Cabeca", 0.07, 0.2, -0.18, "olho_ouro", 0.07, 0.03)
+	for k in 3:
+		bx("Cabeca", Vector3(0.02, 0.1, 0.02), Vector3(-0.06 + k * 0.06, 0.09, -0.175), "preto")
+	bx("Cabeca", Vector3(0.04, 0.3, 0.02), Vector3(0, 0.2, -0.178), "ouro")
+	pv("Penacho", "Cabeca", Vector3(0, 0.36, 0.02))
+	for k in 5:
+		bx("Penacho", Vector3(0.06, 0.12 - k * 0.012, 0.09), Vector3(0, 0.04 + k * 0.02, -0.12 + k * 0.08), "pena_vermelha", Vector3(-0.3 - k * 0.15, 0, 0))
+	# espada longa (direita) e broquel (esquerda)
+	pv("Espada", "MaoD", Vector3(0, -0.1, 0), Vector3(PI / 2, 0, 0))
+	bx("Espada", Vector3(0.05, 0.12, 0.05), Vector3(0, 0.02, 0), "couro_esc")
+	bx("Espada", Vector3(0.24, 0.04, 0.06), Vector3(0, -0.06, 0), "ouro")
+	bx("Espada", Vector3(0.06, 0.8, 0.02), Vector3(0, -0.48, 0), "lamina")
+	bx("Espada", Vector3(0.03, 0.06, 0.03), Vector3(0, 0.1, 0), "ouro")
+	pv("Broquel", "CotoveloE", Vector3(-0.08, -0.22, 0), Vector3(0, 0, PI / 2))
+	bx("Broquel", Vector3(0.36, 0.05, 0.36), Vector3(0, 0, 0), "prata")
+	bx("Broquel", Vector3(0.12, 0.08, 0.12), Vector3(0, -0.03, 0), "ouro")
+	anims_humanoide(1.0, 0.45, 0.25)
+	# em guarda: espada apontada, broquel na frente
+	var guarda := {"BracoD": Vector3(0.9, 0, 0.1), "CotoveloD": Vector3(0.6, 0, 0), "BracoE": Vector3(0.6, 0, -0.1), "CotoveloE": Vector3(0.8, 0, 0)}
+	an("parado", 2.0, true, [[0.0, guarda, {"Quadril": Vector3.ZERO}], [1.0, {"BracoD": Vector3(0.95, 0, 0.1), "CotoveloD": Vector3(0.65, 0, 0), "BracoE": Vector3(0.6, 0, -0.1),
+		"CotoveloE": Vector3(0.8, 0, 0), "Cabeca": Vector3(-0.05, 0.15, 0), "Capa": Vector3(-0.08, 0, 0)}, {"Quadril": Vector3(0, -0.015, 0)}], [2.0, guarda, {"Quadril": Vector3.ZERO}]])
+	an("preparar", 0.42, true, [[0.0, {"BracoD": Vector3(1.6, 0, 0.3), "CotoveloD": Vector3(1.4, 0, 0), "Tronco": Vector3(0, 0.5, 0), "PernaE": Vector3(0.5, 0, 0), "JoelhoD": Vector3(0.5, 0, 0),
+			"BracoE": Vector3(1.0, 0, -0.2), "CotoveloE": Vector3(0.5, 0, 0)}, {"Quadril": Vector3(0, -0.08, 0)}],
+		[0.42, {"BracoD": Vector3(1.65, 0, 0.35), "CotoveloD": Vector3(1.5, 0, 0), "Tronco": Vector3(0, 0.55, 0), "PernaE": Vector3(0.5, 0, 0), "JoelhoD": Vector3(0.5, 0, 0),
+			"BracoE": Vector3(1.0, 0, -0.2), "CotoveloE": Vector3(0.5, 0, 0)}, {"Quadril": Vector3(0, -0.09, 0)}]])
+	# estocada: avança o pé e estica o braço
+	an("atacar", 0.4, false, [[0.0, {"BracoD": Vector3(1.6, 0, 0.3), "CotoveloD": Vector3(1.4, 0, 0), "Tronco": Vector3(0, 0.5, 0)}],
+		[0.14, {"BracoD": Vector3(1.55, 0, -0.05), "CotoveloD": Vector3(0.0, 0, 0), "Tronco": Vector3(-0.25, -0.3, 0), "PernaE": Vector3(0.9, 0, 0), "JoelhoE": Vector3(0.6, 0, 0),
+			"PernaD": Vector3(-0.5, 0, 0), "Capa": Vector3(-0.4, 0, 0)}, {"Quadril": Vector3(0, -0.12, 0)}], [0.4, guarda]])
+	# Desafio Mortal: ergue a espada pro céu e depois aponta pro alvo
+	an("desafio", 0.73, false, [[0.0, guarda], [0.3, {"BracoD": Vector3(3.0, 0, 0.1), "CotoveloD": Vector3(0.0, 0, 0), "Cabeca": Vector3(-0.3, 0, 0), "Tronco": Vector3(0.1, 0, 0),
+			"BracoE": Vector3(0.0, 0, -0.5), "Capa": Vector3(-0.3, 0, 0)}], [0.5, {"BracoD": Vector3(1.6, 0, 0), "CotoveloD": Vector3(0.0, 0, 0), "Cabeca": Vector3(0.1, 0, 0),
+			"BracoE": Vector3(0.0, 0, -0.5)}], [0.73, {"BracoD": Vector3(1.55, 0, 0), "CotoveloD": Vector3(0.0, 0, 0), "BracoE": Vector3(0.0, 0, -0.45)}]])
+
+# ======================================================================
+# 11. Gladiador Faminto — brutamontes de pele de musgo: elmo de grade enferrujado com chifres, ombreira de
+#     espinhos, barriga enorme com ataduras, correntes e uma clava de osso com carne espetada.
+# ======================================================================
+
+func _m_gladiador() -> void:
+	humanoide({"quadril": 0.95, "coxa": 0.44, "canela": 0.46, "perna_l": 0.24, "tronco": Vector3(0.72, 0.66, 0.5), "curva": -0.12,
+		"braco": 0.42, "antebraco": 0.4, "braco_l": 0.22, "mao": 0.21, "roupa": "pele_musgo", "calca": "tanga", "canela_mat": "pele_musgo", "pe": "couro_esc",
+		"manga": "pele_musgo", "pele": "pele_musgo", "mao_mat": "atadura", "braco_abre": 0.2})
+	# barriga grande com ataduras e marcas de mordida, cinto largo
+	bx("Tronco", Vector3(0.8, 0.44, 0.6), Vector3(0, 0.2, -0.04), "pele_musgo")
+	bx("Tronco", Vector3(0.6, 0.3, 0.04), Vector3(0, 0.18, -0.35), "pele_musgo_esc")
+	bx("Tronco", Vector3(0.82, 0.06, 0.62), Vector3(0, 0.34, -0.04), "atadura", Vector3(0, 0, 0.12))
+	bx("Tronco", Vector3(0.84, 0.12, 0.64), Vector3(0, 0.02, -0.03), "couro_esc")
+	bx("Tronco", Vector3(0.2, 0.14, 0.04), Vector3(0, 0.02, -0.36), "ferrugem")
+	bx("Tronco", Vector3(0.05, 0.05, 0.02), Vector3(-0.2, 0.22, -0.375), "mancha")
+	bx("Tronco", Vector3(0.05, 0.05, 0.02), Vector3(-0.14, 0.24, -0.375), "mancha")
+	bx("Tronco", Vector3(0.06, 0.7, 0.06), Vector3(0.0, 0.4, -0.27), "ferro_esc", Vector3(0, 0, -0.75)) # corrente
+	bx("Quadril", Vector3(0.3, 0.36, 0.04), Vector3(0, -0.2, -0.27), "tanga")
+	# ombreira esquerda de espinhos, braçadeira direita enferrujada
+	bx("BracoE", Vector3(0.36, 0.18, 0.38), Vector3(-0.03, 0.02, 0), "ferrugem")
+	for k in 3:
+		bx("BracoE", Vector3(0.05, 0.16, 0.05), Vector3(-0.1 + k * 0.06, 0.18, -0.08 + k * 0.08), "espinho")
+	bx("CotoveloD", Vector3(0.26, 0.2, 0.26), Vector3(0, -0.2, 0), "ferrugem")
+	par("JoelhoD", Vector3(0.28, 0.1, 0.28), Vector3(0, 0.0, -0.02), "ferrugem")
+	bx("Pescoco", Vector3(0.3, 0.1, 0.28), Vector3(0, 0.04, 0), "pele_musgo_esc")
+	# cabeça: elmo de grade com chifres, bocão babando aparecendo embaixo
+	bx("Cabeca", Vector3(0.42, 0.38, 0.4), Vector3(0, 0.2, 0), "pele_musgo")
+	pv("Elmo", "Cabeca", Vector3(0, 0.22, 0))
+	bx("Elmo", Vector3(0.5, 0.34, 0.48), Vector3(0, 0.06, 0), "ferrugem")
+	bx("Elmo", Vector3(0.06, 0.4, 0.5), Vector3(0, 0.1, 0), "ferro_esc") # crista
+	for k in 5:
+		bx("Elmo", Vector3(0.03, 0.22, 0.03), Vector3(-0.16 + k * 0.08, 0.0, -0.25), "ferro_esc")
+	bx("Elmo", Vector3(0.44, 0.03, 0.03), Vector3(0, 0.1, -0.25), "ferro_esc")
+	_olhos("Elmo", 0.1, 0.04, -0.23, "olho_vermelho", 0.08, 0.05)
+	for sx in [1, -1]:
+		bx("Elmo", Vector3(0.08, 0.1, 0.08), Vector3(sx * 0.27, 0.14, 0), "osso", Vector3(0, 0, -sx * 0.5))
+		bx("Elmo", Vector3(0.06, 0.16, 0.06), Vector3(sx * 0.33, 0.26, 0), "osso", Vector3(0, 0, -sx * 0.2))
+	pv("Mandibula", "Cabeca", Vector3(0, 0.06, 0.04))
+	bx("Mandibula", Vector3(0.38, 0.12, 0.34), Vector3(0, -0.04, -0.08), "pele_musgo")
+	bx("Mandibula", Vector3(0.3, 0.05, 0.02), Vector3(0, 0.02, -0.255), "boca")
+	for i in 4:
+		bx("Mandibula", Vector3(0.05, 0.06, 0.03), Vector3(-0.12 + i * 0.08, 0.05, -0.26), "dente")
+	bx("Mandibula", Vector3(0.03, 0.14, 0.03), Vector3(0.08, -0.12, -0.24), "baba")
+	# clava de osso com carne (direita)
+	pv("Clava", "MaoD", Vector3(0, -0.12, 0), Vector3(1.3, 0, 0))
+	bx("Clava", Vector3(0.1, 0.7, 0.1), Vector3(0, -0.3, 0), "osso")
+	bx("Clava", Vector3(0.2, 0.16, 0.2), Vector3(0, 0.08, 0), "osso")
+	bx("Clava", Vector3(0.34, 0.34, 0.3), Vector3(0, -0.72, 0), "carne")
+	bx("Clava", Vector3(0.24, 0.12, 0.34), Vector3(0, -0.56, 0), "osso")
+	for k in 3:
+		bx("Clava", Vector3(0.04, 0.12, 0.04), Vector3(0.14 - k * 0.14, -0.86, 0.08 * (k - 1)), "espinho")
+	anims_humanoide(1.5, 0.3, 0.2)
+	an("parado", 2.0, true, [[0.0, {"Mandibula": Vector3(0.1, 0, 0)}, {"Quadril": Vector3.ZERO}], [1.0, {"Mandibula": Vector3(0.3, 0, 0), "Tronco": Vector3(0.06, 0, 0), "Cabeca": Vector3(0.1, 0.2, 0),
+		"BracoD": Vector3(0.1, 0, 0.05)}, {"Quadril": Vector3(0, -0.03, 0)}], [2.0, {"Mandibula": Vector3(0.1, 0, 0)}, {"Quadril": Vector3.ZERO}]])
+	var alto := {"BracoD": Vector3(2.6, 0, -0.5), "CotoveloD": Vector3(0.9, 0, 0), "Tronco": Vector3(0.15, 0.7, 0), "BracoE": Vector3(0.6, 0, -0.4), "Mandibula": Vector3(0.5, 0, 0)}
+	an("preparar", 0.68, true, [[0.0, alto, {"Quadril": Vector3(0, -0.08, 0)}], [0.34, {"BracoD": Vector3(2.75, 0, -0.55), "CotoveloD": Vector3(1.0, 0, 0), "Tronco": Vector3(0.2, 0.8, 0),
+		"BracoE": Vector3(0.6, 0, -0.45), "Mandibula": Vector3(0.6, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}], [0.68, alto, {"Quadril": Vector3(0, -0.08, 0)}]])
+	# Golpe Devastador: arco pesado de lado a lado
+	an("golpe", 0.62, false, [[0.0, alto], [0.2, {"BracoD": Vector3(1.4, 0, -1.2), "CotoveloD": Vector3(0.2, 0, 0), "Tronco": Vector3(-0.2, -0.2, 0), "Mandibula": Vector3(0.6, 0, 0)}, {"Quadril": Vector3(0, -0.14, 0)}],
+		[0.35, {"BracoD": Vector3(1.2, 0, 0.6), "CotoveloD": Vector3(0.1, 0, 0), "Tronco": Vector3(-0.3, -0.9, 0)}, {"Quadril": Vector3(0, -0.16, 0)}], [0.62, {}]])
+	lib.add_animation("atacar", lib.get_animation("golpe").duplicate())
+	an("comer", 0.8, false, [[0.0, {}], [0.4, {"BracoE": Vector3(2.4, 0, -0.2), "CotoveloE": Vector3(1.6, 0, 0), "Mandibula": Vector3(0.7, 0, 0)}], [0.8, {}]])
+
+# ======================================================================
+# 12. Apoiador da Competição — torcedor fanático alto e magro: túnica roxa e dourada, chapéu pontudo com
+#     fitas, estandarte violeta com orbe brilhando e a boca sempre aberta gritando.
+# ======================================================================
+
+func _m_apoiador() -> void:
+	humanoide({"quadril": 0.86, "coxa": 0.42, "canela": 0.42, "perna_l": 0.12, "tronco": Vector3(0.38, 0.54, 0.24), "curva": 0.0,
+		"braco": 0.36, "antebraco": 0.36, "braco_l": 0.1, "mao": 0.11, "roupa": "roxo_claro", "calca": "roxo_esc", "pe": "couro_esc",
+		"manga": "roxo_claro", "pele": "pele_lilas", "cabeca_rx": -0.1})
+	# túnica longa até os joelhos, gola dourada, faixas cruzadas
+	bx("Quadril", Vector3(0.44, 0.5, 0.3), Vector3(0, -0.2, 0), "roxo_claro")
+	bx("Quadril", Vector3(0.46, 0.05, 0.32), Vector3(0, -0.44, 0), "tabardo_ouro")
+	bx("Tronco", Vector3(0.44, 0.08, 0.3), Vector3(0, 0.52, 0), "tabardo_ouro")
+	bx("Tronco", Vector3(0.05, 0.6, 0.02), Vector3(0, 0.27, -0.125), "tabardo_ouro", Vector3(0, 0, 0.5))
+	bx("Tronco", Vector3(0.05, 0.6, 0.02), Vector3(0, 0.27, -0.127), "tabardo_ouro", Vector3(0, 0, -0.5))
+	bx("Tronco", Vector3(0.12, 0.12, 0.03), Vector3(0, 0.28, -0.135), "orbe")
+	par("BracoD", Vector3(0.15, 0.08, 0.15), Vector3(0, -0.3, 0), "tabardo_ouro")
+	bx("Pescoco", Vector3(0.1, 0.1, 0.1), Vector3(0, 0.03, 0), "pele_lilas")
+	# cabeça comprida, boca enorme aberta, olhos violeta
+	bx("Cabeca", Vector3(0.3, 0.36, 0.3), Vector3(0, 0.18, 0), "pele_lilas")
+	_olhos("Cabeca", 0.07, 0.25, -0.155, "orbe", 0.07, 0.045)
+	bx("Cabeca", Vector3(0.26, 0.03, 0.02), Vector3(0, 0.29, -0.155), "roxo_esc", Vector3(0, 0, 0))
+	pv("Mandibula", "Cabeca", Vector3(0, 0.1, 0.02))
+	bx("Mandibula", Vector3(0.26, 0.08, 0.26), Vector3(0, -0.04, -0.03), "pele_lilas")
+	bx("Cabeca", Vector3(0.18, 0.08, 0.02), Vector3(0, 0.12, -0.155), "boca")
+	bx("Cabeca", Vector3(0.1, 0.04, 0.02), Vector3(0, 0.11, -0.16), "lingua")
+	# chapéu pontudo com fitas
+	pv("Chapeu", "Cabeca", Vector3(0, 0.36, 0), Vector3(-0.1, 0, 0.12))
+	bx("Chapeu", Vector3(0.4, 0.05, 0.4), Vector3(0, 0, 0), "roxo_esc")
+	bx("Chapeu", Vector3(0.28, 0.2, 0.28), Vector3(0, 0.12, 0), "roxo_claro")
+	bx("Chapeu", Vector3(0.18, 0.2, 0.18), Vector3(0, 0.3, 0.02), "roxo_claro")
+	bx("Chapeu", Vector3(0.1, 0.16, 0.1), Vector3(0, 0.46, 0.05), "roxo_claro")
+	bx("Chapeu", Vector3(0.08, 0.08, 0.08), Vector3(0, 0.56, 0.06), "tabardo_ouro")
+	bx("Chapeu", Vector3(0.29, 0.04, 0.29), Vector3(0, 0.05, 0), "tabardo_ouro")
+	bx("Chapeu", Vector3(0.04, 0.3, 0.02), Vector3(0.1, -0.12, 0.15), "tabardo_ouro", Vector3(0, 0, 0.2))
+	# estandarte (mão esquerda) com bandeira e orbe
+	pv("Cajado", "MaoE", Vector3(0, -0.08, 0))
+	bx("Cajado", Vector3(0.05, 1.7, 0.05), Vector3(0, 0.45, 0), "madeira_esc")
+	bx("Cajado", Vector3(0.18, 0.18, 0.18), Vector3(0, 1.38, 0), "orbe")
+	bx("Cajado", Vector3(0.24, 0.05, 0.05), Vector3(0, 1.26, 0), "tabardo_ouro")
+	pv("Bandeira", "Cajado", Vector3(0, 1.2, 0))
+	bx("Bandeira", Vector3(0.02, 0.5, 0.42), Vector3(0, -0.25, 0.22), "roxo_claro")
+	bx("Bandeira", Vector3(0.025, 0.06, 0.42), Vector3(0, -0.48, 0.22), "tabardo_ouro")
+	bx("Bandeira", Vector3(0.03, 0.14, 0.14), Vector3(0, -0.25, 0.22), "tabardo_ouro")
+	anims_humanoide(1.0, 0.35, 0.2)
+	var segura := {"BracoE": Vector3(0.3, 0, -0.15), "CotoveloE": Vector3(0.9, 0, 0)}
+	an("parado", 1.2, true, [[0.0, segura.merged({"Bandeira": Vector3(0, 0, 0), "Mandibula": Vector3(0.2, 0, 0)}), {"Quadril": Vector3.ZERO}],
+		[0.6, segura.merged({"Bandeira": Vector3(0, 0.6, 0), "Mandibula": Vector3(0.45, 0, 0), "BracoD": Vector3(1.2, 0, 0.3), "CotoveloD": Vector3(1.2, 0, 0)}), {"Quadril": Vector3(0, 0.03, 0)}],
+		[1.2, segura.merged({"Bandeira": Vector3(0, 0, 0), "Mandibula": Vector3(0.2, 0, 0)}), {"Quadril": Vector3.ZERO}]])
+	an("preparar", 0.5, true, [[0.0, {"BracoE": Vector3(2.2, 0, -0.2), "CotoveloE": Vector3(0.3, 0, 0), "Mandibula": Vector3(0.5, 0, 0), "Bandeira": Vector3(0, 0.5, 0)}],
+		[0.5, {"BracoE": Vector3(2.3, 0, -0.25), "CotoveloE": Vector3(0.3, 0, 0), "Mandibula": Vector3(0.6, 0, 0), "Bandeira": Vector3(0, -0.5, 0)}]])
+	# aponta o orbe e dispara
+	an("atacar", 0.45, false, [[0.0, {"BracoE": Vector3(2.2, 0, -0.2), "CotoveloE": Vector3(0.3, 0, 0)}],
+		[0.15, {"BracoE": Vector3(1.5, 0, 0.1), "CotoveloE": Vector3(0.0, 0, 0), "Tronco": Vector3(-0.2, 0.2, 0), "Mandibula": Vector3(0.6, 0, 0)}], [0.45, segura]])
+	# Grito de Incentivo: os dois braços pro alto, sacudindo o estandarte e gritando
+	an("incentivo", 0.85, false, [[0.0, segura], [0.25, {"BracoE": Vector3(3.0, 0, -0.2), "CotoveloE": Vector3(0.0, 0, 0), "BracoD": Vector3(3.0, 0, 0.3), "Cabeca": Vector3(-0.4, 0, 0),
+			"Mandibula": Vector3(0.7, 0, 0), "Tronco": Vector3(0.15, 0, 0), "Bandeira": Vector3(0, 0.8, 0)}, {"Quadril": Vector3(0, 0.08, 0)}],
+		[0.5, {"BracoE": Vector3(2.8, 0, 0.3), "CotoveloE": Vector3(0.0, 0, 0), "BracoD": Vector3(2.8, 0, -0.2), "Cabeca": Vector3(-0.4, 0, 0), "Mandibula": Vector3(0.7, 0, 0),
+			"Tronco": Vector3(0.15, 0, 0), "Bandeira": Vector3(0, -0.8, 0)}, {"Quadril": Vector3(0, 0.0, 0)}],
+		[0.85, segura.merged({"Mandibula": Vector3(0.3, 0, 0)})]])
+
+# ======================================================================
+# 13. Atirador de Precisão — arqueiro encapuzado de capa verde-escura, lenço no rosto, olhos verde-limão,
+#     arco longo e aljava de flechas envenenadas que brilham.
+# ======================================================================
+
+func _m_atirador() -> void:
+	humanoide({"quadril": 0.88, "coxa": 0.43, "canela": 0.43, "perna_l": 0.13, "tronco": Vector3(0.4, 0.52, 0.24), "curva": -0.05,
+		"braco": 0.36, "antebraco": 0.34, "braco_l": 0.11, "mao": 0.11, "roupa": "couro_esc", "calca": "verde_capa", "pe": "couro",
+		"manga": "verde_capa", "antebraco_mat": "couro", "pele": "pele_palida", "mao_mat": "couro_esc"})
+	# colete de couro, capa curta, aljava nas costas
+	bx("Tronco", Vector3(0.44, 0.3, 0.27), Vector3(0, 0.36, 0), "verde_capa")
+	bx("Tronco", Vector3(0.42, 0.06, 0.26), Vector3(0, 0.04, 0), "couro")
+	bx("Tronco", Vector3(0.05, 0.62, 0.03), Vector3(0, 0.28, -0.13), "couro", Vector3(0, 0, -0.6)) # alça da aljava
+	pv("Aljava", "Tronco", Vector3(0.08, 0.3, 0.17), Vector3(0, 0, -0.4))
+	bx("Aljava", Vector3(0.14, 0.5, 0.14), Vector3(0, 0, 0), "couro_esc")
+	bx("Aljava", Vector3(0.15, 0.04, 0.15), Vector3(0, 0.2, 0), "ouro")
+	for k in 4:
+		bx("Aljava", Vector3(0.02, 0.2, 0.02), Vector3(-0.04 + k * 0.03, 0.34, -0.02 + (k % 2) * 0.04), "madeira")
+		bx("Aljava", Vector3(0.04, 0.06, 0.04), Vector3(-0.04 + k * 0.03, 0.45, -0.02 + (k % 2) * 0.04), "flecha_veneno")
+	pv("Capa", "Tronco", Vector3(0, 0.5, 0.13))
+	bx("Capa", Vector3(0.46, 0.7, 0.03), Vector3(0, -0.33, 0.02), "verde_capa")
+	par("CotoveloD", Vector3(0.13, 0.16, 0.13), Vector3(0, -0.18, 0), "couro_esc") # braçadeiras
+	bx("Pescoco", Vector3(0.1, 0.08, 0.1), Vector3(0, 0.03, 0), "pele_palida")
+	# capuz fundo, lenço e olhos limão
+	bx("Cabeca", Vector3(0.3, 0.3, 0.3), Vector3(0, 0.15, 0), "pele_palida")
+	pv("Capuz", "Cabeca", Vector3(0, 0.15, 0.02))
+	bx("Capuz", Vector3(0.38, 0.38, 0.38), Vector3(0, 0.04, 0.02), "verde_capa")
+	bx("Capuz", Vector3(0.36, 0.06, 0.06), Vector3(0, 0.2, -0.17), "verde_capa")
+	bx("Capuz", Vector3(0.18, 0.16, 0.16), Vector3(0, 0.12, 0.22), "verde_capa", Vector3(-0.4, 0, 0))
+	bx("Cabeca", Vector3(0.28, 0.06, 0.02), Vector3(0, 0.2, -0.155), "preto") # sombra do capuz
+	_olhos("Cabeca", 0.065, 0.2, -0.16, "olho_lima", 0.07, 0.035)
+	bx("Cabeca", Vector3(0.3, 0.14, 0.04), Vector3(0, 0.08, -0.15), "preto") # lenço
+	# arco longo na esquerda (vertical), flecha na direita
+	pv("Arco", "MaoE", Vector3(0, -0.06, -0.02))
+	bx("Arco", Vector3(0.05, 0.22, 0.05), Vector3(0, 0, 0), "couro_esc")
+	for k in 4:
+		var y := 0.15 + k * 0.17
+		bx("Arco", Vector3(0.04, 0.18, 0.04), Vector3(0, y, -0.02 - k * k * 0.012), "madeira_esc", Vector3(-0.08 * k, 0, 0))
+		bx("Arco", Vector3(0.04, 0.18, 0.04), Vector3(0, -y, -0.02 - k * k * 0.012), "madeira_esc", Vector3(0.08 * k, 0, 0))
+	bx("Arco", Vector3(0.01, 1.3, 0.01), Vector3(0, 0, 0.02), "branco")
+	bx("MaoD", Vector3(0.02, 0.02, 0.6), Vector3(0, -0.06, -0.3), "madeira")
+	bx("MaoD", Vector3(0.05, 0.05, 0.08), Vector3(0, -0.06, -0.62), "flecha_veneno")
+	anims_humanoide(0.95, 0.42, 0.25)
+	# mira: braço esquerdo esticado segurando o arco, direito puxando a corda
+	var mira := {"BracoE": Vector3(1.55, 0, -0.1), "CotoveloE": Vector3(0.0, 0, 0), "BracoD": Vector3(1.5, 0, 0.6), "CotoveloD": Vector3(2.0, 0, 0), "Tronco": Vector3(0, 0.5, 0), "Cabeca": Vector3(0, -0.4, 0)}
+	an("preparar", 0.46, true, [[0.0, mira], [0.46, mira.merged({"BracoD": Vector3(1.5, 0, 0.7), "CotoveloD": Vector3(2.1, 0, 0)}, true)]])
+	an("flecha", 0.46, false, [[0.0, mira], [0.08, mira.merged({"BracoD": Vector3(1.2, 0, 0.9), "CotoveloD": Vector3(0.6, 0, 0)}, true)], [0.46, {}]])
+	lib.add_animation("atacar", lib.get_animation("flecha").duplicate())
+
+# ======================================================================
+# 14. Campeão da Arena (elite) — guerreiro enorme em armadura de bronze, elmo com crista e coroa de louros,
+#     capa vermelha, cinturão de medalhas e duas lâminas.
+# ======================================================================
+
+func _m_campeao_arena() -> void:
+	humanoide({"quadril": 1.06, "coxa": 0.5, "canela": 0.52, "perna_l": 0.24, "tronco": Vector3(0.78, 0.78, 0.48), "curva": 0.0,
+		"braco": 0.46, "antebraco": 0.44, "braco_l": 0.22, "mao": 0.2, "roupa": "bronze", "calca": "capa_vermelha", "canela_mat": "bronze", "pe": "bronze_esc",
+		"manga": "pele_bronze", "antebraco_mat": "bronze", "pele": "pele_bronze", "mao_mat": "couro_esc", "braco_abre": 0.18})
+	# peitoral de bronze com músculos marcados, saiote de tiras e cinturão de medalhas
+	bx("Tronco", Vector3(0.82, 0.5, 0.52), Vector3(0, 0.46, 0), "bronze")
+	par("Tronco", Vector3(0.3, 0.2, 0.03), Vector3(0.17, 0.52, -0.27), "bronze_esc")
+	for k in 3:
+		bx("Tronco", Vector3(0.36, 0.06, 0.03), Vector3(0, 0.12 + k * 0.08, -0.25), "bronze_esc")
+	bx("Tronco", Vector3(0.86, 0.1, 0.56), Vector3(0, 0.02, 0), "couro_esc")
+	for k in 5:
+		bx("Tronco", Vector3(0.08, 0.08, 0.03), Vector3(-0.3 + k * 0.15, 0.02, -0.29), ["ouro", "prata", "bronze_esc"][k % 3])
+	for k in 6:
+		bx("Quadril", Vector3(0.12, 0.34, 0.06), Vector3(-0.32 + k * 0.128, -0.17, -0.25), "capa_vermelha" if k % 2 == 0 else "couro_esc")
+	# ombreiras grandes de bronze com espetos dourados
+	for lado in ["D", "E"]:
+		var sx := 1.0 if lado == "D" else -1.0
+		bx("Braco" + lado, Vector3(0.42, 0.2, 0.46), Vector3(sx * 0.04, 0.04, 0), "bronze")
+		bx("Braco" + lado, Vector3(0.44, 0.05, 0.48), Vector3(sx * 0.04, -0.07, 0), "ouro")
+		bx("Braco" + lado, Vector3(0.06, 0.16, 0.06), Vector3(sx * 0.12, 0.2, 0), "ouro")
+	par("JoelhoD", Vector3(0.3, 0.12, 0.3), Vector3(0, 0.0, -0.02), "bronze")
+	# capa vermelha
+	pv("Capa", "Tronco", Vector3(0, 0.74, 0.25))
+	bx("Capa", Vector3(0.84, 1.5, 0.05), Vector3(0, -0.72, 0.02), "capa_vermelha")
+	bx("Capa", Vector3(0.86, 0.08, 0.06), Vector3(0, -1.45, 0.02), "ouro")
+	bx("Pescoco", Vector3(0.28, 0.1, 0.28), Vector3(0, 0.04, 0), "pele_bronze")
+	# elmo com crista vermelha, face coberta e coroa de louros
+	bx("Cabeca", Vector3(0.46, 0.44, 0.44), Vector3(0, 0.22, 0), "bronze")
+	bx("Cabeca", Vector3(0.38, 0.06, 0.02), Vector3(0, 0.26, -0.225), "preto")
+	_olhos("Cabeca", 0.09, 0.26, -0.23, "olho_vermelho", 0.09, 0.04)
+	bx("Cabeca", Vector3(0.06, 0.24, 0.02), Vector3(0, 0.12, -0.225), "bronze_esc")
+	par("Cabeca", Vector3(0.12, 0.2, 0.02), Vector3(0.14, 0.1, -0.225), "bronze_esc")
+	for k in 7:
+		bx("Cabeca", Vector3(0.08, 0.06, 0.08), Vector3(0.24 * cos(k * 0.52 - 0.3), 0.42, -0.22 * sin(k * 0.52 - 0.3) + 0.02), "louro", Vector3(0, 0, 0))
+		bx("Cabeca", Vector3(0.08, 0.06, 0.08), Vector3(-0.24 * cos(k * 0.52 - 0.3), 0.42, -0.22 * sin(k * 0.52 - 0.3) + 0.02), "louro", Vector3(0, 0, 0))
+	pv("Crista", "Cabeca", Vector3(0, 0.46, 0))
+	for k in 6:
+		bx("Crista", Vector3(0.08, 0.2 - absf(k - 2.5) * 0.03, 0.1), Vector3(0, 0.1, -0.24 + k * 0.1), "pena_vermelha")
+	# duas lâminas largas
+	for lado in ["D", "E"]:
+		pv("Lamina" + lado, "Mao" + lado, Vector3(0, -0.12, 0), Vector3(PI / 2, 0, 0))
+		bx("Lamina" + lado, Vector3(0.07, 0.16, 0.07), Vector3(0, 0.04, 0), "couro_esc")
+		bx("Lamina" + lado, Vector3(0.3, 0.05, 0.08), Vector3(0, -0.06, 0), "ouro")
+		bx("Lamina" + lado, Vector3(0.14, 0.9, 0.03), Vector3(0, -0.53, 0), "lamina")
+		bx("Lamina" + lado, Vector3(0.08, 0.12, 0.03), Vector3(0, -1.02, 0), "lamina", Vector3(0, 0, PI / 4))
+	anims_humanoide(1.3, 0.35, 0.25)
+	var guarda := {"BracoD": Vector3(0.7, 0, 0.3), "CotoveloD": Vector3(0.8, 0, 0), "BracoE": Vector3(0.7, 0, -0.3), "CotoveloE": Vector3(0.8, 0, 0)}
+	an("parado", 2.0, true, [[0.0, guarda, {"Quadril": Vector3.ZERO}], [1.0, guarda.merged({"Tronco": Vector3(-0.05, 0, 0), "Capa": Vector3(-0.1, 0, 0), "Cabeca": Vector3(0, 0.2, 0)}), {"Quadril": Vector3(0, -0.03, 0)}],
+		[2.0, guarda, {"Quadril": Vector3.ZERO}]])
+	var cruz := {"BracoD": Vector3(2.6, 0, 0.6), "CotoveloD": Vector3(0.6, 0, 0), "BracoE": Vector3(2.6, 0, -0.6), "CotoveloE": Vector3(0.6, 0, 0), "Tronco": Vector3(0.2, 0, 0)}
+	an("preparar", 0.68, true, [[0.0, cruz, {"Quadril": Vector3(0, -0.06, 0)}], [0.34, cruz.merged({"Tronco": Vector3(0.25, 0, 0)}, true), {"Quadril": Vector3(0, -0.08, 0)}], [0.68, cruz, {"Quadril": Vector3(0, -0.06, 0)}]])
+	# corte cruzado com as duas lâminas
+	an("atacar", 0.45, false, [[0.0, cruz], [0.16, {"BracoD": Vector3(1.0, 0, -0.7), "CotoveloD": Vector3(0.1, 0, 0), "BracoE": Vector3(1.0, 0, 0.7), "CotoveloE": Vector3(0.1, 0, 0),
+		"Tronco": Vector3(-0.35, 0, 0), "Capa": Vector3(-0.5, 0, 0)}, {"Quadril": Vector3(0, -0.12, 0)}], [0.45, guarda]])
+	# Combate Supremo: gira com as lâminas abertas
+	var sp := []
+	for i in 7:
+		sp.append([0.93 * i / 6.0, {"Corpo": Vector3(0, TAU * i / 6.0 * 1.5, 0), "BracoD": Vector3(1.4, 0, 1.4), "BracoE": Vector3(1.4, 0, -1.4), "CotoveloD": Vector3(0.0, 0, 0), "CotoveloE": Vector3(0.0, 0, 0),
+			"Capa": Vector3(-0.9, 0, 0), "Tronco": Vector3(-0.15, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}])
+	sp[0][1] = guarda.merged({"Corpo": Vector3.ZERO})
+	an("supremo", 0.93, false, sp)
+	# investida com as lâminas pra frente
+	an("investida", 0.4, true, [[0.0, {"BracoD": Vector3(1.4, 0, 0.1), "BracoE": Vector3(1.4, 0, -0.1), "Tronco": Vector3(-0.5, 0, 0), "PernaD": Vector3(-0.8, 0, 0), "PernaE": Vector3(0.6, 0, 0),
+			"JoelhoE": Vector3(0.9, 0, 0), "Capa": Vector3(-1.0, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}],
+		[0.2, {"BracoD": Vector3(1.4, 0, 0.1), "BracoE": Vector3(1.4, 0, -0.1), "Tronco": Vector3(-0.5, 0, 0), "PernaD": Vector3(0.6, 0, 0), "PernaE": Vector3(-0.8, 0, 0),
+			"JoelhoD": Vector3(0.9, 0, 0), "Capa": Vector3(-1.1, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}],
+		[0.4, {"BracoD": Vector3(1.4, 0, 0.1), "BracoE": Vector3(1.4, 0, -0.1), "Tronco": Vector3(-0.5, 0, 0), "PernaD": Vector3(-0.8, 0, 0), "PernaE": Vector3(0.6, 0, 0),
+			"JoelhoE": Vector3(0.9, 0, 0), "Capa": Vector3(-1.0, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}]])
