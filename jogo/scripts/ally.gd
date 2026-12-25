@@ -118,7 +118,7 @@ func _build_body() -> void:
 			smell.position.y = 0.8
 			built.add_child(smell)
 		"placa":
-			_box(built, Vector3(0.12, 1.3, 0.12), ink, Vector3(0, 0.65, -0.12)) # poste atrás da placa
+			_box(built, Vector3(0.12, 1.15, 0.12), ink, Vector3(0, 0.575, -0.12)) # poste atrás da placa, termina na borda de baixo
 			_box(built, Vector3(1.6, 1.1, 0.08), paper, Vector3(0, 1.65, 0))
 			_box(built, Vector3(1.7, 1.2, 0.04), ink, Vector3(0, 1.65, -0.06))
 			# texto cabe dentro da placa: 4 linhas de ~0,2 m numa placa de 1,6 × 1,1 m

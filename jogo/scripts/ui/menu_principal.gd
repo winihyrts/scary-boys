@@ -27,7 +27,7 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Placa \"Aula Grátis\" do Mister: o texto agora fica todo dentro da placa", "Ilha da Fome · Ato 1: os 7 monstros do guia espalhados pelas áreas, com modelo 3D e animações novas",
+const NOVIDADES := ["Placa \"Aula Grátis\" do Mister: texto todo dentro da placa e haste sem passar por cima das letras", "Ilha da Fome · Ato 1: os 7 monstros do guia espalhados pelas áreas, com modelo 3D e animações novas",
 	"Guardião do ato: O Mestre da Despensa no Grande Celeiro (escudo, pancada de panela, chuva do banquete, reforços e fúria)", "Chefe derrotado cai e vai sumindo aos poucos; baú do mímico agora tem surpresa"]
 
 var main: Node
