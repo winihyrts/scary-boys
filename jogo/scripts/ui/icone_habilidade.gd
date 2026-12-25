@@ -47,10 +47,18 @@ func _draw() -> void:
 	bg.border_color = Color("ffb64d") if forte else color.darkened(0.1)
 	bg.set_border_width_all(3 if forte else 2)
 	bg.set_corner_radius_all(int(s * 0.16))
-	draw_style_box(bg, r)
 	if texture:
-		draw_texture_rect(texture, r.grow(-4), false)
+		# arte com fundo e borda próprios: ocupa o quadro inteiro; a forte ganha só o contorno dourado
+		draw_texture_rect(texture, r, false)
+		if forte:
+			var gold := StyleBoxFlat.new()
+			gold.draw_center = false
+			gold.border_color = Color("ffb64d")
+			gold.set_border_width_all(3)
+			gold.set_corner_radius_all(int(s * 0.16))
+			draw_style_box(gold, r)
 	else:
+		draw_style_box(bg, r)
 		draw_set_transform(Vector2(s * 0.5, s * 0.5), 0.0, Vector2.ONE * s / 64.0)
 		_glyph()
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

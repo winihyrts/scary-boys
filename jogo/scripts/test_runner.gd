@@ -4327,7 +4327,7 @@ func _run_updater() -> void:
 
 func _run_poderes_photos() -> void:
 	var dir := OS.get_cmdline_user_args()[-1]
-	Data.last_hero = "eclipse"
+	Data.last_hero = OS.get_environment("HEROI") if OS.get_environment("HEROI") != "" else "eclipse"
 	get_parent().show_title()
 	await frames(10)
 	var menu: Node = null
@@ -4335,7 +4335,7 @@ func _run_poderes_photos() -> void:
 		if n.get_script() == preload("res://scripts/ui/menu_principal.gd"):
 			menu = n
 	menu.hab_filter = "personagem"
-	menu.hab_slot = "e"
+	menu.hab_slot = OS.get_environment("SLOT") if OS.get_environment("SLOT") != "" else "e"
 	menu.show_tab("habilidades")
 	await frames(15)
 	check(menu.tab == "herois" and menu.hero_open and menu.hero_sub == "habilidades", "Habilidades abre dentro do menu do herói")
