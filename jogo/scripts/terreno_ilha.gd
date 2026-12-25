@@ -18,6 +18,7 @@ enum { SOLIDO, DETALHE }
 var world: Node3D
 var rows: PackedStringArray
 var areas: Array = [] # [{nome, rect, extra?}]
+var _decal_n := {} # célula → quantos enfeites chatos já tem (cada um numa altura)
 var _boxes := [{}, {}] # camada → setor (Vector2i) → [[Transform3D, Color, balanço], ...]
 var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()
@@ -300,6 +301,19 @@ func _nz(x: float, y: float) -> float:
 # ---------- Blocos ----------
 
 func _box(center: Vector3, size: Vector3, color: Color, rot := 0.0, layer := SOLIDO, sway := 0.0) -> void:
+	if size.y <= 0.035 and world != null:
+		# enfeite chato colado no chão (tábua, gosma, farinha, tapete, sulco...): cada um ganha a sua altura,
+		# senão dois na mesma altura brigam e ficam piscando ("bug de textura")
+		var cx := floori(center.x / CELL)
+		var cy := floori(center.z / CELL)
+		var h: float = world.cell_h(cx, cy)
+		var rel := center.y - h
+		if rel > -0.005 and rel < 0.07:
+			var k := Vector2i(cx, cy)
+			var n: int = _decal_n.get(k, 0)
+			_decal_n[k] = n + 1
+			size.y = 0.006
+			center.y = h + 0.006 + ((cx + cy) % 2) * 0.0035 + mini(n, 7) * 0.007
 	_boxb(center, Basis(Vector3.UP, rot) * Basis.from_scale(size), color, layer, sway)
 
 ## Enfeite que bloqueia a passagem (colisão do tamanho dele). Arbustos e capim ficam de fora de propósito.

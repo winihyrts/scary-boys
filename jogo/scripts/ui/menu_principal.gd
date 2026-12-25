@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Câmera não fica mais pulando perto de paredes e degraus (o \"bug de textura\")", "Alavancas animam ao puxar: pegam impulso, descem com tranco e soltam faísca",
-	"Marcadores encolhem devagar em vez de sumir do nada", "Mapa da ilha na tecla M e minimapa com o nome das casas (v28)"]
+const NOVIDADES := ["Chão das casas sem piscar: gosma, farinha, palha, tapetes e tábuas não brigam mais", "Câmera não fica mais pulando perto de paredes e degraus (v29)",
+	"Alavancas animam ao puxar: pegam impulso, descem com tranco e soltam faísca (v29)", "Mapa da ilha na tecla M e minimapa com o nome das casas (v28)"]
 
 var main: Node
 var message := ""
