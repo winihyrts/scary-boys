@@ -6,6 +6,7 @@ var kind := "estrela"
 var color := Color.WHITE
 var key := ""
 var forte := false
+var key_centro := false # tecla num selo no meio de baixo (painel do herói)
 var cd_left := 0.0
 var cd_total := 1.0
 var texture: Texture2D
@@ -85,7 +86,20 @@ func _draw() -> void:
 		draw_circle(cc, cfs * 0.72, Color(0.35, 0.25, 0.05) if sem_moedas else Color(1, 0.78, 0.15))
 		draw_arc(cc, cfs * 0.72, 0, TAU, 20, Color(0.25, 0.15, 0.02), 2.0)
 		draw_string(_font, cc + Vector2(-cw * 0.5, cfs * 0.36), ctxt, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color(1, 0.4, 0.35) if sem_moedas else Color(0.2, 0.1, 0.0))
-	if key != "":
+	if key != "" and key_centro:
+		var kfs2 := int(s * 0.2)
+		var kw2 := _font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, kfs2).x
+		var bw := maxf(kw2 + 14, kfs2 + 14)
+		var badge := Rect2(Vector2((s - bw) * 0.5, s - kfs2 * 0.55), Vector2(bw, kfs2 + 8))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("120a1e")
+		sb.border_color = Color("ffb64d") if forte else Color("b07cff")
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(int((kfs2 + 8) * 0.45))
+		sb.corner_detail = 1
+		draw_style_box(sb, badge)
+		draw_string(_font, badge.position + Vector2((bw - kw2) * 0.5, kfs2 + 2), key, HORIZONTAL_ALIGNMENT_LEFT, -1, kfs2, Color.WHITE)
+	elif key != "":
 		var kfs := int(s * 0.22)
 		var kw := _font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, kfs).x
 		var box := Rect2(Vector2(2, s - kfs - 6), Vector2(kw + 8, kfs + 4))

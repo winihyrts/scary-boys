@@ -46,8 +46,8 @@ func _build_xp_bar() -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	box.offset_left = 20
-	box.offset_top = -100
-	box.offset_bottom = -58
+	box.offset_top = -244 # acima do painel do herói
+	box.offset_bottom = -202
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
 	_xp_text = Label.new()

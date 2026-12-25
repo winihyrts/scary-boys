@@ -51,7 +51,11 @@ var _hud_root_node: Control
 var _hp_bar: ProgressBar
 var _hp_text: Label
 var _status: Label
-var _abilities: Label
+var _abilities: Label # texto das 3 habilidades (escondido; os nomes aparecem embaixo de cada ícone)
+var _slot_labels := {} # "q"/"r"/"e"/"rolar" → nome e recarga embaixo do ícone
+var _dock_portrait: TextureRect
+var _dock_name: Label
+var _dock_for := ""
 var _ability_icons := {} # "q"/"r"/"e"/"rolar" → ícone
 var _icons_for := ""
 var _team: Label
@@ -1640,70 +1644,7 @@ func _build_hud() -> void:
 	_boss_bar.add_child(_boss_name)
 	_boss_name.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var dock := Panel.new()
-	dock.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	dock.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	dock.position=Vector2(-350,-190)
-	dock.size=Vector2(700,172)
-	root.add_child(dock)
-	var plate := StyleBoxFlat.new()
-	plate.bg_color=Color("081426ef")
-	plate.set_corner_radius_all(8)
-	plate.border_color=Color("41617b")
-	plate.set_border_width_all(2)
-	dock.add_theme_stylebox_override("panel",plate)
-	var bottom := VBoxContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bottom.position = Vector2(-320, -181)
-	bottom.custom_minimum_size = Vector2(640, 0)
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(bottom)
-	_status = Label.new()
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.add_theme_font_size_override("font_size", 20)
-	_status.add_theme_constant_override("outline_size", 6)
-	bottom.add_child(_status)
-	_hp_bar = ProgressBar.new()
-	_hp_bar.show_percentage = false
-	_hp_bar.custom_minimum_size = Vector2(640, 26)
-	var full := StyleBoxFlat.new()
-	full.bg_color=Color("d33b4d")
-	full.set_corner_radius_all(4)
-	full.border_width_top=3
-	full.border_color=Color("ff8171")
-	var empty := StyleBoxFlat.new()
-	empty.bg_color=Color("381e34")
-	empty.set_corner_radius_all(4)
-	_hp_bar.add_theme_stylebox_override("fill",full)
-	_hp_bar.add_theme_stylebox_override("background",empty)
-	bottom.add_child(_hp_bar)
-	_hp_text = Label.new()
-	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hp_text.add_theme_font_size_override("font_size", 16)
-	_hp_bar.add_child(_hp_text)
-	_hp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_hp_text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	_hp_text.add_theme_constant_override("outline_size",4)
-	bottom.add_theme_constant_override("separation",6)
-	var icon_row := HBoxContainer.new()
-	icon_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	icon_row.add_theme_constant_override("separation", 10)
-	icon_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for slot in ["q", "r", "e", "rolar"]:
-		var ic: Control = preload("res://scripts/ui/icone_habilidade.gd").new()
-		ic.custom_minimum_size = Vector2(58, 58)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.key = Data.slot_key(slot)
-		ic.forte = slot == "e"
-		icon_row.add_child(ic)
-		_ability_icons[slot] = ic
-	_ability_icons["rolar"].set_icon("rolar", Color(0.7, 0.85, 1.0), "rolar")
-	bottom.add_child(icon_row)
-	_abilities = Label.new()
-	_abilities.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_abilities.add_theme_font_size_override("font_size", 15)
-	_abilities.add_theme_constant_override("outline_size", 6)
-	bottom.add_child(_abilities)
+	_build_dock(root)
 
 	_story_panel = _center_panel(root)
 	_pause_panel = _center_panel(root)
@@ -1725,6 +1666,161 @@ func _build_hud() -> void:
 		hud.add_child(tutorial) # guia do Capítulo 1
 	_end_panel = _center_panel(root)
 	_end_panel.visible = false
+
+## Painel de baixo: retrato, nome, passiva e vida à esquerda; Q, R, E e Espaço à direita (tema roxo, vida vermelha).
+const DOCK_ROXO := Color("9b4dff")
+const DOCK_FUNDO := Color("0b0712f0")
+
+func _dock_box(bg: Color, border: Color, bw: int, cut: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(bw)
+	sb.set_corner_radius_all(cut)
+	sb.corner_detail = 1 # cantos cortados em diagonal
+	return sb
+
+func _build_dock(root: Control) -> void:
+	var dock := PanelContainer.new()
+	dock.name = "PainelHeroi"
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	dock.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	dock.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	dock.offset_top = -14
+	dock.offset_bottom = -14
+	var plate := _dock_box(DOCK_FUNDO, DOCK_ROXO, 3, 22)
+	plate.shadow_color = Color(0.6, 0.3, 1.0, 0.35)
+	plate.shadow_size = 8
+	plate.set_content_margin_all(14)
+	plate.content_margin_left = 18
+	plate.content_margin_right = 18
+	dock.add_theme_stylebox_override("panel", plate)
+	root.add_child(dock)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock.add_child(row)
+
+	# --- esquerda: retrato, nome, passiva e vida ---
+	var left := PanelContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbox := _dock_box(Color("120b1c"), Color("3a2266"), 2, 16)
+	lbox.set_content_margin_all(10)
+	left.add_theme_stylebox_override("panel", lbox)
+	row.add_child(left)
+	var lcol := VBoxContainer.new()
+	lcol.add_theme_constant_override("separation", 8)
+	lcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(lcol)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lcol.add_child(top)
+	var frame := PanelContainer.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fb := _dock_box(Color("1a0f2e"), DOCK_ROXO, 2, 10)
+	fb.set_content_margin_all(3)
+	frame.add_theme_stylebox_override("panel", fb)
+	top.add_child(frame)
+	_dock_portrait = TextureRect.new()
+	_dock_portrait.custom_minimum_size = Vector2(62, 62)
+	_dock_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_dock_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_dock_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_dock_portrait)
+	var sep := ColorRect.new()
+	sep.color = Color("3a2266")
+	sep.custom_minimum_size = Vector2(2, 50)
+	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(sep)
+	var names := VBoxContainer.new()
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_theme_constant_override("separation", 2)
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(names)
+	_dock_name = Label.new()
+	_dock_name.add_theme_font_override("font", preload("res://assets/ui/Bungee.ttf"))
+	_dock_name.add_theme_font_size_override("font_size", 24)
+	_dock_name.add_theme_constant_override("outline_size", 6)
+	_dock_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_dock_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	names.add_child(_dock_name)
+	_status = Label.new() # passiva do herói (e o que mais ele tiver: moedas, cargas, seguidores...)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size.x = 300
+	_status.add_theme_font_size_override("font_size", 15)
+	_status.add_theme_color_override("font_color", Color("e6dcff"))
+	_status.add_theme_constant_override("outline_size", 4)
+	names.add_child(_status)
+	_hp_bar = ProgressBar.new()
+	_hp_bar.show_percentage = false
+	_hp_bar.custom_minimum_size = Vector2(400, 30)
+	var full := _dock_box(Color("d33b4d"), Color("ff8a8a"), 0, 12)
+	full.border_width_top = 3
+	var empty := _dock_box(Color("2a0f1c"), Color("6b1f33"), 2, 12)
+	_hp_bar.add_theme_stylebox_override("fill", full)
+	_hp_bar.add_theme_stylebox_override("background", empty)
+	lcol.add_child(_hp_bar)
+	_hp_text = Label.new()
+	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hp_text.add_theme_font_override("font", preload("res://assets/ui/Bungee.ttf"))
+	_hp_text.add_theme_font_size_override("font_size", 18)
+	_hp_text.add_theme_constant_override("outline_size", 6)
+	_hp_text.add_theme_color_override("font_outline_color", Color(0.25, 0, 0.05))
+	_hp_bar.add_child(_hp_text)
+	_hp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# --- direita: Q, R, E e Espaço ---
+	var slots := HBoxContainer.new()
+	slots.add_theme_constant_override("separation", 12)
+	slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(slots)
+	for slot in ["q", "r", "e", "rolar"]:
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 12)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slots.add_child(col)
+		var tile := PanelContainer.new()
+		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var tb := _dock_box(Color("140c22"), DOCK_ROXO, 2, 10)
+		tb.set_content_margin_all(4)
+		tile.add_theme_stylebox_override("panel", tb)
+		col.add_child(tile)
+		var ic: Control = preload("res://scripts/ui/icone_habilidade.gd").new()
+		ic.custom_minimum_size = Vector2(70, 70)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.key = Data.slot_key(slot)
+		ic.key_centro = true
+		ic.forte = slot == "e"
+		tile.add_child(ic)
+		_ability_icons[slot] = ic
+		var tag := Label.new()
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag.custom_minimum_size = Vector2(112, 24)
+		tag.clip_text = true
+		tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		tag.add_theme_font_size_override("font_size", 11)
+		tag.add_theme_color_override("font_color", Color("f2ecff"))
+		tag.add_theme_stylebox_override("normal", _dock_box(Color("1a0f2e"), Color("5a2fa0"), 2, 8))
+		col.add_child(tag)
+		_slot_labels[slot] = tag
+	_ability_icons["rolar"].set_icon("rolar", Color(0.7, 0.85, 1.0), "rolar")
+	_abilities = Label.new()
+	_abilities.visible = false
+	root.add_child(_abilities)
+
+func _refresh_dock_hero(p: Node3D) -> void:
+	if _dock_for == p.character_id:
+		return
+	_dock_for = p.character_id
+	_dock_portrait.texture = preload("res://scripts/ui/fichas.gd").portrait(p.character_id)
+	_dock_name.text = str(Data.character(p.character_id).get("nome", p.character_id)).to_upper()
 
 func _hud_label(root: Control, size: int, pos: Vector2, align: HorizontalAlignment, full_width := false) -> Label:
 	var l := Label.new()
@@ -1843,8 +1939,14 @@ func _update_hud(delta: float) -> void:
 			if Net.players.size() > 1 else "Você caiu!"
 	elif p.kit:
 		_status.text = p.kit.hud_status()
+	_refresh_dock_hero(p)
 	if p.kit:
 		_update_ability_icons(p)
+		for slot in ["q", "r", "e"]:
+			var nm: String = p.kit.slot_name(slot)
+			var cd: float = p.kit.slot_cooldown(slot)
+			_slot_labels[slot].text = (nm if cd <= 0 else "%s %ds" % [nm, ceil(cd)]).to_upper()
+		_slot_labels["rolar"].text = _roll_text(p).replace(" ✔", "").to_upper()
 		_abilities.text = "[%s] %s   [%s] %s   [%s] %s   [%s] %s" % [Data.slot_key("q"),
 			_cd_text(p.kit.slot_name("q"), p.kit.slot_cooldown("q")), Data.slot_key("r"),
 			_cd_text(p.kit.slot_name("r"), p.kit.slot_cooldown("r")), Data.slot_key("e"),
