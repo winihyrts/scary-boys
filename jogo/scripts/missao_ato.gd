@@ -321,7 +321,9 @@ func interact() -> void:
 	var o: Dictionary = objs[id]
 	match str(o["tipo"]):
 		"registro":
-			_read(str(o["nome"]), "Registro %d de 6 · %s" % [int(o.get("numero", 0)), str(o.get("local", ""))], str(o["texto"]))
+			var novo := not Data.tem_registro(id)
+			Data.marcar_registro(id)
+			_read(str(o["nome"]), "Registro secreto %d de 6 · %s%s" % [int(o.get("numero", 0)), str(o.get("local", "")), "  ·  NOVO!" if novo else ""], str(o["texto"]))
 		"deco_texto":
 			_read(str(o["nome"]), "", str(o["texto"]))
 			return
@@ -642,7 +644,8 @@ func _update_texts() -> void:
 				mor_t += 1
 				if feito.has(id):
 					mor += 1
-		_counter.text = "Registros %d/%d   ·   Moradores encontrados %d/%d" % [regs, total, mor, mor_t]
+		# registros são segredo: só aparecem no contador depois de achar o primeiro
+		_counter.text = ("Registros secretos %d/%d   ·   " % [regs, total] if regs > 0 else "") + "Moradores encontrados %d/%d" % [mor, mor_t]
 
 # ---------- Visual dos objetos ----------
 
@@ -694,7 +697,7 @@ func _build_obj(o: Dictionary) -> void:
 		"registro":
 			_cube(n, Vector3(0.15, 1.3, 0.15), Vector3(0, 0.65, 0), Color(0.4, 0.27, 0.15))
 			_cube(n, Vector3(0.9, 0.7, 0.08), Vector3(0, 1.3, 0), Color(0.45, 0.3, 0.17))
-			_cube(n, Vector3(0.7, 0.5, 0.1), Vector3(0, 1.3, 0.02), Color(0.95, 0.92, 0.8), 0.3).name = "Papel"
+			_cube(n, Vector3(0.7, 0.5, 0.1), Vector3(0, 1.3, 0.02), Color(0.95, 0.92, 0.8), 0.12).name = "Papel"
 		"deco_texto":
 			_cube(n, Vector3(0.15, 1.4, 0.15), Vector3(0, 0.7, 0), Color(0.4, 0.27, 0.15))
 			_cube(n, Vector3(1.3, 0.5, 0.1), Vector3(0, 1.3, 0), Color(0.6, 0.45, 0.25))
@@ -793,7 +796,7 @@ func _build_obj(o: Dictionary) -> void:
 			fl.set_meta("base", 1.8)
 			n.add_child(fl)
 			_lights[id] = fl
-	if tipo in ["registro", "investigar", "coletar", "morador", "rastro", "usar", "lampiao", "alavanca", "alavanca_atalho"]:
+	if tipo in ["investigar", "coletar", "morador", "rastro", "usar", "lampiao", "alavanca", "alavanca_atalho"]:
 		var mk := _diamond(Color(1.0, 0.85, 0.3) if tipo != "registro" else Color(0.95, 0.95, 1.0), 0.32)
 		mk.position = Vector3(0, 2.3, 0)
 		n.add_child(mk)
@@ -874,7 +877,7 @@ func _apply_visuals() -> void:
 			"registro":
 				var paper := n.get_node_or_null("Papel") as MeshInstance3D
 				if paper:
-					(paper.material_override as StandardMaterial3D).emission_energy_multiplier = 0.0 if lidos.has(id) else 0.3
+					(paper.material_override as StandardMaterial3D).emission_energy_multiplier = 0.0 if lidos.has(id) else 0.12
 			"morador":
 				var body := n.get_node_or_null("Corpo") as Node3D
 				var head := n.get_node_or_null("Cabeca") as Node3D

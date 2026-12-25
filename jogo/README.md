@@ -506,15 +506,15 @@ O capítulo 7 é feito por `ferramentas/mapas_ilha.py` e ainda vai virar o Ato 2
 Vem logo depois do tutorial. Segue o guia do capítulo: **porto abandonado → vila dos pescadores → campos da colheita → mercado central → armazéns e celeiros → Grande Celeiro**.
 É um mapa aberto (não é masmorra): água, praia, estradas, casas, cercas, plantações, árvores, rochas e caixotes, com várias rotas, becos e atalhos.
 
-- **25 objetivos** em sequência, mostrados no topo da tela (com contador). Uma **seta dourada** no pé do herói aponta pro próximo, e um losango marca o lugar.
+- **19 objetivos** em sequência, mostrados no topo da tela (com contador). Uma **seta dourada** no pé do herói aponta pro próximo, e um losango marca o lugar.
 - **[F]** interage (a tecla é configurável). Aparece o aviso “[F] Ler / Investigar / Pegar / Falar com / Puxar…”.
-- **6 registros** com os textos do guia (mural do porto, barco, mercado, casa dos campos, fundos do mercado, cozinha). Abrem num papel na tela.
+- **6 registros secretos** com os textos do guia (mural do porto, barco, mercado, casa dos campos, fundos do mercado, cozinha). **Não aparecem nos objetivos** nem têm marcador: só quem explora acha. Abrem num papel na tela, o contador só aparece depois do primeiro e ficam guardados no save (`registros`) — vão virar conquistas quando o jogo entrar na Steam.
 - **12 moradores escondidos** com dicas, **7 casas** para investigar, **rastro de comida roubada** (migalhas) e **marcas de carroça** para seguir.
 - **Puzzles:** 3 manivelas da ponte levadiça; chave da porteira na adega; 4 peças do moinho + comporta do lago (o moinho abre a porteira do mercado); **4 lampiões na ordem da feira** (errou, apaga tudo); **4 alavancas que abrem e fecham portões** (uma solução só, com 3 alavancas).
 - **Fogueiras** são pontos de retorno: se o time inteiro cair, todos voltam de pé na última fogueira acesa.
 - Atalhos opcionais: portão do beco (mercado ↔ vila) e atalho dos armazéns ↔ porto.
 - Chegar ao Grande Celeiro conclui o ato (o Mestre da Despensa entra depois, junto com os monstros do guia).
-- Tempo: ~30 min só explorando e resolvendo; com monstros e guardião deve passar de 45–60 min.
+- Tempo: ~25 min seguindo só os objetivos, mais 5–10 min caçando os registros secretos; com monstros e guardião deve passar de 45–60 min.
 
 O mapa, os objetivos e os textos são feitos por `ferramentas/mapa_ilha_ato1.py` (valida se tudo é alcançável na ordem certa e se os portões seguram; `--png arquivo.png` desenha o mapa).
 Scripts: `scripts/terreno_ilha.gd` (terreno) e `scripts/missao_ato.gd` (objetivos, puzzles, portões, registros e fogueiras).

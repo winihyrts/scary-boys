@@ -4192,6 +4192,7 @@ func _run_ato1() -> void:
 	Itens.reset_for_tests()
 	Net.start_solo()
 	Data.completed = []
+	Data.registros = []
 	var i := _ci("ilha1_ato1")
 	check(i == 1, "Ato 1 da Ilha da Fome vem logo depois do tutorial (índice %d)" % i)
 	check(_ci("cap7") < 0, "o antigo capítulo 7 saiu")
@@ -4211,7 +4212,7 @@ func _run_ato1() -> void:
 	check(m != null and w.terreno == "ilha", "mapa aberto com terreno de ilha e missão")
 	check(w._rows.size() >= 150 and w._rows[0].length() >= 200, "mapa grande (%dx%d células)" % [w._rows[0].length(), w._rows.size()])
 	check(get_tree().get_nodes_in_group("enemies").is_empty(), "nenhum monstro no Ato 1 por enquanto")
-	check(m.etapas.size() >= 20, "%d objetivos no ato" % m.etapas.size())
+	check(m.etapas.size() >= 18, "%d objetivos no ato" % m.etapas.size())
 	var areas := []
 	for st in m.etapas:
 		if not int(st["area"]) in areas:
@@ -4222,6 +4223,8 @@ func _run_ato1() -> void:
 		if str(m.objs[id]["tipo"]) == "registro":
 			regs += 1
 	check(regs == 6, "6 registros dos moradores no mapa")
+	check(not m.etapas.any(func(e): return str(e["tipo"]) == "ler" or str(e.get("alvo", "")).begins_with("registro")), "registros são segredo: nenhum objetivo manda ler")
+	check(not m._counter.text.contains("Registros"), "contador não revela os registros antes de achar o primeiro (%s)" % m._counter.text)
 	check(w._objective.text.contains("Porto abandonado"), "objetivo no topo (%s)" % w._objective.text)
 	check(m.guide_target(p.position) != null and m._arrow != null, "seta aponta pro próximo objetivo")
 	# portões começam fechados e bloqueiam
@@ -4281,7 +4284,13 @@ func _run_ato1() -> void:
 					if sol[0] & (1 << b):
 						await _use_obj(w, levers[b])
 			"chegar":
-				# antes do fim: atalho opcional e volta na fogueira quando todos caem
+				# antes do fim: registros secretos (explorando), atalho opcional e volta na fogueira quando todos caem
+				for id in m.objs:
+					if str(m.objs[id]["tipo"]) == "registro":
+						await _use_obj(w, id)
+				check(m.lidos.size() == 6 and Data.registros.size() == 6, "explorando acha os 6 registros secretos e eles ficam no save")
+				check(m._counter.text.contains("Registros secretos 6/6"), "contador aparece depois de achar (%s)" % m._counter.text)
+				m.lidos.clear()
 				await _use_obj(w, "alavanca_beco")
 				check(m.abertos.has("beco"), "alavanca abre o atalho do beco")
 				m.fogo = "fogo_patio"
@@ -4303,7 +4312,7 @@ func _run_ato1() -> void:
 	for gname in m.portoes:
 		if not gname in ["beco", "atalho_porto"]:
 			check(m.abertos.has(gname), "portão %s aberto no fim" % gname)
-	check(m.lidos.size() == 6, "os 6 registros lidos")
+	check(m.lidos.is_empty(), "dá pra terminar o ato sem ler nenhum registro")
 	await get_tree().create_timer(2.5).timeout
 	check(w._ended and "ilha1_ato1" in Data.completed, "chegar ao Grande Celeiro conclui o Ato 1")
 	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")

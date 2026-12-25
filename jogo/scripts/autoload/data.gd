@@ -90,6 +90,7 @@ var tutorial := true ## guia do Capítulo 1 (liga/desliga no mapa)
 var last_hero := "palito" ## último herói escolhido no menu
 var chapters: Array = []
 var completed: Array = []
+var registros: Array = [] ## registros secretos já lidos (ids). Vão virar conquistas na Steam.
 
 func _ready() -> void:
 	_setup_inputs()
@@ -301,6 +302,9 @@ func _load_progress() -> void:
 	var parsed = load_json(PROGRESS_PATH)
 	if parsed is Dictionary:
 		completed = parsed.get("concluidos", [])
+		registros = []
+		for r in parsed.get("registros", []):
+			registros.append(str(r))
 		moedas = maxi(0, int(parsed.get("moedas", 0)))
 		vencidas = {}
 		var dv = parsed.get("dificuldades", {})
@@ -359,6 +363,16 @@ func mark_won(chapter_id: String, d: int) -> void:
 		vencidas[chapter_id] = d
 		_save_progress()
 
+func tem_registro(id: String) -> bool:
+	return id in registros
+
+## Guarda no save um registro secreto lido (cada jogador guarda os seus).
+func marcar_registro(id: String) -> void:
+	if id in registros:
+		return
+	registros.append(id)
+	_save_progress()
+
 func mark_completed(chapter_id: String) -> void:
 	if chapter_id in completed:
 		return
@@ -366,7 +380,7 @@ func mark_completed(chapter_id: String) -> void:
 	_save_progress()
 
 func _save_progress() -> void:
-	save_json(PROGRESS_PATH, {"concluidos": completed, "moedas": moedas, "loja": {"dia": loja_dia, "comprados": loja_comprados}, "dificuldades": vencidas})
+	save_json(PROGRESS_PATH, {"concluidos": completed, "registros": registros, "moedas": moedas, "loja": {"dia": loja_dia, "comprados": loja_comprados}, "dificuldades": vencidas})
 
 # ---------- Moeda Fantasmagórica ----------
 # Moeda base do jogo (vai comprar os itens de cada personagem na Loja). Cada um guarda a sua.

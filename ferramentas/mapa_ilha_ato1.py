@@ -406,6 +406,7 @@ REG = {
  6: ('Última página da cozinheira', 'Antes da arena do primeiro guardião',
      'Tentamos conversar com eles.\nDissemos que não era preciso guardar tudo no celeiro. Havia comida suficiente, desde que as colheitas fossem cuidadas e todos recebessem sua parte.\nO homem dos óculos apenas sorriu. Ele disse que a ilha precisava de um novo dono e que o banquete, dali em diante, seria para ele.\nQuando os guardas chegaram, fechamos as portas da cozinha e ajudamos algumas famílias a escapar pela estrada da floresta.\nEspero que tenham conseguido atravessar. Não posso esperar mais. Estão arrombando a porta.'),
 }
+## Registros são segredos: não entram nos objetivos (quem explorar acha; depois viram conquista).
 def registro(n, x, y):
     t, local, texto = REG[n]
     return obj('registro', 'registro_%d' % n, x, y, t, local=local, numero=n, texto=texto)
@@ -540,8 +541,6 @@ AREAS = [
 
 ETAPAS = [
     # Porto
-    {'id': 'p1', 'area': 0, 'tipo': 'ler', 'alvo': 'registro_1', 'texto': 'Leia o mural do porto'},
-    {'id': 'p2', 'area': 0, 'tipo': 'ler', 'alvo': 'registro_2', 'texto': 'Investigue o barco abandonado no píer oeste'},
     {'id': 'p3', 'area': 0, 'tipo': 'investigar', 'grupo': 'capitania', 'n': 1, 'texto': 'A ponte levadiça está erguida. Procure pistas na capitania'},
     {'id': 'p4', 'area': 0, 'tipo': 'coletar', 'grupo': 'manivela', 'n': 3, 'texto': 'Encontre as 3 manivelas (farol, armazém do peixe e pátio das redes)'},
     {'id': 'p5', 'area': 0, 'tipo': 'usar', 'alvo': 'mecanismo_ponte', 'abre': ['ponte'], 'texto': 'Encaixe as manivelas no mecanismo da ponte'},
@@ -551,24 +550,20 @@ ETAPAS = [
     {'id': 'v3', 'area': 1, 'tipo': 'rastro', 'grupo': 'rastro_vila', 'texto': 'Siga o rastro da comida roubada'},
     {'id': 'v4', 'area': 1, 'tipo': 'usar', 'alvo': 'fechadura_porteira', 'abre': ['porteira_vila'], 'texto': 'Abra a porteira leste com a chave'},
     # Campos
-    {'id': 'c1', 'area': 2, 'tipo': 'ler', 'alvo': 'registro_4', 'texto': 'Entre na casa perto dos campos'},
     {'id': 'c2', 'area': 2, 'tipo': 'moradores', 'grupo': 'agricultores', 'n': 3, 'texto': 'Encontre os 3 agricultores escondidos'},
     {'id': 'c3', 'area': 2, 'tipo': 'coletar', 'grupo': 'pecas', 'n': 4, 'texto': 'Recupere as 4 peças do moinho espalhadas pelos campos'},
     {'id': 'c4', 'area': 2, 'tipo': 'usar', 'alvo': 'moinho', 'texto': 'Conserte o moinho no alto do morro'},
     {'id': 'c5', 'area': 2, 'tipo': 'usar', 'alvo': 'comporta', 'abre': ['porteira_mercado'], 'texto': 'Abra a comporta do lago para ligar o moinho'},
     # Mercado
-    {'id': 'm1', 'area': 3, 'tipo': 'ler', 'alvo': 'registro_3', 'texto': 'Leia o bilhete na entrada do mercado'},
     {'id': 'm1b', 'area': 3, 'tipo': 'moradores', 'grupo': 'feirantes', 'n': 3, 'texto': 'Encontre os 3 feirantes escondidos nas lojas'},
     {'id': 'm2', 'area': 3, 'tipo': 'investigar', 'grupo': 'caderno', 'n': 1, 'texto': 'Procure o caderno da feirante entre as barracas'},
     {'id': 'm3', 'area': 3, 'tipo': 'sequencia', 'grupo': 'lampioes', 'ordem': ['lampiao_pao', 'lampiao_peixe', 'lampiao_fruta', 'lampiao_queijo'],
      'abre': ['fundos'], 'texto': 'Acenda os 4 lampiões do mercado na ordem certa'},
-    {'id': 'm4', 'area': 3, 'tipo': 'ler', 'alvo': 'registro_5', 'texto': 'Leia o aviso nos fundos do mercado'},
     {'id': 'm5', 'area': 3, 'tipo': 'rastro', 'grupo': 'rastro_mercado', 'texto': 'Siga as marcas das carroças'},
     {'id': 'm6', 'area': 3, 'tipo': 'usar', 'alvo': 'alavanca_armazens', 'abre': ['portao_armazens'], 'texto': 'Puxe a alavanca do portão dos armazéns'},
     # Armazéns
     {'id': 'a1', 'area': 4, 'tipo': 'moradores', 'grupo': 'presos', 'n': 3, 'texto': 'Liberte os 3 trabalhadores presos'},
     {'id': 'a2', 'area': 4, 'tipo': 'alavancas', 'grupo': 'alavancas', 'portoes': GATE_SET, 'texto': 'Abra os 4 portões usando as alavancas dos armazéns'},
-    {'id': 'a3', 'area': 4, 'tipo': 'ler', 'alvo': 'registro_6', 'texto': 'Entre na cozinha do pátio dos celeiros'},
     {'id': 'a4', 'area': 5, 'tipo': 'chegar', 'rect': [86, 10, 130, 36], 'texto': 'Entre no Grande Celeiro'},
 ]
 
@@ -651,7 +646,7 @@ for st in ETAPAS:
     for k2, st2 in enumerate(ETAPAS):
         if st2['area'] > st['area']:
             for o in step_objects(st2):
-                if tuple(o['cel']) in seen and not (st['id'] == 'a3' and st2['id'] == 'a4'):
+                if tuple(o['cel']) in seen:
                     ERROS.append('vazamento: na etapa %s já dá pra chegar em %s (etapa %s)' % (st['id'], o['id'], st2['id']))
     objs = step_objects(st)
     need = st.get('n', len(objs))

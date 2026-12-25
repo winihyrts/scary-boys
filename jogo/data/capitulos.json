@@ -1258,20 +1258,6 @@
 				],
 				"etapas": [
 					{
-						"id": "p1",
-						"area": 0,
-						"tipo": "ler",
-						"alvo": "registro_1",
-						"texto": "Leia o mural do porto"
-					},
-					{
-						"id": "p2",
-						"area": 0,
-						"tipo": "ler",
-						"alvo": "registro_2",
-						"texto": "Investigue o barco abandonado no píer oeste"
-					},
-					{
 						"id": "p3",
 						"area": 0,
 						"tipo": "investigar",
@@ -1331,13 +1317,6 @@
 						"texto": "Abra a porteira leste com a chave"
 					},
 					{
-						"id": "c1",
-						"area": 2,
-						"tipo": "ler",
-						"alvo": "registro_4",
-						"texto": "Entre na casa perto dos campos"
-					},
-					{
 						"id": "c2",
 						"area": 2,
 						"tipo": "moradores",
@@ -1371,13 +1350,6 @@
 						"texto": "Abra a comporta do lago para ligar o moinho"
 					},
 					{
-						"id": "m1",
-						"area": 3,
-						"tipo": "ler",
-						"alvo": "registro_3",
-						"texto": "Leia o bilhete na entrada do mercado"
-					},
-					{
 						"id": "m1b",
 						"area": 3,
 						"tipo": "moradores",
@@ -1408,13 +1380,6 @@
 							"fundos"
 						],
 						"texto": "Acenda os 4 lampiões do mercado na ordem certa"
-					},
-					{
-						"id": "m4",
-						"area": 3,
-						"tipo": "ler",
-						"alvo": "registro_5",
-						"texto": "Leia o aviso nos fundos do mercado"
 					},
 					{
 						"id": "m5",
@@ -1453,13 +1418,6 @@
 							"portao_celeiro"
 						],
 						"texto": "Abra os 4 portões usando as alavancas dos armazéns"
-					},
-					{
-						"id": "a3",
-						"area": 4,
-						"tipo": "ler",
-						"alvo": "registro_6",
-						"texto": "Entre na cozinha do pátio dos celeiros"
 					},
 					{
 						"id": "a4",
