@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Eclipse: 13 habilidades ganharam ícones novos, desenhados à mão", "Minimapa menor e agora você escolhe quadrado ou redondo (Configurações › Jogo)",
-	"Devorador: as 22 habilidades ganharam ícones novos, desenhados à mão", "Ilha da Fome · Ato 1: os 7 monstros do guia com modelo 3D novo e o guardião Mestre da Despensa"]
+const NOVIDADES := ["Ícones novos em todas as habilidades de todos os heróis (e nas universais)", "Rolamento (Espaço) ganhou ícone próprio",
+	"Minimapa menor e agora você escolhe quadrado ou redondo (Configurações › Jogo)", "Ilha da Fome · Ato 1: os 7 monstros do guia com modelo 3D novo e o guardião Mestre da Despensa"]
 
 var main: Node
 var message := ""

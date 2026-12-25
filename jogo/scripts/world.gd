@@ -1697,7 +1697,7 @@ func _build_hud() -> void:
 		ic.forte = slot == "e"
 		icon_row.add_child(ic)
 		_ability_icons[slot] = ic
-	_ability_icons["rolar"].set_icon("rolar", Color(0.7, 0.85, 1.0))
+	_ability_icons["rolar"].set_icon("rolar", Color(0.7, 0.85, 1.0), "rolar")
 	bottom.add_child(icon_row)
 	_abilities = Label.new()
 	_abilities.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
