@@ -1219,6 +1219,25 @@ func ray_end(from: Vector3, dir: Vector3, max_dist: float) -> Vector3:
 # ---------- Efeitos visuais (rodam em todos) ----------
 
 ## Bolinha do Raquetador (só visual; quem acerta é o computador do dono).
+## Alto-falante do Mister: ondas sonoras em cone + a voz ("Aula grátis!"; no 3º golpe, o grito mais alto).
+@rpc("any_peer", "unreliable")
+func som_cone(boca: Vector3, dir: Vector3, alcance: float, abertura: float, cor: Color, forte: bool, combo: int) -> void:
+	if forte:
+		Som.play("mister_aula_forte", boca, 1.3, 0.0)
+	else:
+		Som.play("mister_aula_a" if combo % 2 == 1 else "mister_aula_b", boca, 0.95, 0.04)
+	var onda := preload("res://scripts/onda_som.gd").new()
+	onda.dir = dir
+	onda.alcance = alcance
+	onda.abertura = abertura
+	onda.cor = cor
+	onda.forte = forte
+	onda.position = boca
+	add_child(onda)
+	for pl in get_tree().get_nodes_in_group("players"):
+		if pl.character_id == "mister" and pl.position.distance_to(boca) < 2.0:
+			pl.megafone(0.55 if forte else 0.4)
+
 ## Arte do Codex: res://assets/itens/<bola|ace>/<...>.tscn ou .glb
 var _balls := {}
 @rpc("any_peer", "unreliable")

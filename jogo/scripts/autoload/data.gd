@@ -67,7 +67,7 @@ const CHARACTERS := {
 	"mister": {
 		"nome": "Mister do Sexo", "cor": Color(0.95, 0.78, 0.2), "cor2": Color(0.45, 0.2, 0.6), "jogavel": true,
 		"passiva": "Autoridade no Assunto",
-		"passiva_desc": "Monstro que morre logo depois de apanhar de você vira seguidor (até 10). Cada seguidor dá +3% de dano.",
+		"passiva_desc": "Não bate na mão: fala no alto-falante e solta ondas sonoras em cone (o 3º da sequência é um grito mais longe e mais forte). Monstro que morre logo depois de levar a onda vira seguidor (até 10). Cada seguidor dá +3% de dano.",
 		"tecnica": "Aula Grátis", "tecnica_desc": "Finca uma placa que atrai os monstros por 5 s e explode em Promoção Relâmpago no fim.",
 		"especial": "Arrasta Pra Cima", "especial_desc": "Ergue os monstros em volta (ficam presos no ar) e transforma os seguidores em escudo.",
 	},

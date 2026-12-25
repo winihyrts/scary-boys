@@ -44,6 +44,7 @@ func _ready() -> void:
 		"fotos_ato1": _run_ato1_photos()
 		"fotos_atraves": _run_see_through_photos()
 		"fotos_ceo": _run_ceo_photos()
+		"fotos_mister": _run_mister_photos()
 		"acampamento": _run_camp()
 		"fotos_acampamento": _run_camp_photos()
 		"fotos_tab": _run_tab_photos()
@@ -1578,6 +1579,35 @@ func _run_new_characters() -> void:
 	await frames(4)
 	check(kit.seguidores == 1, "monstro abatido vira seguidor")
 	check(is_equal_approx(kit.damage_mult(), 1.03), "cada seguidor dá +3%")
+	# alto-falante: cone curto nos 2 primeiros, grito mais longo no 3º; nada de soco atrás
+	var zz: Array = _zombies().slice(0, 3)
+	var base: Vector3 = w_start()
+	p.position = base
+	p.aim_point = base + Vector3(10, 0, 0)
+	p.aim_dir = Vector3(1, 0, 0)
+	for q in zz:
+		q.hp = 500.0
+	zz[0].position = base + Vector3(4.0, 0, 0.6)   # dentro do cone curto
+	zz[1].position = base + Vector3(7.5, 0, 0)     # só o grito alcança
+	zz[2].position = base + Vector3(-2.0, 0, 0)    # atrás: nunca leva
+	var h0: Array = zz.map(func(q): return q.hp)
+	kit._desde_golpe = 99.0
+	for k in 2:
+		p._update_aim(base + Vector3(10, 0, 0))
+		p._attack_cd = 0
+		p.attack()
+		await frames(2)
+	check(kit.combo == 2 and zz[0].hp < h0[0] and is_equal_approx(zz[1].hp, h0[1]) and is_equal_approx(zz[2].hp, h0[2]),
+		"alto-falante: 2 ondas em cone acertam só quem está na frente e perto (%d)" % kit.combo)
+	var h1: float = zz[0].hp
+	p._update_aim(base + Vector3(10, 0, 0))
+	p._attack_cd = 0
+	p.attack()
+	await frames(2)
+	check(kit.combo == 3 and zz[1].hp < h0[1] and is_equal_approx(zz[2].hp, h0[2]) and (h1 - zz[0].hp) > (h0[0] - h1) / 2.0 * 1.5,
+		"3º golpe é o grito: alcança mais longe e bate mais forte (combo %d, longe %.1f→%.1f, perto %.1f/%.1f/%.1f, atrás %.1f)" % [kit.combo, h0[1], zz[1].hp, h0[0], h1, zz[0].hp, zz[2].hp])
+	check(ResourceLoader.exists("res://assets/sons/mister_aula_forte.ogg") and ResourceLoader.exists("res://assets/sons/mister_aula_a.ogg"), "voz do alto-falante (aula grátis)")
+	kit.seguidores = 1
 	# Aula Grátis atrai
 	var z3: Node3D = _zombies()[0]
 	z3.hp = 300.0
@@ -1757,6 +1787,50 @@ func _run_monsters() -> void:
 	_finish()
 
 # ---------- Fotos da v7 ----------
+
+## Mister com o alto-falante: pose do braço (de perto) e as ondas em cone.
+func _run_mister_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	var w := await _photo_game("mister", 0)
+	_freeze_all()
+	var p: Node3D = w.local_player
+	var c: Vector3 = w._cell_center(Vector2i(20, 6))
+	p.position = c
+	p.aim_point = c + Vector3(6, 0, 0)
+	p.aim_dir = Vector3(1, 0, 0)
+	p.rotation.y = atan2(-1.0, 0.0)
+	var cam := Camera3D.new()
+	w.add_child(cam)
+	cam.position = c + Vector3(2.6, 1.8, 2.2)
+	cam.look_at(c + Vector3(0, 1.2, 0))
+	cam.make_current()
+	await frames(20)
+	await _shot(dir + "/pose_0.png")
+	p.megafone(300.0)
+	await frames(10)
+	await _shot(dir + "/pose_1.png")
+	cam.position = c + Vector3(-3.0, 1.7, 1.0)
+	cam.look_at(c + Vector3(0, 1.3, 0))
+	await frames(3)
+	await _shot(dir + "/pose_frente.png")
+	cam.position = c + Vector3(-1.2, 1.8, 3.0)
+	cam.look_at(c + Vector3(0, 1.2, 0))
+	await frames(4)
+	await _shot(dir + "/pose_2.png")
+	w.camera.make_current()
+	var zs := _zombies()
+	for i in 3:
+		zs[i].position = c + Vector3(3.5 + i, 0, -1.0 + i)
+	p.kit._desde_golpe = 99.0
+	for k in 3:
+		p._attack_cd = 0
+		p.attack()
+		await frames(5)
+		await _shot(dir + "/cone_%d.png" % (k + 1))
+		await frames(20)
+	_finish()
 
 func _photo_game(id: String, chapter: int) -> Node3D:
 	if get_parent().world:

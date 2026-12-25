@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Ato 1 sem a etapa de seguir as migalhas: da vila vai direto pros sinos da adega", "Revisão de todas as texturas: pedras, paredões, degraus e beirais não piscam (v33)",
-	"Baús só em poucas casas: 6 no ato, 2 deles são o Mímico (v33)", "Mapa na tecla M, minimapa e alavancas animadas (v28/v29)"]
+const NOVIDADES := ["Mister do Sexo: ataque com o alto-falante — ondas sonoras em cone e \"Aula grátis!\" na voz dele", "Mister: o 3º golpe da sequência é um grito maior, mais longe e mais forte",
+	"Ato 1 sem a etapa das migalhas e com só 6 baús (v33/v34)", "Revisão de todas as texturas da ilha (v33)"]
 
 var main: Node
 var message := ""

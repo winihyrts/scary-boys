@@ -1314,10 +1314,10 @@ func _update_visuals(delta: float) -> void:
 
 	if attack_tick != _shown_attack_tick:
 		_shown_attack_tick = attack_tick
-		if character_id != "raquetador": # ele não dá golpe corpo a corpo: só rebate a bolinha
+		if not character_id in ["raquetador", "mister"]: # eles não dão golpe corpo a corpo (bolinha / alto-falante)
 			_swing_time = TRAIL_TIME
 		_trail_side = -_trail_side
-		if character_id != "raquetador": # a raquete toca o som da bolinha
+		if not character_id in ["raquetador", "mister"]: # a raquete toca o som da bolinha; o Mister, a voz
 			Som.play(attack_sound(), position, 0.8, 0.1)
 	if hp < _hp_heard and not downed:
 		Som.play("dano_jogador", position, 1.0 if is_local() else 0.6)
@@ -1406,6 +1406,36 @@ func _apply_flop() -> void:
 	visual.position.y = height * visual_scale * 0.6
 
 ## Anima o modelo do Codex a partir do estado sincronizado (funciona igual em todos os computadores).
+## Mister: braço leva o alto-falante à boca por "tempo" s (sobe rápido, segura, desce).
+var _mega_t := 0.0
+var _mega_total := 0.4
+var _mega_pose: SkeletonModifier3D
+func megafone(tempo: float) -> void:
+	_mega_t = tempo
+	_mega_total = tempo
+	if _mega_pose == null and _slot.has_model():
+		var skels: Array = _slot.model.find_children("*", "Skeleton3D", true, false)
+		if not skels.is_empty():
+			_mega_pose = preload("res://scripts/pose_megafone.gd").new()
+			_mega_pose.braco = MEGA_BRACO
+			_mega_pose.pulso = MEGA_PULSO
+			_mega_pose.influence = 0.0
+			(skels[0] as Skeleton3D).add_child(_mega_pose)
+
+# braço sobe pra frente (-1,8 rad) e entra pro meio (-0,4); o pulso endireita o megafone pra ele apontar pra frente
+const MEGA_BRACO := Quaternion(Vector3.BACK, -0.4) * Quaternion(Vector3.RIGHT, -1.8)
+const MEGA_PULSO := Quaternion(Vector3.RIGHT, 1.25)
+
+func _tick_megafone(delta: float) -> void:
+	if _mega_pose == null:
+		return
+	_mega_t = maxf(0.0, _mega_t - delta)
+	var k := 0.0
+	if _mega_t > 0.0:
+		var passed := _mega_total - _mega_t
+		k = minf(passed / 0.08, 1.0) * minf(_mega_t / 0.12, 1.0) # sobe em 0,08 s, desce nos últimos 0,12 s
+	_mega_pose.influence = k
+
 func _update_model(delta: float, alpha: float) -> void:
 	var moved: float = (position - _last_pos).length() / max(delta, 0.0001)
 	_last_pos = position
@@ -1417,8 +1447,9 @@ func _update_model(delta: float, alpha: float) -> void:
 		_slot.set_loop("caido")
 	else:
 		_slot.set_loop("andar" if moved > 0.8 else "parado")
-	if attack_tick != _shown_attack_tick:
+	if attack_tick != _shown_attack_tick and character_id != "mister": # o Mister leva o megafone à boca (pose_megafone)
 		_slot.play_once("atacar")
+	_tick_megafone(delta)
 	if tech_tick != _shown_tech_tick:
 		_shown_tech_tick = tech_tick
 		_slot.play_once("tecnica")
