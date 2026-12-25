@@ -18,12 +18,15 @@ var _rng := RandomNumberGenerator.new()
 const CHAO := {
 	".": Color(0.36, 0.47, 0.25), ",": Color(0.84, 0.75, 0.52), "=": Color(0.52, 0.4, 0.27), "-": Color(0.6, 0.58, 0.54),
 	"_": Color(0.5, 0.35, 0.21), ":": Color(0.36, 0.27, 0.17), "+": Color(0.5, 0.35, 0.21), "S": Color(0.5, 0.35, 0.21),
+	";": Color(0.46, 0.43, 0.39),
 }
+var farol: Array = [] # retângulo da torre do farol (paredes altas e quebradas)
 
 func build(w: Node3D) -> void:
 	world = w
 	rows = w._rows
 	areas = w.chapter.get("missao", {}).get("areas", [])
+	farol = w.chapter.get("farol", [])
 	_rng.seed = 4242
 	_water()
 	var body := StaticBody3D.new()
@@ -49,9 +52,9 @@ func build(w: Node3D) -> void:
 func _collision(body: StaticBody3D, x0: int, x1: int, y: int) -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3((x1 - x0 + 1) * CELL, ALTURA * 2.0, CELL)
+	box.size = Vector3((x1 - x0 + 1) * CELL, 40.0, CELL) # alto: bloqueia em qualquer altura do relevo
 	shape.shape = box
-	shape.position = Vector3((x0 + x1 + 1) * CELL / 2.0, ALTURA, y * CELL + CELL / 2.0)
+	shape.position = Vector3((x0 + x1 + 1) * CELL / 2.0, 15.0, y * CELL + CELL / 2.0)
 	body.add_child(shape)
 
 func _water() -> void:
@@ -130,9 +133,16 @@ func _vary(c: Color, amount := 0.06) -> Color:
 
 # ---------- Células ----------
 
+func _in_farol(x: int, y: int) -> bool:
+	return farol.size() == 4 and x >= int(farol[0]) and x <= int(farol[2]) and y >= int(farol[1]) and y <= int(farol[3])
+
 func _cell(x: int, y: int, c: String) -> void:
-	var p := Vector3(x * CELL + CELL / 2.0, 0, y * CELL + CELL / 2.0)
+	var h: float = world.cell_h(x, y)
+	var p := Vector3(x * CELL + CELL / 2.0, h, y * CELL + CELL / 2.0)
 	if c == "~":
+		if h > 0.1: # lago, riacho ou canal no alto: espelho d'água no nível do chão em volta
+			_box(Vector3(p.x, (h - 0.9) / 2.0 - 0.3, p.z), Vector3(CELL, h + 0.3, CELL), Color(0.2, 0.17, 0.13))
+			_box(Vector3(p.x, h - 0.32, p.z), Vector3(CELL, 0.06, CELL), Color(0.16, 0.42, 0.55))
 		return
 	var floor_char := c
 	if BLOQUEIA.contains(c):
@@ -140,8 +150,14 @@ func _cell(x: int, y: int, c: String) -> void:
 	var base: Color = CHAO.get(floor_char, CHAO["."])
 	if floor_char == "." and _rng.randf() < 0.25:
 		base = base.lerp(Color(0.48, 0.45, 0.26), _rng.randf_range(0.3, 0.8)) # grama seca
-	var checker := 1.0 if (x + y) % 2 == 0 else 0.975
+	var checker := (1.0 if (x + y) % 2 == 0 else 0.975) * (0.9 + minf(h, 8.0) * 0.035) # mais alto = mais claro
 	_box(p + Vector3(0, -0.1, 0), Vector3(CELL, 0.2, CELL), _vary(base) * checker)
+	if h > 0.15:
+		# coluna de terra/pedra até o chão (encostas, degraus e paredões do relevo)
+		var side := Color(0.4, 0.33, 0.25) if floor_char in [".", "=", ":", ","] else base.darkened(0.3)
+		if c == "#" or floor_char == ";" or h > 3.2:
+			side = Color(0.42, 0.39, 0.35)
+		_box(Vector3(p.x, (h - 0.2 - 0.6) / 2.0, p.z), Vector3(CELL, h - 0.2 + 0.6, CELL), _vary(side, 0.08))
 	match c:
 		"#": _rock(p, x, y)
 		"W": _wall(p, x, y, Color(0.42, 0.27, 0.16), true)
@@ -152,6 +168,7 @@ func _cell(x: int, y: int, c: String) -> void:
 		".": _grass(p)
 		":": _crops(p, x, y)
 		"_", "+", "S": _planks(p, x, y)
+		";": _ledge(p, x, y)
 		",": if _rng.randf() < 0.03: _box(p + Vector3(_rng.randf_range(-0.6, 0.6), 0.05, _rng.randf_range(-0.6, 0.6)), Vector3(0.3, 0.1, 0.2), Color(0.95, 0.9, 0.8)) # conchas
 
 func _floor_under(x: int, y: int, c: String) -> String:
@@ -172,7 +189,27 @@ func _rock(p: Vector3, x: int, y: int) -> void:
 	if _rng.randf() < 0.2:
 		_box(p + Vector3(0, h + 0.05, 0), Vector3(1.6, 0.1, 1.6), Color(0.3, 0.42, 0.22)) # musgo
 
+## Borda estreita do penhasco: pedra rachada e pedrinhas soltas.
+func _ledge(p: Vector3, x: int, y: int) -> void:
+	_box(p + Vector3(0, 0.02, 0), Vector3(0.1, 0.03, CELL * 0.9), Color(0.25, 0.23, 0.2), 0.3)
+	if _rng.randf() < 0.5:
+		_box(p + Vector3(_rng.randf_range(-0.6, 0.6), 0.1, _rng.randf_range(-0.7, 0.7)), Vector3(0.3, 0.2, 0.25), Color(0.5, 0.47, 0.42))
+
+## Torre do farol em ruínas: paredes altas, quebradas em alturas diferentes.
+func _tower_wall(p: Vector3, x: int, y: int) -> void:
+	var col := _vary(Color(0.78, 0.76, 0.7), 0.05)
+	var top := _rng.randf_range(2.5, 6.5) if (x + y) % 3 != 0 else _rng.randf_range(0.8, 2.0)
+	_box(p + Vector3(0, top / 2.0, 0), Vector3(CELL, top, CELL), col)
+	# faixas vermelhas de farol
+	for k in int(top / 2.2):
+		_box(p + Vector3(0, 1.2 + k * 2.2, 0), Vector3(CELL + 0.04, 0.5, CELL + 0.04), Color(0.7, 0.2, 0.17))
+	if _rng.randf() < 0.4:
+		_box(p + Vector3(_rng.randf_range(-0.5, 0.5), top + 0.25, _rng.randf_range(-0.5, 0.5)), Vector3(0.8, 0.5, 0.7), col.darkened(0.1), _rng.randf())
+
 func _wall(p: Vector3, x: int, y: int, col: Color, wood: bool) -> void:
+	if not wood and _in_farol(x, y):
+		_tower_wall(p, x, y)
+		return
 	var c := _vary(col, 0.05)
 	_box(p + Vector3(0, ALTURA / 2.0, 0), Vector3(CELL, ALTURA, CELL), c)
 	if wood:

@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Novo herói: CEO das Apostas (habilidades custam moedas)", "Dificuldades: Médio, Difícil, Pesadelo e Assustador",
-	"Tab abre o menu do herói · teclas configuráveis", "Retratos novos do Palito e do Mestre do Tatame"]
+const NOVIDADES := ["Capítulo 1 — Ilha da Fome, Ato 1: mapa aberto com objetivos e puzzles", "Relevo: morro do farol, penhascos, vila em degraus e colinas",
+	"Puzzles: manivelas, sinos, espantalhos, moinho, lampiões e alavancas", "6 registros secretos para quem explorar"]
 
 var main: Node
 var message := ""

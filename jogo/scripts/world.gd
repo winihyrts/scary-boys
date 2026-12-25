@@ -28,6 +28,10 @@ var _ready_peers: Dictionary = {}
 var _started := false
 var terreno := "" # "ilha": mapa aberto com terreno (Ilha da Fome) em vez de masmorra
 var missao: Node3D # objetivos e puzzles do ato (missao_ato.gd)
+var _relevo := PackedFloat32Array() # altura de cada célula (m), só no mapa aberto
+var _rel_w := 0
+const RELEVO_ALT := "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+const RELEVO_ANDA := "WPT|X~#" # o que não se anda por cima (a altura dessas células é a do chão em volta)
 var _ended := false
 var _next_id := 0
 var _check_timer := 0.0
@@ -99,6 +103,7 @@ func _ready() -> void:
 	dificuldade = 0 if hub else Net.dificuldade
 	_rows = PackedStringArray(chapter.get("mapa", []))
 	terreno = str(chapter.get("terreno", ""))
+	_load_relevo()
 	_build_environment()
 	_build_level()
 
@@ -130,7 +135,59 @@ func _ready() -> void:
 # ---------- Montagem do mapa ----------
 
 func _cell_center(cell: Vector2i) -> Vector3:
-	return Vector3(cell.x * CELL + CELL / 2.0, 0, cell.y * CELL + CELL / 2.0)
+	return Vector3(cell.x * CELL + CELL / 2.0, cell_h(cell.x, cell.y), cell.y * CELL + CELL / 2.0)
+
+# ---------- Relevo (mapa aberto) ----------
+
+func _load_relevo() -> void:
+	var rows: Array = chapter.get("relevo", [])
+	if rows.is_empty():
+		return
+	_rel_w = str(rows[0]).length()
+	_relevo.resize(_rel_w * rows.size())
+	for y in rows.size():
+		var r := str(rows[y])
+		for x in _rel_w:
+			_relevo[y * _rel_w + x] = maxf(0.0, RELEVO_ALT.find(r[x]) * 0.25) if x < r.length() else 0.0
+
+## Altura do chão numa célula (0 fora do mapa aberto).
+func cell_h(x: int, y: int) -> float:
+	if _relevo.is_empty() or x < 0 or y < 0 or x >= _rel_w or y * _rel_w + x >= _relevo.size():
+		return 0.0
+	return _relevo[y * _rel_w + x]
+
+## Altura do chão num ponto, suave entre as células (rampas). Células que bloqueiam usam a altura da célula onde se está.
+func ground_y(pos: Vector3) -> float:
+	if _relevo.is_empty():
+		return 0.0
+	var fx := pos.x / CELL - 0.5
+	var fz := pos.z / CELL - 0.5
+	var x0 := floori(fx)
+	var z0 := floori(fz)
+	var tx := fx - x0
+	var tz := fz - z0
+	var here := cell_h(floori(pos.x / CELL), floori(pos.z / CELL))
+	var hs := []
+	for k in 4:
+		var cx := x0 + (k % 2)
+		var cz := z0 + (k / 2)
+		var c := _cell_at_raw(cx, cz)
+		var h := cell_h(cx, cz)
+		if RELEVO_ANDA.contains(c) or absf(h - here) > 0.75:
+			h = here
+		hs.append(h)
+	return lerpf(lerpf(hs[0], hs[1], tx), lerpf(hs[2], hs[3], tx), tz)
+
+func _cell_at_raw(x: int, y: int) -> String:
+	if y < 0 or y >= _rows.size() or x < 0 or x >= _rows[y].length():
+		return "#"
+	return _rows[y][x]
+
+## Borda estreita do penhasco: anda bem devagar, colado na pedra.
+func terrain_speed(pos: Vector3) -> float:
+	if terreno == "":
+		return 1.0
+	return 0.45 if _cell_at_raw(floori(pos.x / CELL), floori(pos.z / CELL)) == ";" else 1.0
 
 func _cell_at(x: int, y: int) -> String:
 	if y < 0 or y >= _rows.size() or x < 0 or x >= _rows[y].length():
@@ -1063,7 +1120,8 @@ func mouse_ground() -> Vector3:
 	var mouse := get_viewport().get_mouse_position()
 	var from := camera.project_ray_origin(mouse)
 	var dir := camera.project_ray_normal(mouse)
-	var hit = Plane(Vector3.UP, 0.0).intersects_ray(from, dir)
+	var level := local_player.position.y if terreno != "" and is_instance_valid(local_player) else 0.0
+	var hit = Plane(Vector3.UP, level).intersects_ray(from, dir)
 	return hit if hit != null else Vector3.ZERO
 
 func has_line_of_sight(from: Vector3, to: Vector3) -> bool:

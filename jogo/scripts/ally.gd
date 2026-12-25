@@ -256,7 +256,7 @@ func _think(delta: float) -> void:
 	velocity = move * stats["speed"]
 	velocity.y = 0
 	move_and_slide()
-	position.y = 0
+	position.y = world.ground_y(position)
 
 func _nearest_enemy(reach: float) -> Node3D:
 	var best: Node3D = null

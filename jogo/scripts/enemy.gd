@@ -802,7 +802,7 @@ func _think(delta: float) -> void:
 		_beam_tick(delta)
 		velocity = _knock
 		move_and_slide()
-		position.y = 0
+		position.y = world.ground_y(position)
 		return
 	_pick_target()
 	if is_boss():
@@ -892,7 +892,7 @@ func _think(delta: float) -> void:
 	if world.zones.size() > 0 and not world.in_zone("parede", position) and world.in_zone("parede", position + velocity * 0.12):
 		velocity = Vector3.ZERO # Joelheira de Barricada: parede segura os monstros
 	move_and_slide()
-	position.y = 0
+	position.y = world.ground_y(position)
 
 func _target_radius() -> float:
 	return 0.4
@@ -1616,7 +1616,7 @@ func _dash_tick(delta: float) -> void:
 	_dash_time -= delta
 	velocity = _dash_dir * _dash_speed
 	move_and_slide()
-	position.y = 0
+	position.y = world.ground_y(position)
 	var hit_radius := radius + 0.8
 	for p in get_tree().get_nodes_in_group("players"):
 		if p.downed or _dash_hit.has(p.peer_id) or p.position.distance_to(position) > hit_radius:
@@ -1845,7 +1845,7 @@ func _shove_tick(delta: float) -> void:
 	var before := position
 	velocity = _shove_dir * SHOVE_SPEED
 	move_and_slide()
-	position.y = 0
+	position.y = world.ground_y(position)
 	var moved: float = Vector3(position.x - before.x, 0, position.z - before.z).length()
 	_shove_left -= step
 	if moved < step * 0.3 and is_on_wall():

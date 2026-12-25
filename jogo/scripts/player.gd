@@ -543,6 +543,7 @@ func _control(delta: float) -> void:
 		var speed_mult: float = (kit.speed_mult() if kit else 1.0) * (1.0 + Itens.stat(character_id, "velocidade") + buff("velocidade")) * Prog.speed_mult(character_id) * Dev.speed()
 		if _slow_time > 0:
 			speed_mult *= 0.5
+		speed_mult *= world.terrain_speed(position) # borda do penhasco: se esgueirando
 		var wanted := move.limit_length(1.0) * SPEED * speed_mult
 		var rate := ACCEL if wanted.length() > _walk_vel.length() else DECEL
 		_walk_vel = _walk_vel.move_toward(wanted, rate * delta)
@@ -554,7 +555,7 @@ func _control(delta: float) -> void:
 	velocity += _knock
 	velocity.y = 0
 	move_and_slide()
-	position.y = 0
+	position.y = world.ground_y(position) # relevo do mapa aberto (masmorra = 0)
 
 	_combat_time = max(0.0, _combat_time - delta)
 	_update_facing(move, delta)
@@ -1123,6 +1124,7 @@ func respawn_at(pos: Vector3) -> void:
 	if not is_multiplayer_authority() or Net.sender_id() != 1:
 		return
 	position = pos
+	position.y = world.ground_y(pos)
 	velocity = Vector3.ZERO
 	dash_velocity = Vector3.ZERO
 	downed = false

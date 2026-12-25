@@ -7,12 +7,18 @@
 ## Letras do terreno ("terreno": "ilha"):
 ##   ~ água · , areia · . grama · = estrada de terra · - calçamento · _ tábuas · : plantação · + portão (chão)
 ##   # rocha · W parede de madeira · P parede de pedra · T árvore · | cerca · X caixotes/feno/barracas · S início
+##   ; borda estreita do penhasco (anda devagar, se esgueirando)
+## Relevo ("relevo"): uma letra por célula = altura em passos de 0,25 m (0-9, A-Z, a-z).
 import json, sys, random, collections, itertools, math
 
 W, H = 214, 176
 R = random.Random(20261225)
 g = [['~'] * W for _ in range(H)]
 BLOCK = set('#WPT|X~')
+DOORS = []
+FIX = {}      # alturas fixas (rampas, mirantes, borda do penhasco, torre do farol)
+FAROL = [7, 119, 15, 128]
+HILLS = [(165, 48, 11, 2.5), (195, 66, 11, 2.5), (192, 110, 9, 2.0)]   # colinas dos espantalhos  # retângulo da torre do farol (paredes altas e quebradas)
 
 def inside(x, y):
     return 0 <= x < W and 0 <= y < H
@@ -55,6 +61,8 @@ def house(x0, y0, w, h, door, wall='W', floor='_', door_w=2):
     frame(x0, y0, x0 + w - 1, y0 + h - 1, wall)
     side, pos = door
     for k in range(door_w):
+        DOORS.append((x0 + pos + k if side in 'ns' else (x0 if side == 'o' else x0 + w - 1),
+                      y0 + pos + k if side in 'ol' else (y0 if side == 'n' else y0 + h - 1), side))
         if side == 's': put(x0 + pos + k, y0 + h - 1, floor)
         if side == 'n': put(x0 + pos + k, y0, floor)
         if side == 'o': put(x0, y0 + pos + k, floor)
@@ -158,7 +166,27 @@ for k in range(4):
 # morro do farol: rochas com trilha sinuosa
 rect(6, 118, 22, 140, '#')
 line([(20, 146), (18, 140), (13, 137), (16, 132), (11, 129), (12, 127)], 2.2, ',')
-house(8, 120, 8, 8, ('s', 3), wall='P', floor='-')
+# torre do farol em ruínas (paredes x7..15, y119..128): saguão embaixo, rampa subindo pelo lado leste e topo a oeste
+HF = 6.0  # altura do alto do morro
+rect(7, 119, 15, 128, 'P')
+rect(8, 127, 14, 127, '-')                         # saguão (entrada pelo sul)
+put(11, 128, '-'); put(12, 128, '-')
+for i, y in enumerate(range(126, 119, -1)):          # rampa leste subindo pro norte
+    put(14, y, '-'); FIX[(14, y)] = HF + 0.5 * (i + 1)
+for i, x in enumerate(range(13, 7, -1)):             # topo: corredor oeste subindo até o mirante do farol
+    put(x, 120, '-'); FIX[(x, 120)] = min(HF + 4.0 + 0.5 * (i + 1), HF + 6.0)
+put(8, 121, '-'); put(9, 121, '-'); FIX[(8, 121)] = HF + 6.0; FIX[(9, 121)] = HF + 6.0
+for x in range(8, 15):
+    FIX[(x, 127)] = HF
+FIX[(11, 128)] = HF; FIX[(12, 128)] = HF
+# porta dos fundos do saguão pro penhasco oeste
+put(7, 127, '-'); FIX[(7, 127)] = HF
+# penhasco oeste: borda estreita subindo da praia até a porta dos fundos do farol
+rect(3, 116, 5, 152, '~')
+rect(7, 129, 9, 147, '#')
+for i, y in enumerate(range(148, 126, -1)):
+    put(6, y, ';'); FIX[(6, y)] = round(min(HF, 0.28 * i) * 4) / 4
+rect(6, 148, 9, 149, ','); FIX[(6, 148)] = 0.0
 # armazém do peixe com labirinto de caixotes
 house(22, 131, 16, 14, ('s', 7), wall='P', floor='_')
 for (x, y) in [(24, 133), (25, 133), (26, 133), (27, 133), (30, 135), (30, 136), (30, 137), (33, 133), (33, 134),
@@ -209,6 +237,7 @@ for (x, y) in houses_s:
     house(x, y, 9, 8, ('n', 3))
 house(104, 115, 8, 9, ('s', 3))                   # casa da família do poço
 house(138, 127, 8, 7, ('o', 2))                   # adega (fim do rastro)
+gate('adega', 138, 129, 138, 130)                 # porta da adega (abre com os sinos)
 for (x, y) in [(140, 128), (141, 128), (143, 131), (143, 132)]:
     put(x, y, 'X')
 # galpão de redes na praia
@@ -229,6 +258,16 @@ house(124, 131, 11, 8, ('o', 3))
 for (x, y) in [(126, 133), (127, 133), (131, 135), (132, 136), (129, 137)]:
     put(x, y, 'X')
 blob(97, 130, 3, 'T', on='.')
+# mirante da vila: plataforma de tábuas na encosta, com rampa (caminho opcional)
+rect(114, 104, 121, 111, '#')
+rect(116, 106, 119, 109, '_')
+frame(115, 105, 120, 110, '|')
+for i, y in enumerate((112, 111, 110)):
+    put(117, y, '_'); put(118, y, '_'); FIX[(117, y)] = 4.0 + 0.5 * i; FIX[(118, y)] = 4.0 + 0.5 * i
+for y in range(106, 110):
+    for x in range(116, 120):
+        FIX[(x, y)] = 5.5
+rect(117, 113, 118, 117, '=')
 blob(140, 120, 2, 'T', on='.')
 scatter(78, 113, 147, 162, 'T', 0.02)
 forest(78, 113, 147, 160, thr=0.66, seed=2)
@@ -281,6 +320,21 @@ frame(170, 136, 182, 146, '|')                      # curral vazio
 for (x, y) in [(170, 140), (170, 141), (176, 136), (177, 136)]:
     put(x, y, '.')
 house(196, 138, 7, 6, ('n', 2))                     # casinha do caseiro
+# penhasco leste: paredão de rocha e uma borda estreita junto ao mar, da praia até a gruta do contrabandista
+rect(206, 96, 213, 140, '~')
+rect(201, 99, 204, 136, '#')
+for i, y in enumerate(range(137, 100, -1)):
+    put(205, y, ';'); FIX[(205, y)] = 0.5 + 0.25 * (i % 3 == 0)
+rect(203, 137, 207, 141, ',')
+rect(201, 99, 205, 102, ','); frame(200, 98, 205, 103, '#'); put(205, 101, ','); put(205, 100, ',')
+for y in (102, 103):
+    put(205, y, ';'); FIX[(205, y)] = 0.5
+for y in range(99, 103):
+    for x in range(201, 206):
+        FIX[(x, y)] = 0.5
+# mirante do penhasco (no alto, olhando o mar): plataforma com rampa
+rect(196, 104, 200, 109, '_'); frame(195, 103, 200, 110, '|')
+put(195, 108, '_'); put(194, 108, '_'); put(193, 108, '_')
 scatter(153, 6, 207, 150, 'T', 0.02)
 forest(153, 6, 207, 150, thr=0.6, seed=3)
 
@@ -373,8 +427,17 @@ for (x0, y0, x1, y1) in [(134, 10, 143, 22), (134, 26, 143, 40), (88, 40, 110, 4
     rect(x0, y0, x1, y1, ':')
     frame(x0, y0, x1, y1, '|')
     put(x0, y0 + 3, ':'); put(x0, y0 + 4, ':')
+put(99, 40, ':'); put(100, 40, ':'); rect(99, 38, 100, 39, '='); line([(85, 46), (111, 46)], 1, 'T', only=set('.'))
 scatter(75, 36, 145, 46, 'T', 0.05)
 forest(75, 0, 145, 46, thr=0.7, seed=6)
+
+# portas livres: nada de árvore bloqueando a frente das casas
+for (dx0, dy0, side) in DOORS:
+    ox, oy = {'n': (0, -1), 's': (0, 1), 'o': (-1, 0), 'l': (1, 0)}[side]
+    for k in (1, 2):
+        cx, cy = dx0 + ox * k, dy0 + oy * k
+        if inside(cx, cy) and g[cy][cx] == 'T':
+            g[cy][cx] = '.'
 
 # ---------------------------------------------------------------- objetos, etapas e textos
 OBJ = []
@@ -417,7 +480,10 @@ registro(2, 14, 165)
 obj('fogueira', 'fogo_cais', 40, 152, 'Fogueira do cais')
 obj('investigar', 'capitania', 51, 129, 'Mesa da capitania', grupo='capitania',
     texto='Livro de registros da capitania, última anotação: "Por ordem do novo responsável, a ponte levadiça fica erguida. As três manivelas foram escondidas: uma no farol, uma no armazém do peixe e uma no pátio das redes."')
-obj('coletar', 'manivela_farol', 11, 122, 'Manivela de ferro', grupo='manivela', texto='Uma manivela de ferro, presa atrás do espelho do farol.')
+obj('coletar', 'manivela_farol', 8, 121, 'Manivela de ferro', grupo='manivela', texto='Lá no alto do farol destruído, presa atrás do espelho quebrado. Dá pra ver a ilha inteira daqui!')
+obj('deco_texto', 'topo_farol', 9, 120, 'Topo do farol', texto='O vento sopra forte aqui em cima. A lente gigante do farol está rachada, e há um mecanismo estranho, enferrujado, ao lado dela... (talvez sirva pra alguma coisa um dia)')
+obj('deco_texto', 'placa_penhasco', 7, 148, 'Placa gasta', texto='"Trilha dos faroleiros — só para quem tem pé firme. Vá devagar, colado na pedra."')
+obj('comida', 'comida_borda_oeste', 6, 136, 'Comida')
 obj('coletar', 'manivela_peixe', 26, 135, 'Manivela de ferro', grupo='manivela', texto='Escondida entre caixas de peixe podre. Que cheiro!')
 obj('coletar', 'manivela_redes', 68, 137, 'Manivela de ferro', grupo='manivela', texto='Enrolada numa rede de pesca velha.')
 obj('usar', 'mecanismo_ponte', 70, 142, 'Mecanismo da ponte', texto='Você encaixa as três manivelas e gira. A ponte levadiça desce rangendo.')
@@ -439,18 +505,39 @@ obj('morador', 'morador_lia', 141, 153, 'Seu Joca, o pescador', grupo='moradores
 obj('morador', 'morador_poco', 113, 136, 'Dona Cida', grupo='moradores_vila',
     texto='"Me escondi atrás do poço quando a carroça passou. Os sacos iam rasgando e soltando farinha pelo caminho."')
 obj('morador', 'morador_beco', 129, 135, 'Pedrinho', grupo='moradores_vila',
-    texto='"Eu vi! O guarda trancou a porteira do leste e guardou a chave na adega. Ele achou que ninguém tava olhando."')
-rastro_vila = [(108, 151), (108, 145), (115, 141), (122, 138), (122, 130), (128, 126), (134, 128), (139, 129), (140, 131)]
+    texto='"Eu vi! O guarda guardou a chave da porteira na adega e trancou com o segredo dos sinos. Os sinos tocam de baixo pra cima: primeiro o da praia, depois o da praça, e por último o do terraço alto."')
+rastro_vila = [(108, 151), (108, 145), (115, 141), (122, 138), (122, 130), (128, 126), (134, 128), (136, 130)]
 for i, (x, y) in enumerate(rastro_vila):
-    obj('rastro', 'rastro_vila_%d' % (i + 1), x, y, 'Migalhas e farinha' if i < len(rastro_vila) - 1 else 'Chave da porteira',
+    last = i == len(rastro_vila) - 1
+    obj('rastro', 'rastro_vila_%d' % (i + 1), x, y, 'Porta da adega' if last else 'Migalhas e farinha',
         grupo='rastro_vila', ordem=i + 1,
-        texto='As migalhas continuam...' if i < len(rastro_vila) - 1 else 'Atrás dos barris da adega: sacos rasgados e a chave da porteira leste!')
+        texto='As migalhas entram por baixo da porta da adega... trancada. Tem três sinos pintados na madeira.' if last else 'As migalhas continuam...')
+# sinos dos terraços (a vila desce em degraus até a praia): tocar de baixo pra cima abre a adega
+obj('sino', 'sino_praia', 112, 158, 'Sino da praia', grupo='sinos', simbolo='praia')
+obj('sino', 'sino_praca', 119, 129, 'Sino da praça', grupo='sinos', simbolo='praca')
+obj('sino', 'sino_terraco', 116, 118, 'Sino do terraço alto', grupo='sinos', simbolo='terraco')
+obj('coletar', 'chave_adega', 142, 131, 'Chave da porteira', grupo='chave', texto='Atrás dos barris da adega: sacos rasgados e a chave da porteira leste!')
+obj('bau', 'bau_mirante_vila', 118, 107, 'Baú')
+obj('deco_texto', 'mirante_vila', 117, 108, 'Mirante da vila', texto='Daqui de cima dá pra ver os telhados descendo até a praia, o porto e a torre quebrada do farol.')
 obj('usar', 'fechadura_porteira', 146, 131, 'Fechadura da porteira', texto='A chave gira. A porteira dos campos se abre.')
 obj('fogueira', 'fogo_praca', 106, 137, 'Fogueira da praça')
 
 # ---- Campos
 registro(4, 160, 138)
 obj('fogueira', 'fogo_campos', 158, 128, 'Fogueira dos campos')
+# espantalhos de guarda nas 3 colinas: precisam olhar pro moinho pra soltar a trava do eixo
+def dir_para(x, y, tx, ty):
+    dx, dy = tx - x, ty - y
+    return (1 if dx > 0 else 3) if abs(dx) > abs(dy) else (2 if dy > 0 else 0)  # 0 norte, 1 leste, 2 sul, 3 oeste
+for k, (hx, hy, _r, _a) in enumerate(HILLS):
+    alvo = dir_para(hx, hy, 183, 21)
+    obj('espantalho', 'espantalho_%d' % (k + 1), hx, hy, 'Espantalho da colina', grupo='espantalhos', alvo=alvo, inicio=(alvo + 1 + k) % 4)
+obj('bau', 'bau_gruta', 203, 100, 'Baú')
+obj('comida', 'comida_gruta', 202, 101, 'Comida')
+obj('deco_texto', 'gruta', 204, 100, 'Gruta do contrabandista', texto='Um esconderijo na pedra, só alcançável pela borda do penhasco. Alguém guardava comida aqui longe dos guardas.')
+obj('deco_texto', 'placa_borda_leste', 205, 136, 'Aviso', texto='"Borda do penhasco: passe colado na pedra e devagar."')
+obj('comida', 'comida_mirante_penhasco', 198, 106, 'Comida')
+obj('deco_texto', 'mirante_penhasco', 197, 107, 'Mirante do penhasco', texto='Lá embaixo, uma borda estreita corre junto do mar até uma gruta...')
 obj('coletar', 'peca_espantalho', 162, 107, 'Engrenagem do moinho', grupo='pecas', texto='Pendurada no espantalho, no meio do labirinto de cercas.')
 obj('coletar', 'peca_galpao', 196, 124, 'Eixo do moinho', grupo='pecas', texto='Largado no fundo do galpão, atrás do feno.')
 obj('coletar', 'peca_pomar', 160, 84, 'Pá do moinho', grupo='pecas', texto='Enterrada até a metade na plantação seca.')
@@ -460,7 +547,7 @@ obj('morador', 'agricultor_feno', 185, 82, 'Dona Rosa, agricultora', grupo='agri
 obj('morador', 'agricultor_ponte', 192, 96, 'Seu Bento', grupo='agricultores',
     texto='"A comporta do lago tá fechada. Mesmo consertado, o moinho só gira se a água correr pelo canal."')
 obj('morador', 'agricultor_curral', 176, 143, 'Tião, o vaqueiro', grupo='agricultores',
-    texto='"As vacas sumiram, o leite sumiu, até o feno eles contaram. As peças do moinho? Uma ficou no espantalho, outra no galpão, outra na plantação seca e a última lá no lago."')
+    texto='"Ah, e os três espantalhos de guarda nas colinas precisam olhar pro moinho, senão a trava do eixo não solta. Os guardas viraram todos de costas!" ... "As vacas sumiram, o leite sumiu, até o feno eles contaram. As peças do moinho? Uma ficou no espantalho, outra no galpão, outra na plantação seca e a última lá no lago."')
 obj('usar', 'moinho', 183, 23, 'Moinho', texto='Você encaixa engrenagem, eixo, pás e correia. O moinho está pronto... falta a água.')
 obj('usar', 'comporta', 170, 25, 'Comporta do lago', texto='A comporta sobe e a água corre pelo canal. As pás do moinho começam a girar! Lá embaixo, a porteira do mercado range e se abre.')
 obj('fogueira', 'fogo_moinho', 180, 28, 'Fogueira do moinho')
@@ -523,7 +610,7 @@ obj('fogueira', 'fogo_patio', 34, 18, 'Fogueira do pátio')
 obj('fogueira', 'fogo_celeiro', 78, 15, 'Fogueira do celeiro')
 
 # comida e baús escondidos (exploração)
-for (x, y) in [(33, 142), (12, 126), (66, 130), (96, 156), (144, 152), (198, 124), (165, 31), (160, 64),
+for (x, y) in [(33, 142), (9, 127), (66, 130), (96, 156), (144, 152), (198, 124), (165, 31), (160, 64),
                (77, 67), (140, 90), (10, 86), (54, 104), (63, 11), (199, 141), (176, 141), (128, 134)]:
     obj('bau', 'bau_%d_%d' % (x, y), x, y, 'Baú')
 for (x, y) in [(44, 140), (88, 142), (118, 141), (170, 128), (175, 70), (186, 30), (120, 85), (100, 95),
@@ -548,10 +635,14 @@ ETAPAS = [
     {'id': 'v1', 'area': 1, 'tipo': 'investigar', 'grupo': 'casas', 'n': 7, 'texto': 'Investigue as 7 casas da vila'},
     {'id': 'v2', 'area': 1, 'tipo': 'moradores', 'grupo': 'moradores_vila', 'n': 3, 'texto': 'Encontre os 3 moradores escondidos'},
     {'id': 'v3', 'area': 1, 'tipo': 'rastro', 'grupo': 'rastro_vila', 'texto': 'Siga o rastro da comida roubada'},
+    {'id': 'v3b', 'area': 1, 'tipo': 'sequencia', 'grupo': 'sinos', 'ordem': ['sino_praia', 'sino_praca', 'sino_terraco'], 'abre': ['adega'],
+     'texto': 'Toque os 3 sinos dos terraços na ordem certa para abrir a adega'},
+    {'id': 'v3c', 'area': 1, 'tipo': 'coletar', 'grupo': 'chave', 'n': 1, 'texto': 'Pegue a chave escondida na adega'},
     {'id': 'v4', 'area': 1, 'tipo': 'usar', 'alvo': 'fechadura_porteira', 'abre': ['porteira_vila'], 'texto': 'Abra a porteira leste com a chave'},
     # Campos
     {'id': 'c2', 'area': 2, 'tipo': 'moradores', 'grupo': 'agricultores', 'n': 3, 'texto': 'Encontre os 3 agricultores escondidos'},
     {'id': 'c3', 'area': 2, 'tipo': 'coletar', 'grupo': 'pecas', 'n': 4, 'texto': 'Recupere as 4 peças do moinho espalhadas pelos campos'},
+    {'id': 'c3b', 'area': 2, 'tipo': 'girar', 'grupo': 'espantalhos', 'texto': 'Vire os 3 espantalhos das colinas para o moinho'},
     {'id': 'c4', 'area': 2, 'tipo': 'usar', 'alvo': 'moinho', 'texto': 'Conserte o moinho no alto do morro'},
     {'id': 'c5', 'area': 2, 'tipo': 'usar', 'alvo': 'comporta', 'abre': ['porteira_mercado'], 'texto': 'Abra a comporta do lago para ligar o moinho'},
     # Mercado
@@ -566,6 +657,82 @@ ETAPAS = [
     {'id': 'a2', 'area': 4, 'tipo': 'alavancas', 'grupo': 'alavancas', 'portoes': GATE_SET, 'texto': 'Abra os 4 portões usando as alavancas dos armazéns'},
     {'id': 'a4', 'area': 5, 'tipo': 'chegar', 'rect': [86, 10, 130, 36], 'texto': 'Entre no Grande Celeiro'},
 ]
+
+# ---------------------------------------------------------------- relevo (alturas em metros)
+def area_target(x, y):
+    """Altura desejada de cada lugar antes de suavizar as encostas."""
+    # morro do farol: sobe em direção à torre
+    d = math.hypot(x - 11, y - 124)
+    if x <= 24 and 114 <= y <= 150:
+        return max(0.0, HF - 0.3 * max(0.0, d - 4))
+    if y >= 116 and x <= 71:                        # porto: quase plano, cais no nível do mar
+        return 0.5 if g[y][x] not in '_S' else 0.0
+    if 77 <= x <= 147 and y >= 111:                 # vila em terraços descendo até a praia
+        if y >= 157: return 0.0
+        if y >= 147: return 1.0
+        if y >= 140: return 1.5
+        if y >= 127: return 2.5
+        return 3.5
+    if x >= 151:                                    # campos: colinas e o morro do moinho
+        base = 1.5 + 1.2 * noise(x * 0.55, y * 0.5, 0.8)
+        base += 4.5 * max(0.0, 1.0 - math.hypot(x - 183, y - 21) / 24.0)
+        for (hx, hy, r, a) in HILLS:
+            base += a * max(0.0, 1.0 - math.hypot(x - hx, y - hy) / r)
+        if math.hypot(x - 163, y - 24) < 9:         # bacia do lago
+            base = min(base, 1.0)
+        return max(0.5, base)
+    if 73 <= x <= 147 and 50 <= y <= 110:           # mercado num platô
+        return 2.0
+    if 73 <= x <= 147 and y < 50:                   # Grande Celeiro no alto
+        return 3.0
+    if x <= 69 and y < 58:                          # pátio dos celeiros
+        return 1.5
+    return 1.0                                      # armazéns
+
+FIX[(193, 108)] = 3.5; FIX[(194, 108)] = 4.0; FIX[(195, 108)] = 4.5
+for yy in range(104, 110):
+    for xx in range(196, 201):
+        FIX[(xx, yy)] = 5.0
+
+def walk(x, y):
+    return inside(x, y) and g[y][x] not in BLOCK
+
+def q(v, step=0.5):
+    return round(v / step) * step
+
+HT = [[0.0] * W for _ in range(H)]
+for y in range(H):
+    for x in range(W):
+        if (x, y) in FIX:
+            HT[y][x] = FIX[(x, y)]
+        elif g[y][x] == '~':
+            HT[y][x] = 0.0
+        else:
+            HT[y][x] = q(area_target(x, y))
+# encostas: entre duas células andáveis vizinhas a diferença é no máximo 0,5 m (rampa); só desce
+changed = True
+while changed:
+    changed = False
+    for y in range(H):
+        for x in range(W):
+            if not walk(x, y):
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if walk(x + dx, y + dy) and HT[y][x] > HT[y + dy][x + dx] + 0.5:
+                    HT[y][x] = HT[y + dy][x + dx] + 0.5
+                    changed = True
+# o que bloqueia fica na altura do chão mais alto em volta (paredões do morro e do penhasco usam o morro)
+for y in range(H):
+    for x in range(W):
+        if walk(x, y):
+            continue
+        nb = [HT[y + dy][x + dx] for dx in (-1, 0, 1) for dy in (-1, 0, 1) if walk(x + dx, y + dy)]
+        if g[y][x] == '~':
+            HT[y][x] = min(nb) if nb else 0.0          # nível da água = chão mais baixo em volta
+        else:
+            HT[y][x] = max(nb + [q(area_target(x, y)) if g[y][x] == '#' else 0.0])
+ALT = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+RELEVO = [''.join(ALT[min(len(ALT) - 1, max(0, int(round(HT[y][x] / 0.25))))] for x in range(W)) for y in range(H)]
 
 if '--png' in sys.argv:
     from PIL import Image, ImageDraw
@@ -680,12 +847,34 @@ for st in ETAPAS:
         left.remove(best[1])
         taken += 1
         inter += 1
-    extra_s += {'ler': 30, 'sequencia': 70, 'alavancas': 120, 'moradores': 10, 'investigar': 8, 'usar': 6}.get(st['tipo'], 4)
+    extra_s += {'girar': 40, 'ler': 30, 'sequencia': 70, 'alavancas': 120, 'moradores': 10, 'investigar': 8, 'usar': 6}.get(st['tipo'], 4)
     for k in st.get('abre', []):
         closed.discard(k)
     if st['tipo'] == 'alavancas':
         for k in st['portoes']:
             closed.discard(k)
+
+# no fim, com tudo aberto, todo lugar andável do mapa precisa ser alcançável
+seen_all = reachable(set())
+lost = [(x, y) for y in range(H) for x in range(W) if walk(x, y) and (x, y) not in seen_all]
+if lost:
+    # bolsões pequenos (entre árvores e pedras) viram mato; grandes são erro de desenho
+    comp = []
+    left = set(lost)
+    while left:
+        a = left.pop(); grp = [a]; st_ = [a]
+        while st_:
+            cx, cy = st_.pop()
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nb = (cx + dx, cy + dy)
+                if nb in left:
+                    left.discard(nb); grp.append(nb); st_.append(nb)
+        comp.append(grp)
+    for grp in comp:
+        if len(grp) > 12:
+            ERROS.append('lugar sem acesso: %d células perto de %s' % (len(grp), grp[0]))
+    if '--ver-bolsoes' in sys.argv:
+        print([(len(c), c[0]) for c in comp])
 
 if ERROS:
     print('\n'.join(sorted(set(ERROS))))
@@ -727,6 +916,8 @@ ATO1 = {
     ],
     'legenda': '~ água · , areia · . grama · = estrada · - calçamento · _ tábuas · : plantação · + portão · # rocha · W madeira · P pedra · T árvore · | cerca · X caixotes · S início',
     'missao': {'areas': AREAS, 'objetos': OBJ, 'etapas': ETAPAS, 'portoes': GATES},
+    'farol': FAROL,
+    'relevo': RELEVO,
     'mapa': rows,
 }
 

@@ -197,7 +197,7 @@ func _objs_of_step(i: int) -> Array:
 		"sequencia":
 			for id in st["ordem"]:
 				out.append(objs[str(id)])
-		"alavancas", "investigar", "coletar", "moradores", "rastro":
+		"alavancas", "investigar", "coletar", "moradores", "rastro", "girar":
 			for id in objs:
 				if str(objs[id].get("grupo", "")) == str(st.get("grupo", "")):
 					out.append(objs[id])
@@ -216,7 +216,7 @@ func area_at(pos: Vector3) -> int:
 	return -1
 
 func cell_pos(o: Dictionary) -> Vector3:
-	return Vector3(float(o["cel"][0]) * CELL + CELL / 2.0, 0, float(o["cel"][1]) * CELL + CELL / 2.0)
+	return world._cell_center(Vector2i(int(o["cel"][0]), int(o["cel"][1])))
 
 func current() -> Dictionary:
 	return etapas[step] if step < etapas.size() else {}
@@ -242,12 +242,32 @@ func _step_done(i: int) -> bool:
 			var c: Array = _group_count(str(st["grupo"]))
 			return int(c[0]) >= int(c[1])
 		"sequencia", "chegar": return feito.has(str(st["id"]))
+		"girar":
+			for o in _objs_of_step(i):
+				if giro(str(o["id"])) != int(o["alvo"]):
+					return false
+			return true
 		"alavancas":
 			for gname in st["portoes"]:
 				if not abertos.has(str(gname)):
 					return false
 			return true
 	return false
+
+## Pra onde o espantalho olha (0 norte, 1 leste, 2 sul, 3 oeste).
+func giro(id: String) -> int:
+	return int(feito.get("giro:" + id, int(objs[id].get("inicio", 0)))) % 4
+
+@rpc("authority", "reliable")
+func _ring(id: String) -> void:
+	Som.play("abrir_bau", cell_pos(objs[id]), 1.0, 0.0)
+	var n: Node3D = _nodes.get(id)
+	var bell := n.get_node_or_null("Sino") as Node3D if n else null
+	if bell:
+		var tw := create_tween()
+		tw.tween_property(bell, "rotation:z", 0.6, 0.12)
+		tw.tween_property(bell, "rotation:z", -0.45, 0.22)
+		tw.tween_property(bell, "rotation:z", 0.0, 0.3)
 
 ## Próxima migalha do rastro (a de menor ordem que falta).
 func _next_trail(grupo: String) -> String:
@@ -284,8 +304,10 @@ func _interactable(id: String) -> bool:
 			return not feito.has(id)
 		"rastro":
 			return not feito.has(id) and _next_trail(str(o["grupo"])) == id
-		"lampiao":
+		"lampiao", "sino":
 			return not feito.has(str(etapas[etapa_de[id]]["id"])) if etapa_de.has(id) else false
+		"espantalho":
+			return etapa_de.has(id) and not _step_done(etapa_de[id])
 		"alavanca":
 			return etapa_de.has(id) and not _step_done(etapa_de[id])
 	return false
@@ -306,7 +328,7 @@ func nearest(pos: Vector3) -> String:
 # ---------- Interação ----------
 
 const VERBO := {"registro": "Ler", "deco_texto": "Ler", "investigar": "Investigar", "coletar": "Pegar", "morador": "Falar com",
-	"rastro": "Examinar", "usar": "Usar", "lampiao": "Acender", "alavanca": "Puxar", "alavanca_atalho": "Puxar"}
+	"rastro": "Examinar", "usar": "Usar", "lampiao": "Acender", "sino": "Tocar", "espantalho": "Girar", "alavanca": "Puxar", "alavanca_atalho": "Puxar"}
 
 func interact() -> void:
 	if _reader and _reader.visible:
@@ -380,10 +402,24 @@ func _request(id: String) -> void:
 		"alavanca_atalho":
 			abertos[str(o["portao"])] = true
 			msg = str(o.get("texto", ""))
-		"lampiao":
-			var st: Dictionary = etapas[etapa_de[id]]
+		"espantalho":
 			if etapa_de[id] != step:
-				Net.call_peer(self, who, "_feedback", ["Um lampião apagado. Deve haver uma ordem certa pra acender...", "", false])
+				Net.call_peer(self, who, "_feedback", ["Um espantalho velho, virado de costas pro moinho...", "", false])
+				return
+			var d := (giro(id) + 1) % 4
+			feito["giro:" + id] = d
+			var certos := 0
+			for o2 in _objs_of_step(step):
+				if giro(str(o2["id"])) == int(o2["alvo"]):
+					certos += 1
+			msg = "O espantalho range e gira. (%d de %d olhando pro moinho)" % [certos, _objs_of_step(step).size()]
+			if certos == _objs_of_step(step).size():
+				msg = "Os três espantalhos encaram o moinho. Lá no alto, a trava do eixo solta com um estalo!"
+		"lampiao", "sino":
+			var st: Dictionary = etapas[etapa_de[id]]
+			var sino := tipo == "sino"
+			if etapa_de[id] != step:
+				Net.call_peer(self, who, "_feedback", ["Um sino velho. Deve ter um jeito certo de tocar..." if sino else "Um lampião apagado. Deve haver uma ordem certa pra acender...", "", false])
 				return
 			if id in seq:
 				return
@@ -391,12 +427,14 @@ func _request(id: String) -> void:
 			var ordem: Array = st["ordem"]
 			if str(ordem[seq.size() - 1]) != id:
 				seq.clear()
-				msg = "Os lampiões se apagam... essa não era a ordem certa."
+				msg = "O som se perde... essa não era a ordem certa." if sino else "Os lampiões se apagam... essa não era a ordem certa."
 			elif seq.size() == ordem.size():
 				feito[str(st["id"])] = true
-				msg = "Os quatro lampiões brilham juntos. Um mecanismo estala no portão dos fundos!"
+				msg = "Os três sinos ecoam pela vila. A porta da adega destranca!" if sino else "Os quatro lampiões brilham juntos. Um mecanismo estala no portão dos fundos!"
 			else:
-				msg = "%s aceso (%d/%d)." % [str(o["nome"]), seq.size(), ordem.size()]
+				msg = "%s: %s (%d/%d)." % [str(o["nome"]), "Blém!" if sino else "aceso", seq.size(), ordem.size()]
+			if sino:
+				Net.call_all(self, "_ring", [id])
 		"alavanca":
 			var mexeu := []
 			for gname in o["alterna"]:
@@ -571,7 +609,7 @@ func guide_target(from: Vector3) -> Variant:
 	var best_d := 1e9
 	for o in _objs_of_step(step):
 		var id := str(o["id"])
-		if not _interactable(id) or (tipo == "lampiao" and id in seq):
+		if not _interactable(id) or id in seq:
 			continue
 		if tipo == "sequencia" and id in seq:
 			continue
@@ -618,6 +656,12 @@ func objective_text() -> String:
 			txt += " (%d/%d)" % [c[0], c[1]]
 		"sequencia":
 			txt += " (%d/%d)" % [seq.size(), (cur["ordem"] as Array).size()]
+		"girar":
+			var ok := 0
+			for o in _objs_of_step(step):
+				if giro(str(o["id"])) == int(o["alvo"]):
+					ok += 1
+			txt += " (%d/%d)" % [ok, _objs_of_step(step).size()]
 		"alavancas":
 			var n := 0
 			for gname in cur["portoes"]:
@@ -764,6 +808,32 @@ func _build_obj(o: Dictionary) -> void:
 			l.visible = false
 			n.add_child(l)
 			_lights[id] = l
+		"sino":
+			var wood := Color(0.42, 0.28, 0.16)
+			_cube(n, Vector3(0.2, 2.6, 0.2), Vector3(-0.8, 1.3, 0), wood)
+			_cube(n, Vector3(0.2, 2.6, 0.2), Vector3(0.8, 1.3, 0), wood)
+			_cube(n, Vector3(1.9, 0.22, 0.25), Vector3(0, 2.55, 0), wood.darkened(0.2))
+			var pivot := Node3D.new()
+			pivot.name = "Sino"
+			pivot.position = Vector3(0, 2.45, 0)
+			n.add_child(pivot)
+			_cube(pivot, Vector3(0.7, 0.7, 0.7), Vector3(0, -0.45, 0), Color(0.78, 0.6, 0.22), 0.25)
+			_cube(pivot, Vector3(0.9, 0.15, 0.9), Vector3(0, -0.8, 0), Color(0.7, 0.52, 0.18))
+			var marca := {"praia": Color(0.85, 0.78, 0.5), "praca": Color(0.6, 0.6, 0.58), "terraco": Color(0.45, 0.62, 0.35)}
+			_cube(n, Vector3(0.5, 0.5, 0.08), Vector3(-0.8, 1.2, 0.14), marca.get(str(o.get("simbolo", "")), Color.WHITE))
+		"espantalho":
+			_cube(n, Vector3(1.6, 0.4, 1.6), Vector3(0, 0.2, 0), Color(0.6, 0.48, 0.3)) # base de feno
+			var rot := Node3D.new()
+			rot.name = "Giro"
+			n.add_child(rot)
+			_cube(rot, Vector3(0.16, 2.2, 0.16), Vector3(0, 1.1, 0), Color(0.42, 0.28, 0.16))
+			_cube(rot, Vector3(1.8, 0.14, 0.14), Vector3(0, 1.6, 0), Color(0.42, 0.28, 0.16))
+			_cube(rot, Vector3(0.7, 0.8, 0.4), Vector3(0, 1.45, 0), Color(0.55, 0.3, 0.25)) # camisa
+			_cube(rot, Vector3(0.5, 0.5, 0.5), Vector3(0, 2.2, 0), Color(0.85, 0.72, 0.45)) # cabeça de saco
+			_cube(rot, Vector3(0.8, 0.12, 0.8), Vector3(0, 2.5, 0), Color(0.5, 0.38, 0.2)) # chapéu
+			_cube(rot, Vector3(0.1, 0.1, 0.05), Vector3(-0.12, 2.25, -0.26), Color.BLACK) # olhos (frente = -z)
+			_cube(rot, Vector3(0.1, 0.1, 0.05), Vector3(0.12, 2.25, -0.26), Color.BLACK)
+			_cube(rot, Vector3(0.12, 0.12, 0.9), Vector3(0, 1.6, -0.5), Color(0.42, 0.28, 0.16)) # braço apontando
 		"alavanca", "alavanca_atalho":
 			_cube(n, Vector3(0.7, 0.35, 0.5), Vector3(0, 0.18, 0), Color(0.3, 0.3, 0.32))
 			var stick := Node3D.new()
@@ -796,7 +866,7 @@ func _build_obj(o: Dictionary) -> void:
 			fl.set_meta("base", 1.8)
 			n.add_child(fl)
 			_lights[id] = fl
-	if tipo in ["investigar", "coletar", "morador", "rastro", "usar", "lampiao", "alavanca", "alavanca_atalho"]:
+	if tipo in ["investigar", "coletar", "morador", "rastro", "usar", "lampiao", "sino", "espantalho", "alavanca", "alavanca_atalho"]:
 		var mk := _diamond(Color(1.0, 0.85, 0.3) if tipo != "registro" else Color(0.95, 0.95, 1.0), 0.32)
 		mk.position = Vector3(0, 2.3, 0)
 		n.add_child(mk)
@@ -811,6 +881,7 @@ func _build_gate(gname: String) -> void:
 		mx = Vector2(max(mx.x, float(c[0])), max(mx.y, float(c[1])))
 	var size := Vector3((mx.x - mn.x + 1) * CELL, 2.6, (mx.y - mn.y + 1) * CELL)
 	var center := Vector3((mn.x + mx.x + 1) * CELL / 2.0, 0, (mn.y + mx.y + 1) * CELL / 2.0)
+	center.y = world.ground_y(center)
 	var body := StaticBody3D.new()
 	body.collision_layer = world.MASK_WORLD
 	body.collision_mask = 0
@@ -898,6 +969,12 @@ func _apply_visuals() -> void:
 						if lamp.name.begins_with("Luz_"):
 							var gn := str(lamp.name).substr(4)
 							(lamp as MeshInstance3D).material_override = _mat(Color(0.3, 1.0, 0.35) if abertos.has(gn) else Color(1.0, 0.25, 0.2), 1.6)
+			"espantalho":
+				var rot := n.get_node_or_null("Giro") as Node3D
+				if rot:
+					var want := -giro(id) * PI / 2.0
+					if not is_equal_approx(rot.rotation.y, want):
+						create_tween().tween_property(rot, "rotation:y", want, 0.35)
 			"alavanca_atalho":
 				var stick := n.get_node_or_null("Haste") as Node3D
 				if stick:

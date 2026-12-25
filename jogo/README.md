@@ -506,11 +506,12 @@ O capítulo 7 é feito por `ferramentas/mapas_ilha.py` e ainda vai virar o Ato 2
 Vem logo depois do tutorial. Segue o guia do capítulo: **porto abandonado → vila dos pescadores → campos da colheita → mercado central → armazéns e celeiros → Grande Celeiro**.
 É um mapa aberto (não é masmorra): água, praia, estradas, casas, cercas, plantações, árvores, rochas e caixotes, com várias rotas, becos e atalhos.
 
-- **19 objetivos** em sequência, mostrados no topo da tela (com contador). Uma **seta dourada** no pé do herói aponta pro próximo, e um losango marca o lugar.
+- **22 objetivos** em sequência, mostrados no topo da tela (com contador). Uma **seta dourada** no pé do herói aponta pro próximo, e um losango marca o lugar.
 - **[F]** interage (a tecla é configurável). Aparece o aviso “[F] Ler / Investigar / Pegar / Falar com / Puxar…”.
 - **6 registros secretos** com os textos do guia (mural do porto, barco, mercado, casa dos campos, fundos do mercado, cozinha). **Não aparecem nos objetivos** nem têm marcador: só quem explora acha. Abrem num papel na tela, o contador só aparece depois do primeiro e ficam guardados no save (`registros`) — vão virar conquistas quando o jogo entrar na Steam.
 - **12 moradores escondidos** com dicas, **7 casas** para investigar, **rastro de comida roubada** (migalhas) e **marcas de carroça** para seguir.
-- **Puzzles:** 3 manivelas da ponte levadiça; chave da porteira na adega; 4 peças do moinho + comporta do lago (o moinho abre a porteira do mercado); **4 lampiões na ordem da feira** (errou, apaga tudo); **4 alavancas que abrem e fecham portões** (uma solução só, com 3 alavancas).
+- **Relevo:** morro do farol com a torre destruída e rampa até o topo (dá pra subir; lá em cima fica uma manivela e um mecanismo pra um puzzle futuro), penhasco oeste e penhasco leste com **borda estreita** onde o herói se esgueira devagar (a leste leva a uma gruta escondida), vila em **terraços** descendo até a praia, **colinas** nos campos com o **moinho no alto**, mercado num platô, Grande Celeiro no alto. **Mirantes** opcionais na vila e no penhasco.
+- **Puzzles:** 3 manivelas da ponte levadiça (uma no topo do farol); **3 sinos dos terraços** tocados de baixo pra cima abrem a adega; chave da porteira na adega; **3 espantalhos das colinas** virados pro moinho; 4 peças do moinho + comporta do lago (o moinho abre a porteira do mercado); **4 lampiões na ordem da feira** (errou, apaga tudo); **4 alavancas que abrem e fecham portões** (uma solução só, com 3 alavancas).
 - **Fogueiras** são pontos de retorno: se o time inteiro cair, todos voltam de pé na última fogueira acesa.
 - Atalhos opcionais: portão do beco (mercado ↔ vila) e atalho dos armazéns ↔ porto.
 - Chegar ao Grande Celeiro conclui o ato (o Mestre da Despensa entra depois, junto com os monstros do guia).

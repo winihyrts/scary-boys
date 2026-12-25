@@ -4229,7 +4229,15 @@ func _run_ato1() -> void:
 	check(m.guide_target(p.position) != null and m._arrow != null, "seta aponta pro próximo objetivo")
 	# portões começam fechados e bloqueiam
 	check(not m.abertos.has("ponte") and w._cell_at(74, 142) == "#", "ponte levadiça erguida bloqueia a passagem")
-	check(w._cell_at(60, 100) == "#" or true, "terreno bloqueia")
+	# relevo: morro do farol, rampa da torre, borda do penhasco, vila em degraus, moinho no alto
+	check(w.cell_h(8, 121) >= 10.0, "topo do farol bem alto (%.1f m)" % w.cell_h(8, 121))
+	check(w.cell_h(183, 26) > w.cell_h(170, 110) + 2.0, "moinho no alto da colina (%.1f m)" % w.cell_h(183, 26))
+	check(w.cell_h(115, 120) > w.cell_h(115, 158) + 2.0, "vila desce em degraus até a praia")
+	p.position = w._cell_center(Vector2i(8, 121))
+	await frames(3)
+	check(p.position.y > 9.5, "herói fica em cima do farol (y %.1f)" % p.position.y)
+	check(w.terrain_speed(w._cell_center(Vector2i(205, 120))) < 0.6 and w.terrain_speed(w._cell_center(Vector2i(6, 135))) < 0.6, "nas bordas do penhasco o herói se esgueira devagar")
+	p.position = w._cell_center(Vector2i(40, 160))
 	# não dá pra pular etapa
 	await _use_obj(w, "mecanismo_ponte")
 	check(not m.feito.has("mecanismo_ponte"), "mecanismo da ponte não funciona antes de achar as manivelas")
@@ -4256,6 +4264,14 @@ func _run_ato1() -> void:
 			"rastro":
 				var nid: String = m._next_trail(str(st["grupo"]))
 				await _use_obj(w, nid)
+			"girar":
+				for o in m._objs_of_step(m.step):
+					var gid := str(o["id"])
+					var tries := 0
+					while m.giro(gid) != int(o["alvo"]) and tries < 4:
+						await _use_obj(w, gid)
+						tries += 1
+				check(m._step_done(m.step - 1) or m.step > before, "espantalhos virados pro moinho")
 			"investigar", "coletar", "moradores":
 				for o in m._objs_of_step(m.step):
 					if not m.feito.has(str(o["id"])):
@@ -4329,11 +4345,11 @@ func _run_ato1_photos() -> void:
 	var p: Node3D = w.local_player
 	await frames(40)
 	await _shot(dir + "/a1_01_chegada_porto.png")
-	var spots := [["a1_02_porto_mural", Vector2i(45, 145)], ["a1_03_farol", Vector2i(13, 133)], ["a1_04_armazem_peixe", Vector2i(30, 139)],
-		["a1_05_ponte", Vector2i(68, 142)], ["a1_06_vila_praca", Vector2i(112, 140)], ["a1_07_vila_casas", Vector2i(100, 150)],
-		["a1_08_campos", Vector2i(170, 108)], ["a1_09_moinho", Vector2i(178, 30)], ["a1_10_mercado", Vector2i(110, 85)],
-		["a1_11_mercado_fundos", Vector2i(84, 64)], ["a1_12_armazens", Vector2i(30, 78)], ["a1_13_corredor_alavancas", Vector2i(30, 52)],
-		["a1_14_patio_celeiros", Vector2i(30, 16)], ["a1_15_grande_celeiro", Vector2i(100, 24)]]
+	var spots := [["a1_02_morro_farol", Vector2i(16, 133)], ["a1_03_farol_ruinas", Vector2i(11, 128)], ["a1_04_topo_farol", Vector2i(9, 121)],
+		["a1_05_penhasco_oeste", Vector2i(6, 138)], ["a1_06_vila_degraus", Vector2i(112, 141)], ["a1_07_mirante_vila", Vector2i(117, 108)],
+		["a1_08_sinos_praia", Vector2i(112, 156)], ["a1_09_campos_colinas", Vector2i(176, 92)], ["a1_10_moinho_alto", Vector2i(182, 30)],
+		["a1_11_espantalho", Vector2i(165, 50)], ["a1_12_penhasco_leste", Vector2i(205, 118)], ["a1_13_gruta", Vector2i(202, 101)],
+		["a1_14_mercado", Vector2i(110, 85)], ["a1_15_armazens", Vector2i(30, 78)], ["a1_16_grande_celeiro", Vector2i(100, 24)]]
 	for s in spots:
 		p.position = w._cell_center(s[1])
 		await frames(25)
@@ -4343,7 +4359,7 @@ func _run_ato1_photos() -> void:
 	await frames(10)
 	m.interact()
 	await frames(10)
-	await _shot(dir + "/a1_16_registro.png")
+	await _shot(dir + "/a1_17_registro.png")
 	m._reader.visible = false
 	# puzzle dos lampiões aceso
 	m.step = m.etapas.map(func(e): return e["id"]).find("m3")
@@ -4351,7 +4367,7 @@ func _run_ato1_photos() -> void:
 	m._apply_visuals()
 	p.position = w._cell_center(Vector2i(100, 70))
 	await frames(25)
-	await _shot(dir + "/a1_17_lampioes.png")
+	await _shot(dir + "/a1_18_lampioes.png")
 	_finish()
 
 func _run_ceo() -> void:
