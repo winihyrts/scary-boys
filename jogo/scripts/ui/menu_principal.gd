@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Farol de pé (o mistério da ilha) e o alto do morro do porto virou uma colina", "Casas com cores e placa com o nome na porta; baús dentro das casas (abre com F)",
-	"Leituras num livro grande na mesa; objetivo no canto, sem seta; caixas e móveis com física", "CEO com as habilidades universais; Capítulo 1 ao lado do tutorial no mapa"]
+const NOVIDADES := ["Mapa da ilha na tecla M: casas com nome, baús, livros, puzzles, portões e o objetivo", "Minimapa no canto que acompanha o herói, com o nome das casas",
+	"Cada ato novo ganha o seu mapa (abas pros atos já visitados)", "Farol de pé, casas com cor e placa, baús com F e física nos enfeites (v27)"]
 
 var main: Node
 var message := ""

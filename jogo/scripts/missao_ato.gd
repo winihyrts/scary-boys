@@ -99,6 +99,8 @@ func build_hud(root: Control) -> void:
 	_counter.position = Vector2(20, 74)
 	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# objetivo no canto superior esquerdo (sem seta guiando: o texto já diz o que fazer)
+	if world._team:
+		world._team.position = Vector2(20, 104) # lista do grupo desce: o objetivo fica no canto
 	if world._objective:
 		var ob: Label = world._objective
 		ob.set_anchors_preset(Control.PRESET_TOP_LEFT)

@@ -4229,6 +4229,13 @@ func _run_ato1() -> void:
 	check(w._objective.text.contains("Porto abandonado"), "objetivo no topo (%s)" % w._objective.text)
 	await frames(5)
 	check(not m._arrow.visible and w._objective.position.x < 60 and w._objective.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT, "objetivo no canto superior esquerdo, sem seta")
+	check(w.minimapa != null and w.minimapa.visible and InputMap.has_action("mapa"), "minimapa no canto e tecla M")
+	w.toggle_map()
+	await frames(3)
+	check(w.mapa_cheio.visible and not w.minimapa.visible, "M abre o mapa inteiro")
+	w.toggle_map()
+	await frames(2)
+	check(not w.mapa_cheio.visible and w.minimapa.visible, "M fecha o mapa")
 	# casas: placa com o nome na porta, cor própria; baús dentro das casas abrem com F
 	var casas: Array = w.chapter.get("casas", [])
 	var placas := 0
@@ -4423,6 +4430,17 @@ func _run_see_through_photos() -> void:
 		["praia_porto", Vector2i(40, 166)], ["campos", Vector2i(176, 92)], ["plantacao", Vector2i(100, 30)],
 		["mercado", Vector2i(110, 85)], ["vila_rua", Vector2i(112, 141)], ["lago", Vector2i(162, 22)],
 		["celeiro_fora", Vector2i(110, 48)], ["casa_porto", Vector2i(56, 132)]]
+	if OS.get_cmdline_user_args().has("mapa"):
+		w._objective.visible = true
+		p.position = w._cell_center(Vector2i(96, 127))
+		p.position.y = w.ground_y(p.position)
+		await frames(40)
+		await _shot(dir + "/minimapa.png")
+		w.toggle_map()
+		await frames(20)
+		await _shot(dir + "/mapa_m.png")
+		w.toggle_map()
+		spots = []
 	if OS.get_cmdline_user_args().has("casas"):
 		var cam2 := Camera3D.new()
 		w.add_child(cam2)

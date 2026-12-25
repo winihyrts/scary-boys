@@ -26,6 +26,8 @@ var _rows: PackedStringArray = []
 # Anfitrião
 var _ready_peers: Dictionary = {}
 var _started := false
+var minimapa: Control # minimapa que acompanha o herói (mapa aberto)
+var mapa_cheio: Control # mapa inteiro (tecla M)
 var terreno := "" # "ilha": mapa aberto com terreno (Ilha da Fome) em vez de masmorra
 var missao: Node3D # objetivos e puzzles do ato (missao_ato.gd)
 var _relevo := PackedFloat32Array() # altura de cada célula (m), só no mapa aberto
@@ -128,6 +130,14 @@ func _ready() -> void:
 	_build_hud()
 	if missao:
 		missao.build_hud(_hud_root_node)
+	if terreno != "":
+		# mapa aberto: minimapa no canto e o mapa inteiro na tecla M
+		minimapa = preload("res://scripts/ui/mapa_ilha.gd").new()
+		_hud_root_node.add_child(minimapa)
+		minimapa.setup(self, false)
+		mapa_cheio = preload("res://scripts/ui/mapa_ilha.gd").new()
+		_hud_root_node.add_child(mapa_cheio)
+		mapa_cheio.setup(self, true)
 	if not hub or not Data.get_meta("camp_seen", false):
 		_show_story(chapter.get("titulo", ""), chapter.get("introducao", []), 9.0 if not hub else 6.0)
 		Data.set_meta("camp_seen", true)
@@ -1112,6 +1122,8 @@ func _process(delta: float) -> void:
 		return
 	if missao and Input.is_action_just_pressed("interagir") and not typing() and not melhorias_open() and not _pause_panel.visible and not _ended:
 		missao.interact()
+	if mapa_cheio and Input.is_action_just_pressed("mapa") and not typing() and not melhorias_open() and not _pause_panel.visible:
+		toggle_map()
 	if Net.is_host() and _started and not _ended:
 		_check_timer -= delta
 		if _check_timer <= 0:
@@ -1133,6 +1145,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 var _cam_alto := 0.0 # segundos que a câmera ainda fica no alto depois que algo tapou o herói
+
+func toggle_map() -> void:
+	mapa_cheio.toggle()
+	minimapa.visible = not mapa_cheio.visible
 
 func _update_camera(delta: float) -> void:
 	if not is_instance_valid(local_player):

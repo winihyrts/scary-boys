@@ -112,6 +112,7 @@ func _setup_inputs() -> void:
 	_key("pausar", [KEY_ESCAPE])
 	_key("melhorias", [KEY_TAB, KEY_U])
 	_key("interagir", [KEY_F])
+	_key("mapa", [KEY_M])
 	if not InputMap.has_action("atacar"):
 		InputMap.add_action("atacar")
 		var mouse := InputEventMouseButton.new()
@@ -121,9 +122,9 @@ func _setup_inputs() -> void:
 ## Teclas que o jogador pode trocar nas Configurações › Controles. O padrão é o de sempre.
 const TECLAS_TROCAVEIS := [["tecnica", "Habilidade de Dano"], ["habilidade2", "Habilidade de Defesa"],
 	["especial", "Habilidade de Controle"], ["rolar", "Rolar"], ["interagir", "Usar (Santuário)"],
-	["melhorias", "Menu do herói (melhorias e itens)"]]
+	["melhorias", "Menu do herói (melhorias e itens)"], ["mapa", "Mapa (ilha)"]]
 const TECLAS_PADRAO := {"tecnica": [KEY_Q], "habilidade2": [KEY_R], "especial": [KEY_E], "rolar": [KEY_SPACE],
-	"interagir": [KEY_F], "melhorias": [KEY_TAB, KEY_U]}
+	"interagir": [KEY_F], "melhorias": [KEY_TAB, KEY_U], "mapa": [KEY_M]}
 ## Teclas que não podem ser usadas (fixas do jogo).
 const TECLAS_FIXAS := [KEY_ESCAPE, KEY_F1, KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]
 const SLOT_ACAO := {"q": "tecnica", "r": "habilidade2", "e": "especial", "rolar": "rolar"}
