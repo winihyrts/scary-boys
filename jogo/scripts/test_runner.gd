@@ -4524,12 +4524,19 @@ func _run_see_through_photos() -> void:
 			await _shot(dir + "/farol_vista_%d.png" % k)
 		w.camera.make_current()
 		cam.queue_free()
+	if OS.get_cmdline_user_args().has("porto"):
+		spots = [["cais_a", Vector2i(30, 152)], ["cais_b", Vector2i(15, 160)], ["pier", Vector2i(40, 166)], ["cais_c", Vector2i(60, 153)], ["cais_d", Vector2i(58, 160)]]
 	for s in spots:
 		p.position = w._cell_center(s[1])
 		p.position.y = w.ground_y(p.position)
 		w.camera.position = p.position + Vector3(0, 17, 11)
 		await frames(40)
 		await _shot(dir + "/%s.png" % s[0])
+		if OS.get_cmdline_user_args().has("porto"):
+			# segunda foto com a câmera um tiquinho deslocada: o que pisca (faces brigando) aparece na diferença
+			p.position += Vector3(0.03, 0, 0.02)
+			await frames(30)
+			await _shot(dir + "/%s_b.png" % s[0])
 	_finish()
 
 func _run_ato1_photos() -> void:

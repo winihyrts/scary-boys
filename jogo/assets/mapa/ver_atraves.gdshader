@@ -4,7 +4,9 @@ shader_type spatial;
 // pontilhada, pra o herói nunca sumir atrás de paredes, rochas, árvores ou da torre do farol. O lado de dentro
 // dos blocos recortados aparece escuro (não fica "oco").
 // Vento: blocos com balanço (INSTANCE_CUSTOM.r > 0) balançam mais em cima do que embaixo (grama, folhas, juncos).
-render_mode cull_disabled;
+// Só a face de fora de cada bloco: desenhar as duas faces fazia a face de baixo (escura) das tábuas e enfeites
+// brigar com o chão no mesmo plano e a textura ficava piscando.
+render_mode cull_back;
 
 uniform vec3 alvo = vec3(0.0); // posição do herói
 uniform float ativo = 1.0;

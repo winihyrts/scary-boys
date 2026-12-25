@@ -1173,7 +1173,7 @@ func _planks(p: Vector3, x: int, y: int) -> void:
 			pier = true
 	if pier:
 		# píer sobre a água: pilares e cordas
-		_box(p + Vector3(0.8, -0.5, 0.8), Vector3(0.25, 1.0, 0.25), Color(0.3, 0.2, 0.12))
+		_box(p + Vector3(0.8, -0.53, 0.8), Vector3(0.25, 0.94, 0.25), Color(0.3, 0.2, 0.12)) # topo abaixo do piso (sem brigar)
 		if _rng.randf() < 0.15:
 			_box(p + Vector3(0.8, 0.35, 0.8), Vector3(0.28, 0.7, 0.28), Color(0.3, 0.2, 0.12)) # poste de amarrar
 			_solido(p + Vector3(0.8, 0.35, 0.8), Vector3(0.28, 0.7, 0.28))
