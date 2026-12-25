@@ -118,16 +118,20 @@ func _build_body() -> void:
 			smell.position.y = 0.8
 			built.add_child(smell)
 		"placa":
-			_box(built, Vector3(0.12, 1.3, 0.12), ink, Vector3(0, 0.65, 0))
-			_box(built, Vector3(1.6, 0.9, 0.08), paper, Vector3(0, 1.55, 0))
-			_box(built, Vector3(1.7, 1.0, 0.04), ink, Vector3(0, 1.55, -0.06))
+			_box(built, Vector3(0.12, 1.3, 0.12), ink, Vector3(0, 0.65, -0.12)) # poste atrás da placa
+			_box(built, Vector3(1.6, 1.1, 0.08), paper, Vector3(0, 1.65, 0))
+			_box(built, Vector3(1.7, 1.2, 0.04), ink, Vector3(0, 1.65, -0.06))
+			# texto cabe dentro da placa: 4 linhas de ~0,2 m numa placa de 1,6 × 1,1 m
 			var text := Label3D.new()
 			text.text = "AULA GRÁTIS!\nfique rico\nvendendo\neste curso"
 			text.font_size = 40
+			text.line_spacing = -6.0
 			text.modulate = Color(0.25, 0.1, 0.35)
 			text.outline_size = 0
-			text.position = Vector3(0, 1.55, 0.06) # virado pra câmera
-			text.pixel_size = 0.006
+			text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			text.position = Vector3(0, 1.65, 0.05) # virado pra câmera, colado na placa
+			text.pixel_size = 0.0047
 			built.add_child(text)
 			var light := OmniLight3D.new()
 			light.light_color = stats["cor"]
