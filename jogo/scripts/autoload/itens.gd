@@ -22,6 +22,62 @@ const ORDEM := ["arma", "luva", "pulseira", "armadura", "escudo", "bota", "colar
 ## Arma e luva são o equipamento de dano: o personagem veste só uma das duas.
 const DANO := ["arma", "luva"]
 
+## Personagens com arma própria: não usam luva, e o espaço de arma vira o item de ataque deles.
+## Qualquer arma que eles vestirem vira esse item (mesmos atributos); e esse item, vestido por outro, volta a ser espada.
+const ARMA_PROPRIA := {
+	"mister": {"visual": "altofalante", "nome": "Alto-falante", "icone": "♪"},
+	"raquetador": {"visual": "raquete", "nome": "Raquete", "icone": "⊘"},
+}
+
+## Espaços de equipamento desse personagem (sem luva pra quem tem arma própria).
+static func slots(character_id: String) -> Array:
+	if ARMA_PROPRIA.has(character_id):
+		return ORDEM.filter(func(t): return t != "luva")
+	return ORDEM.duplicate()
+
+static func slot_name(character_id: String, tipo: String) -> String:
+	if tipo == "arma" and ARMA_PROPRIA.has(character_id):
+		return ARMA_PROPRIA[character_id]["nome"]
+	return TIPOS[tipo]["nome"]
+
+static func slot_icon(character_id: String, tipo: String) -> String:
+	if tipo == "arma" and ARMA_PROPRIA.has(character_id):
+		return ARMA_PROPRIA[character_id]["icone"]
+	return TIPOS[tipo]["icone"]
+
+## Ícone da peça (alto-falante e raquete têm o deles).
+static func item_icon(item: Dictionary) -> String:
+	for c in ARMA_PROPRIA:
+		if item.get("visual", "") == ARMA_PROPRIA[c]["visual"]:
+			return ARMA_PROPRIA[c]["icone"]
+	return TIPOS[item["tipo"]]["icone"]
+
+static func can_equip(character_id: String, item: Dictionary) -> bool:
+	return item.get("tipo", "") in slots(character_id)
+
+## A arma vira o item de ataque de quem vai vestir (ou volta a ser espada).
+static func adapt(character_id: String, item: Dictionary) -> Dictionary:
+	if item.get("tipo", "") != "arma":
+		return item
+	var visual := str(item.get("visual", "espada"))
+	var proprio: Dictionary = ARMA_PROPRIA.get(character_id, {})
+	var novo := visual
+	var nome_base := ""
+	if not proprio.is_empty():
+		novo = proprio["visual"]
+		nome_base = proprio["nome"]
+	elif not ARMAS.has(visual):
+		novo = "espada"
+		nome_base = ARMAS["espada"]
+	if novo == visual:
+		return item
+	item = item.duplicate(true)
+	item["visual"] = novo
+	if not item.has("efeito"): # único de chefe mantém o nome
+		var material: String = MATERIAIS[clampi(int(item.get("tier", 0)), 0, MATERIAIS.size() - 1)]
+		item["nome"] = "%s %s" % [nome_base, material]
+	return item
+
 ## O outro tipo que disputa o mesmo espaço ("luva" pra "arma" e vice-versa; "" pros outros).
 static func rival(tipo: String) -> String:
 	if tipo == "arma":
@@ -167,7 +223,7 @@ static func effect_text(efeito: String) -> String:
 ## Aparência da arma vestida ("espada:raro"), ou "" sem arma.
 func weapon_look(character_id: String) -> String:
 	var arma: Dictionary = equipped(character_id).get("arma", {})
-	if arma.is_empty():
+	if arma.is_empty() or ARMA_PROPRIA.has(character_id): # o alto-falante/raquete já está no modelo
 		return ""
 	return "%s:%s" % [arma.get("visual", "espada"), arma.get("raridade", "comum")]
 
@@ -178,7 +234,7 @@ static func sanitize(item) -> Dictionary:
 	var tier: int = clampi(int(item.get("tier", 0)), 0, 10)
 	var clean := {"tipo": item["tipo"], "raridade": item["raridade"], "tier": tier,
 		"nome": str(item.get("nome", TIPOS[item["tipo"]]["nome"])).left(40), "stats": {}}
-	if ARMAS.has(str(item.get("visual", ""))):
+	if ARMAS.has(str(item.get("visual", ""))) or str(item.get("visual", "")) in ["altofalante", "raquete"]:
 		clean["visual"] = str(item["visual"])
 	elif clean["tipo"] == "arma":
 		clean["visual"] = "espada"
@@ -220,6 +276,12 @@ func receive(character_id: String, item: Dictionary) -> String:
 	var eq := equipped(character_id)
 	var tipo: String = item["tipo"]
 	var result := "equipou"
+	if not can_equip(character_id, item): # ex.: luva pro Mister — guarda pra outro personagem
+		result = "bolsa" if _to_bag(item) else "cheia"
+		_save()
+		changed.emit()
+		return result
+	item = adapt(character_id, item)
 	var cur := occupant(character_id, tipo)
 	if not cur.is_empty():
 		if score(item) > score(cur):
@@ -255,7 +317,10 @@ func equip_from_bag(character_id: String, index: int) -> void:
 	if index < 0 or index >= _bag.size():
 		return
 	var item: Dictionary = _bag[index]
+	if not can_equip(character_id, item):
+		return
 	_bag.remove_at(index)
+	item = adapt(character_id, item)
 	var eq := equipped(character_id)
 	var cur := occupant(character_id, item["tipo"])
 	if not cur.is_empty():
@@ -339,6 +404,13 @@ func _load() -> void:
 				var worse := "luva" if score(_equipped[c]["arma"]) >= score(_equipped[c]["luva"]) else "arma"
 				_bag.append(_equipped[c][worse])
 				_equipped[c].erase(worse)
+			# arma própria: a luva vestida vai pra bolsa e a arma vira alto-falante/raquete
+			if ARMA_PROPRIA.has(c):
+				if _equipped[c].has("luva"):
+					_bag.append(_equipped[c]["luva"])
+					_equipped[c].erase("luva")
+				if _equipped[c].has("arma"):
+					_equipped[c]["arma"] = adapt(c, _equipped[c]["arma"])
 	var b = data.get("bolsa", [])
 	if typeof(b) == TYPE_ARRAY:
 		for raw in b:

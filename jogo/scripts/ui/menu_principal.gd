@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Mister do Sexo: ataque com o alto-falante — ondas sonoras em cone e \"Aula grátis!\" na voz dele", "Mister: o 3º golpe da sequência é um grito maior, mais longe e mais forte",
-	"Ato 1 sem a etapa das migalhas e com só 6 baús (v33/v34)", "Revisão de todas as texturas da ilha (v33)"]
+const NOVIDADES := ["Inventário: Mister não usa luva — o espaço de arma virou Alto-falante", "Inventário: Raquetador também sem luva — o espaço de arma virou Raquete",
+	"Armas que eles vestem viram alto-falante/raquete com os mesmos atributos", "Mister ataca com o alto-falante e a voz \"Aula grátis!\" (v35)"]
 
 var main: Node
 var message := ""
@@ -1152,7 +1152,7 @@ func _view_gear(col: VBoxContainer) -> void:
 		"Clique num espaço pra filtrar a bolsa; clique num item pra ver", [_button("Trocar herói", show_tab.bind("herois"))])
 	var row := _row(col)
 	# ----- esquerda: personagem e espaços -----
-	var a := _card("Vestindo", "arma ou luva: só uma")
+	var a := _card("Vestindo", ("%s: item de ataque" % Itens.slot_name(hero, "arma").to_lower()) if Itens.ARMA_PROPRIA.has(hero) else "arma ou luva: só uma")
 	a[0].custom_minimum_size.x = 520
 	row.add_child(a[0])
 	var body := HBoxContainer.new()
@@ -1171,10 +1171,13 @@ func _view_gear(col: VBoxContainer) -> void:
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 12)
 	body.add_child(right)
+	var meus := Itens.slots(hero)
 	for tipo in GEAR_LEFT:
-		left.add_child(_gear_slot(tipo, eq))
+		if tipo in meus:
+			left.add_child(_gear_slot(tipo, eq))
 	for tipo in GEAR_RIGHT:
-		right.add_child(_gear_slot(tipo, eq))
+		if tipo in meus:
+			right.add_child(_gear_slot(tipo, eq))
 	# ----- meio: bolsa -----
 	var list := []
 	for i in bag.size():
@@ -1219,7 +1222,9 @@ func _view_gear(col: VBoxContainer) -> void:
 			v.alignment = BoxContainer.ALIGNMENT_CENTER
 			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cell.add_child(v)
-			var ic := _label(str(Itens.TIPOS[item["tipo"]]["icone"]), 26, cor)
+			var ic := _label(Itens.item_icon(item), 26, cor if Itens.can_equip(hero, item) else cor.darkened(0.55))
+			if not Itens.can_equip(hero, item):
+				ic.modulate.a = 0.3 # não serve pra esse personagem
 			ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(ic)
 			var cur := Itens.occupant(hero, item["tipo"])
@@ -1244,7 +1249,7 @@ func _view_gear(col: VBoxContainer) -> void:
 	row.add_child(ic_card[0])
 	var box: VBoxContainer = ic_card[1]
 	var cor := _rar_color(item)
-	var big := _label(str(Itens.TIPOS[item["tipo"]]["icone"]), 64, cor)
+	var big := _label(Itens.item_icon(item), 64, cor)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(big)
 	box.add_child(_wrap(Itens.full_name(item).to_upper(), 18, cor, 285))
@@ -1256,12 +1261,17 @@ func _view_gear(col: VBoxContainer) -> void:
 		var cmp := "Espaço vazio: vestir só melhora." if cur.is_empty() else ("Melhor que o vestido (%s)." % Itens.full_name(cur) if Itens.score(item) > Itens.score(cur) else "Pior ou igual ao vestido (%s)." % Itens.full_name(cur))
 		if not cur.is_empty() and cur["tipo"] != item["tipo"]:
 			cmp += " Arma e luva não vão juntas: a %s volta pra bolsa." % Itens.TIPOS[cur["tipo"]]["nome"].to_lower()
+		if not Itens.can_equip(hero, item):
+			cmp = "%s não usa %s: o item de ataque é o %s." % [_hero_name(hero).get_slice(" ", 0), Itens.TIPOS[item["tipo"]]["nome"].to_lower(), Itens.slot_name(hero, "arma").to_lower()]
+		elif item["tipo"] == "arma" and Itens.ARMA_PROPRIA.has(hero):
+			cmp += " Vestida, vira %s (mesmos atributos)." % Itens.slot_name(hero, "arma").to_lower()
 		box.add_child(_wrap(cmp, 13, DIM, 285))
 		var idx: int = item_sel["chave"]
-		box.add_child(_button("EQUIPAR", func():
-			Itens.equip_from_bag(hero, idx)
-			item_sel = {"onde": "vestido", "chave": item["tipo"]}
-			_rebuild(), true, 18))
+		if Itens.can_equip(hero, item):
+			box.add_child(_button("EQUIPAR", func():
+				Itens.equip_from_bag(hero, idx)
+				item_sel = {"onde": "vestido", "chave": item["tipo"]}
+				_rebuild(), true, 18))
 		box.add_child(_button("Jogar fora", func():
 			Itens.discard(idx)
 			item_sel = {}
@@ -1287,10 +1297,10 @@ func _gear_slot(tipo: String, eq: Dictionary) -> Control:
 	v.add_theme_constant_override("separation", 2)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(v)
-	var t := _label(Itens.TIPOS[tipo]["nome"].get_slice(" ", 0).to_upper(), 12, ACCENT if on else CREAM, true)
+	var t := _label(Itens.slot_name(hero, tipo).get_slice(" ", 0).to_upper(), 12, ACCENT if on else CREAM, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var ic := _label(str(Itens.TIPOS[tipo]["icone"]), 34, cor if not item.is_empty() else Color(1, 1, 1, 0.25))
+	var ic := _label(Itens.slot_icon(hero, tipo), 34, cor if not item.is_empty() else Color(1, 1, 1, 0.25))
 	ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(ic)
 	var hint := ""

@@ -1174,16 +1174,16 @@ func _run_characters() -> void:
 	check(kit.attack_cooldown_mult() == 0.5, "Rally: bate 2× mais rápido")
 
 	# ----- Equipamentos -----
-	var luva := Itens.make("luva", "raro", 0)
+	var luva := Itens.make("arma", "raro", 0) # Raquetador não usa luva: a arma vira raquete
 	p.receive_item(luva)
-	check(Itens.equipped("raquetador").has("luva"), "peça nova é vestida sozinha")
+	check(Itens.equipped("raquetador").get("arma", {}).get("visual", "") == "raquete", "peça nova é vestida sozinha (vira raquete)")
 	var dano: float = Itens.stat("raquetador", "dano")
-	check(dano >= 0.08, "Luva Rara dá dano (%.2f)" % dano)
-	var fraca := Itens.make("luva", "comum", 0)
+	check(dano >= 0.12, "Raquete Rara dá dano (%.2f)" % dano)
+	var fraca := Itens.make("arma", "comum", 0)
 	p.receive_item(fraca)
-	check(Itens.bag().size() == 1 and Itens.equipped("raquetador")["luva"]["raridade"] == "raro", "peça pior vai pra bolsa")
+	check(Itens.bag().size() == 1 and Itens.equipped("raquetador")["arma"]["raridade"] == "raro", "peça pior vai pra bolsa")
 	Itens.equip_from_bag("raquetador", 0)
-	check(Itens.equipped("raquetador")["luva"]["raridade"] == "comum" and Itens.bag()[0]["raridade"] == "raro", "trocar pela bolsa")
+	check(Itens.equipped("raquetador")["arma"]["raridade"] == "comum" and Itens.bag()[0]["raridade"] == "raro", "trocar pela bolsa")
 	Itens.equip_from_bag("raquetador", 0)
 	var arm := Itens.make("armadura", "epico", 1)
 	var max0: float = p.max_hp
@@ -2825,6 +2825,22 @@ func _run_v11() -> void:
 	check(Itens.has_effect("devorador", "onda"), "efeito do item vestido (onda do Martelo)")
 	Itens.receive("devorador", Itens.make_unique("matriarca", 1))
 	check(not (Itens.equipped("devorador").has("arma") and Itens.equipped("devorador").has("luva")), "arma e luva não vão juntas (espaço de dano)")
+	# arma própria: Mister (alto-falante) e Raquetador (raquete) não usam luva
+	check(not "luva" in Itens.slots("mister") and not "luva" in Itens.slots("raquetador") and "luva" in Itens.slots("tatame"), "Mister e Raquetador não têm espaço de luva")
+	check(Itens.slot_name("mister", "arma") == "Alto-falante" and Itens.slot_name("raquetador", "arma") == "Raquete", "espaço de arma vira Alto-falante / Raquete")
+	var luva := Itens.make("luva", "epico", 2)
+	check(Itens.receive("mister", luva) == "bolsa" and not Itens.equipped("mister").has("luva"), "luva que o Mister pega vai pra bolsa")
+	var esp := Itens.make("arma", "raro", 1)
+	Itens.receive("mister", esp)
+	var af: Dictionary = Itens.equipped("mister").get("arma", {})
+	check(af.get("visual", "") == "altofalante" and str(af.get("nome", "")).begins_with("Alto-falante") and af["stats"] == esp["stats"], "arma vestida pelo Mister vira alto-falante (%s)" % af.get("nome", ""))
+	Itens.receive("raquetador", Itens.make("arma", "raro", 1))
+	check(Itens.equipped("raquetador").get("arma", {}).get("visual", "") == "raquete", "arma vestida pelo Raquetador vira raquete")
+	check(Itens.adapt("tatame", af)["visual"] == "espada", "alto-falante vestido por outro volta a ser espada")
+	check(Itens.weapon_look("mister") == "", "Mister não segura arma extra na mão")
+	var li := Itens.bag().find_custom(func(x): return x["tipo"] == "luva")
+	Itens.equip_from_bag("mister", li)
+	check(not Itens.equipped("mister").has("luva"), "não dá pra vestir luva no Mister pela bolsa")
 	var bi := Itens.bag().find_custom(func(x): return x.get("efeito", "") == "sangue")
 	if bi < 0:
 		bi = Itens.bag().find_custom(func(x): return x.get("efeito", "") == "onda")
@@ -3356,7 +3372,8 @@ func _run_tab_photos() -> void:
 	var dir: String = OS.get_cmdline_user_args()[-1]
 	Itens.reset_for_tests()
 	Net.start_solo()
-	Net.choose_character("tatame")
+	var heroi := OS.get_environment("HEROI") if OS.get_environment("HEROI") != "" else "tatame"
+	Net.choose_character(heroi)
 	var tut := Data.tutorial
 	Data.tutorial = false
 	Net.start_game(0)
@@ -3364,12 +3381,12 @@ func _run_tab_photos() -> void:
 	Data.tutorial = tut
 	var w := _world()
 	w._story_panel.visible = false
-	Prog.of("tatame")["nivel"] = 6
-	Prog.of("tatame")["pontos"] = 3
-	Prog.upgrade("tatame", "forca")
-	Prog.upgrade("tatame", "vida")
-	for t in ["luva", "armadura", "bota", "colar"]:
-		Itens.receive("tatame", Itens.make(t, "epico", 3))
+	Prog.of(heroi)["nivel"] = 6
+	Prog.of(heroi)["pontos"] = 3
+	Prog.upgrade(heroi, "forca")
+	Prog.upgrade(heroi, "vida")
+	for t in ["luva", "armadura", "bota", "colar", "arma"]:
+		Itens.receive(heroi, Itens.make(t, "epico", 3))
 	for x in [["luva", "lendario", 4], ["escudo", "raro", 2], ["pulseira", "comum", 1], ["escudo", "comum", 0], ["arma", "raro", 2], ["arma", "epico", 3], ["luva", "comum", 0], ["bota", "raro", 1], ["colar", "lendario", 3]]:
 		Itens.add_to_bag(Itens.make(x[0], x[1], x[2]))
 	await frames(20)

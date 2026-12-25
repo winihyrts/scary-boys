@@ -255,7 +255,7 @@ func _build_hero(id: String, d: Dictionary) -> void:
 	frame.add_child(pic)
 	# espaços em volta
 	var eq := Itens.equipped(id)
-	for tipo in Itens.ORDEM:
+	for tipo in Itens.slots(id):
 		var ang := deg_to_rad(float(ANEL[tipo]))
 		var slot := _slot(id, tipo, eq)
 		slot.position = center + Vector2(cos(ang), sin(ang)) * radius - Vector2(48, 48)
@@ -269,7 +269,7 @@ func _build_hero(id: String, d: Dictionary) -> void:
 	var tot := _wrap("Equipamento: " + (", ".join(parts) if parts else "nada ainda — derrote monstros e abra baús!"), 14, ACCENT, 520)
 	tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(tot)
-	col.add_child(_lbl("Clique num espaço para ver na bolsa só as peças dele · arma ou luva: só uma", 12, DIM))
+	col.add_child(_lbl("Clique num espaço para ver na bolsa só as peças dele · " + ("%s: o item de ataque (sem luva)" % Itens.slot_name(id, "arma").to_lower() if Itens.ARMA_PROPRIA.has(id) else "arma ou luva: só uma"), 12, DIM))
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(sp)
@@ -290,13 +290,13 @@ func _slot(id: String, tipo: String, eq: Dictionary) -> Control:
 	v.add_theme_constant_override("separation", 0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(v)
-	var ic := _lbl(str(Itens.TIPOS[tipo]["icone"]), 32, cor if not item.is_empty() else Color(1, 1, 1, 0.3))
+	var ic := _lbl(Itens.slot_icon(id, tipo), 32, cor if not item.is_empty() else Color(1, 1, 1, 0.3))
 	ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(ic)
-	var t := _lbl(str(Itens.TIPOS[tipo]["nome"]).get_slice(" ", 0).to_upper(), 10, ACCENT if on else CREAM, true)
+	var t := _lbl(Itens.slot_name(id, tipo).get_slice(" ", 0).to_upper(), 10, ACCENT if on else CREAM, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	p.tooltip_text = Itens.full_name(item) + "\n" + Itens.describe(item) if not item.is_empty() else "%s — vazio" % Itens.TIPOS[tipo]["nome"]
+	p.tooltip_text = Itens.full_name(item) + "\n" + Itens.describe(item) if not item.is_empty() else "%s — vazio" % Itens.slot_name(id, tipo)
 	return _click(p, func():
 		if filtro == tipo:
 			filtro = ""
@@ -317,7 +317,7 @@ func _build_bag(id: String) -> void:
 		var rx: int = Itens.RARIDADE_ORDEM.find(bag[x]["raridade"])
 		var ry: int = Itens.RARIDADE_ORDEM.find(bag[y]["raridade"])
 		return rx > ry if rx != ry else Itens.score(bag[x]) > Itens.score(bag[y]))
-	var sub := "%d de %d" % [bag.size(), Itens.BAG_SIZE] if filtro == "" else "%s · %d" % [Itens.TIPOS[filtro]["nome"], list.size()]
+	var sub := "%d de %d" % [bag.size(), Itens.BAG_SIZE] if filtro == "" else "%s · %d" % [Itens.slot_name(id, filtro), list.size()]
 	var a := _card("Bolsa", sub, 470)
 	_body.add_child(a[0])
 	var col: VBoxContainer = a[1]
@@ -349,7 +349,9 @@ func _build_bag(id: String) -> void:
 			v.add_theme_constant_override("separation", 0)
 			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cell.add_child(v)
-			var ic := _lbl(str(Itens.TIPOS[item["tipo"]]["icone"]), 24, cor)
+			var ic := _lbl(Itens.item_icon(item), 24, cor if Itens.can_equip(id, item) else cor.darkened(0.55))
+			if not Itens.can_equip(id, item):
+				ic.modulate.a = 0.3 # não serve pra esse personagem
 			ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(ic)
 			var cur := Itens.occupant(id, item["tipo"])
@@ -386,7 +388,7 @@ func _build_bag(id: String) -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
 	v.add_child(top)
-	top.add_child(_lbl(str(Itens.TIPOS[item["tipo"]]["icone"]), 44, cor))
+	top.add_child(_lbl(Itens.item_icon(item), 44, cor))
 	var names := VBoxContainer.new()
 	names.add_child(_wrap(Itens.full_name(item).to_upper(), 15, cor, 340))
 	names.get_child(0).add_theme_font_override("font", FONT)
@@ -401,13 +403,18 @@ func _build_bag(id: String) -> void:
 		var cmp := "Espaço vazio: vestir só melhora." if cur.is_empty() else ("Melhor que a vestida (%s)." % Itens.full_name(cur) if Itens.score(item) > Itens.score(cur) else "Pior ou igual à vestida (%s)." % Itens.full_name(cur))
 		if not cur.is_empty() and cur["tipo"] != item["tipo"]:
 			cmp += " Arma e luva não vão juntas."
+		if not Itens.can_equip(id, item):
+			cmp = "%s não usa %s: o item de ataque é o %s." % [str(Data.character(id)["nome"]).get_slice(" ", 0), str(Itens.TIPOS[item["tipo"]]["nome"]).to_lower(), Itens.slot_name(id, "arma").to_lower()]
+		elif item["tipo"] == "arma" and Itens.ARMA_PROPRIA.has(id):
+			cmp += " Vestida, vira %s (mesmos atributos)." % Itens.slot_name(id, "arma").to_lower()
 		v.add_child(_wrap(cmp, 12, DIM, 420))
 		var idx: int = sel["chave"]
-		buttons.add_child(_btn("EQUIPAR", func():
-			var tipo: String = item["tipo"]
-			Itens.equip_from_bag(id, idx)
-			sel = {"onde": "vestido", "chave": tipo}
-			_dirty = true, true, 16))
+		if Itens.can_equip(id, item):
+			buttons.add_child(_btn("EQUIPAR", func():
+				var tipo: String = item["tipo"]
+				Itens.equip_from_bag(id, idx)
+				sel = {"onde": "vestido", "chave": tipo}
+				_dirty = true, true, 16))
 		buttons.add_child(_btn("Jogar fora", func():
 			Itens.discard(idx)
 			sel = {}
