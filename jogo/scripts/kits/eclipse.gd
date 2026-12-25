@@ -116,6 +116,11 @@ func on_down() -> void:
 	_shadows.clear()
 	_moon_time = 0.0
 
+func hud_meter() -> Dictionary:
+	if _moon_time > 0:
+		return {"valor": _moon_time, "max": LUA_TIME, "cor": Color(0.7, 0.5, 1), "texto": "LUA ACESA"}
+	return {}
+
 func hud_status() -> String:
 	if _in_night():
 		return "Na noite: tudo é pelas costas · Passo Sombrio quase sem recarga"

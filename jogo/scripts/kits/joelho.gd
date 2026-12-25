@@ -178,6 +178,11 @@ func on_down() -> void:
 	p.air_height = 0.0
 	p.dash_velocity = Vector3.ZERO
 
+func hud_meter() -> Dictionary:
+	if _spring > 0:
+		return {"valor": _spring, "max": MOLA_TIME, "cor": Color(0.4, 0.85, 1), "texto": "MOLA CARREGADA %d s" % ceil(_spring)}
+	return {"valor": 0, "max": MOLA_TIME, "cor": Color(0.4, 0.85, 1), "texto": "MOLA VAZIA · role para carregar"}
+
 func hud_status() -> String:
 	if _orbital_t >= 0:
 		return "JOELHADA ORBITAL!"

@@ -181,6 +181,10 @@ func on_down() -> void:
 	_aposta.clear()
 	fichas = 0
 
+func hud_meter() -> Dictionary:
+	return {"valor": moedas, "max": D.MAX_MOEDAS, "cor": Color(1, 0.82, 0.2), "partes": D.MAX_MOEDAS,
+		"texto": "MOEDAS %d/%d" % [moedas, D.MAX_MOEDAS]}
+
 func hud_status() -> String:
 	var s := "$ Moedas %d/%d" % [moedas, D.MAX_MOEDAS]
 	if fichas > 0:

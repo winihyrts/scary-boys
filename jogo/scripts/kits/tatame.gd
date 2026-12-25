@@ -149,6 +149,12 @@ func _end_final() -> void:
 func on_down() -> void:
 	_end_final()
 
+func hud_meter() -> Dictionary:
+	if _final_ticks > 0:
+		return {"valor": _final_ticks, "max": FINAL_TICKS, "cor": Color(1, 0.3, 0.25), "partes": FINAL_TICKS, "texto": "FINALIZANDO %d" % _final_ticks}
+	var n := golpe_seq if _golpe_t < 1.4 and golpe_seq < 3 else 0
+	return {"valor": n, "max": 3, "cor": Color(1, 0.55, 0.3), "partes": 3, "texto": "RASPAGEM %d/3" % n}
+
 func hud_status() -> String:
 	if _final_ticks > 0:
 		return "FINALIZANDO! %d golpes" % _final_ticks

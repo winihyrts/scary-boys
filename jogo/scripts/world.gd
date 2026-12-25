@@ -55,6 +55,7 @@ var _abilities: Label # texto das 3 habilidades (escondido; os nomes aparecem em
 var _slot_labels := {} # "q"/"r"/"e"/"rolar" → nome e recarga embaixo do ícone
 var _dock_portrait: TextureRect
 var _dock_name: Label
+var _passive_bar: Control # barrinha da passiva que enche (só pra quem tem)
 var _dock_for := ""
 var _ability_icons := {} # "q"/"r"/"e"/"rolar" → ícone
 var _icons_for := ""
@@ -1749,12 +1750,18 @@ func _build_dock(root: Control) -> void:
 	names.add_child(_dock_name)
 	_status = Label.new() # passiva do herói (e o que mais ele tiver: moedas, cargas, seguidores...)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size.x = 300
+	_status.custom_minimum_size.x = 320
+	_status.clip_text = true
+	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status.add_theme_font_size_override("font_size", 15)
 	_status.add_theme_color_override("font_color", Color("e6dcff"))
 	_status.add_theme_constant_override("outline_size", 4)
 	names.add_child(_status)
+	_passive_bar = preload("res://scripts/ui/barra_passiva.gd").new()
+	_passive_bar.custom_minimum_size = Vector2(320, 18)
+	_passive_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_passive_bar.visible = false
+	names.add_child(_passive_bar)
 	_hp_bar = ProgressBar.new()
 	_hp_bar.show_percentage = false
 	_hp_bar.custom_minimum_size = Vector2(400, 30)
@@ -1940,6 +1947,7 @@ func _update_hud(delta: float) -> void:
 	elif p.kit:
 		_status.text = p.kit.hud_status()
 	_refresh_dock_hero(p)
+	_passive_bar.show_meter(p.kit.hud_meter() if p.kit and not p.downed else {})
 	if p.kit:
 		_update_ability_icons(p)
 		for slot in ["q", "r", "e"]:

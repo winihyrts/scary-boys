@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["HUD novo: painel roxo com retrato, nome, passiva, vida e as habilidades Q, R, E e Espaço", "Ícones novos em todas as habilidades de todos os heróis (e nas universais)",
-	"Rolamento (Espaço) ganhou ícone próprio", "Minimapa menor e agora você escolhe quadrado ou redondo (Configurações › Jogo)"]
+const NOVIDADES := ["Barrinha da passiva no HUD: Fome, seguidores, moedas, mola, garras, raspagem, rascunho...", "HUD novo: painel roxo com retrato, nome, passiva, vida e as habilidades Q, R, E e Espaço",
+	"Ícones novos em todas as habilidades de todos os heróis (e nas universais)", "Minimapa menor e agora você escolhe quadrado ou redondo (Configurações › Jogo)"]
 
 var main: Node
 var message := ""

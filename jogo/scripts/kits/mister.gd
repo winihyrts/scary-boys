@@ -139,5 +139,9 @@ func on_down() -> void:
 	seguidores = seguidores / 2 # cair na live pega mal
 	_recent.clear()
 
+func hud_meter() -> Dictionary:
+	return {"valor": seguidores, "max": MAX_SEGUIDORES, "cor": Color(1, 0.8, 0.25), "partes": MAX_SEGUIDORES,
+		"texto": "SEGUIDORES %d/%d" % [seguidores, MAX_SEGUIDORES]}
+
 func hud_status() -> String:
 	return "● AO VIVO · %d seguidor%s (+%d%% dano)" % [seguidores, "" if seguidores == 1 else "es", int(round(seguidores * DANO_POR_SEGUIDOR * 100))]

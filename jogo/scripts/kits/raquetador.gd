@@ -127,6 +127,11 @@ func use_special() -> void:
 func on_down() -> void:
 	_rally_time = 0.0
 
+func hud_meter() -> Dictionary:
+	if _rally_time > 0:
+		return {"valor": _rally_time, "max": RALLY_TIME, "cor": Color(0.75, 1, 0.3), "texto": "RALLY %d s" % ceil(_rally_time)}
+	return {}
+
 func hud_status() -> String:
 	if _rally_time > 0:
 		return "RALLY INFINITO! %d s" % ceil(_rally_time)

@@ -168,6 +168,13 @@ func on_down() -> void:
 	p.dash_velocity = Vector3.ZERO
 	p.visual_scale = 1.0
 
+func hud_meter() -> Dictionary:
+	if _giant_time > 0:
+		return {"valor": _giant_time, "max": RODIZIO_TIME, "cor": Color(1, 0.35, 0.15), "texto": "RODÍZIO %d s" % ceil(_giant_time)}
+	var top := maxi(10, charges)
+	return {"valor": charges, "max": top, "cor": Color(1, 0.6, 0.15), "partes": top, "marca": RODIZIO_COST,
+		"texto": "FOME %d%s" % [charges, " · RODÍZIO PRONTO" if charges >= RODIZIO_COST else " / %d pro Rodízio" % RODIZIO_COST]}
+
 func hud_status() -> String:
 	if _giant_time > 0:
 		return "RODÍZIO INFINITO! %d s" % ceil(_giant_time)

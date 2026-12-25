@@ -126,6 +126,11 @@ func on_food(_amount: int = 1) -> void:
 func on_down() -> void:
 	pass
 
+## Barrinha da passiva no painel do herói: {"valor", "max", "cor", "texto", "partes" (marcas, 0 = lisa)}.
+## Vazio = o herói não tem passiva que enche.
+func hud_meter() -> Dictionary:
+	return {}
+
 func hud_status() -> String:
 	return ""
 

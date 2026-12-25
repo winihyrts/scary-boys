@@ -74,6 +74,11 @@ func use_special() -> void:
 func on_down() -> void:
 	_hits = 0
 
+func hud_meter() -> Dictionary:
+	var n := _hits % RASCUNHO_GRATIS_A_CADA
+	return {"valor": n, "max": RASCUNHO_GRATIS_A_CADA, "cor": Color(1, 0.5, 0.8), "partes": RASCUNHO_GRATIS_A_CADA,
+		"texto": "RASCUNHO GRÁTIS %d/%d" % [n, RASCUNHO_GRATIS_A_CADA]}
+
 func hud_status() -> String:
 	var ref: String = "boneco de papel"
 	if reference != "":

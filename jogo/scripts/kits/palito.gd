@@ -171,6 +171,12 @@ func on_down() -> void:
 	p.claws_big = false
 	_reveal()
 
+func hud_meter() -> Dictionary:
+	if _giant_time > 0:
+		return {"valor": _giant_time, "max": 8.0, "cor": Color(0.8, 0.45, 1), "texto": "GARRAS GIGANTES %d s" % ceil(_giant_time)}
+	return {"valor": _claws_time, "max": CLAWS_TIME, "cor": Color(0.45, 0.9, 0.95),
+		"texto": ("GARRAS ABERTAS %d s" % ceil(_claws_time)) if _claws_time > 0 else "GARRAS FECHADAS"}
+
 func hud_status() -> String:
 	var parts := []
 	parts.append(("GARRAS GIGANTES %d s" % ceil(_giant_time)) if _giant_time > 0 else ("Garras abertas %d s" % ceil(_claws_time) if _claws_time > 0 else "Garras fechadas"))
