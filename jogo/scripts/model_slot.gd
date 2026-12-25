@@ -19,7 +19,7 @@ const ALIASES := {
 	"comer": ["comer", "eat", "Eat"],
 }
 ## Estados que repetem; os outros tocam uma vez e voltam ao estado repetido atual.
-const LOOPS := ["parado", "andar", "caido", "preparar", "disfarce"]
+const LOOPS := ["parado", "andar", "caido", "preparar", "disfarce", "escudo_prep", "pancada_prep"]
 const BLEND := 0.15
 
 var model: Node3D

@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Ataques acertam no alto dos morros da ilha (marreta no chão, poça de cerveja, bolinha e habilidades)", "Habilidades que turbinam o próximo ataque voltaram a funcionar com todos",
-	"Animações: Devorador soca com a direita, CEO bate no chão de verdade, espada do Eclipse e lápis do Prompt pra frente", "Golpes não atravessam parede; marretada sai quando a marreta bate; sons nos impactos; poça sem tremer a tela"]
+const NOVIDADES := ["Ilha da Fome · Ato 1: os 7 monstros do guia espalhados pelas áreas, com modelo 3D e animações novas", "Fichas do guia: vida, dano, defesa e velocidade de cada monstro; todos atacam o jogador",
+	"Guardião do ato: O Mestre da Despensa no Grande Celeiro (escudo, pancada de panela, chuva do banquete, reforços e fúria)", "Chefe derrotado cai e vai sumindo aos poucos; baú do mímico agora tem surpresa"]
 
 var main: Node
 var message := ""

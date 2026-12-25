@@ -42,6 +42,7 @@ func _ready() -> void:
 		"ceo": _run_ceo()
 		"ato1": _run_ato1()
 		"fotos_ato1": _run_ato1_photos()
+		"video_mobs_ato1": _run_mobs_ato1_video()
 		"fotos_atraves": _run_see_through_photos()
 		"fotos_ceo": _run_ceo_photos()
 		"fotos_mister": _run_mister_photos()
@@ -2228,7 +2229,7 @@ func _run_island() -> void:
 	w._story_panel.visible = false
 	check(w.chapter.get("id", "") == "cap7", "Capítulo 7 (Ilha da Fome) carrega")
 	check(w.boss != null and w.boss.kind == "dono_despensa", "chefe do capítulo 7 é O Dono da Despensa")
-	check(w.boss._slot.has_model() and w.boss._slot.model.scale.x > 1.5, "chefe usa o modelo do Guardião, maior")
+	check(w.boss._slot.has_model() and str(w.boss._slot.model.scene_file_path).contains("mestre_despensa"), "chefe usa o modelo próprio do Mestre da Despensa")
 	for k in ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico"]:
 		var list := _kind(k)
 		check(list.size() > 0 and list[0]._slot.has_model(), "%s no mapa com o modelo do ChatGPT (%d)" % [k, list.size()])
@@ -2339,13 +2340,13 @@ func _run_island() -> void:
 	gd.max_hp = 300.0
 	var hp0: float = gd.hp
 	gd.take_hit(10.0, Vector3(1, 0, 0), 0.0, 1, {})
-	check(is_equal_approx(hp0 - gd.hp, 2.5), "Guardião bloqueia de frente (%.1f)" % (hp0 - gd.hp))
+	check(is_equal_approx(hp0 - gd.hp, 10.0 * 0.25 * 0.82), "Guardião bloqueia de frente, e ainda tem 18%% de defesa (%.2f)" % (hp0 - gd.hp))
 	for k in 3:
 		gd.take_hit(10.0, Vector3(1, 0, 0), 0.0, 1, {})
 	check(gd._guard_broken > 0 and gd._stun > 0, "depois de apanhar muito, a guarda quebra (tonto)")
 	hp0 = gd.hp
 	gd.take_hit(10.0, Vector3(1, 0, 0), 0.0, 1, {})
-	check(is_equal_approx(hp0 - gd.hp, 10.0), "guarda quebrada: entra tudo")
+	check(is_equal_approx(hp0 - gd.hp, 8.2), "guarda quebrada: entra tudo (menos a defesa)")
 	gd.position = far
 	# ----- Arremessador de Pães -----
 	var pad: Node3D = _kind("padeiro")[0]
@@ -2367,8 +2368,8 @@ func _run_island() -> void:
 	boss._target = p
 	boss.attack_name = "chuva"
 	boss._attack()
-	check(boss._marks.size() >= 4, "Dono da Despensa joga pratos em todo mundo (%d)" % boss._marks.size())
-	check(boss._guard >= 100.0, "Dono da Despensa tem guarda grande")
+	check(boss._marks.size() == 3, "Chuva do Banquete: 3 pratos em cada personagem (%d)" % boss._marks.size())
+	check(boss.stats.get("escudo_temporario", false), "Mestre da Despensa: escudo só na hora do Escudo da Despensa")
 	await frames(2)
 
 	# ================= Capítulo 8 =================
@@ -4514,7 +4515,8 @@ func _run_ato1() -> void:
 	check(not Data.chapter_unlocked(1), "trancado até vencer o tutorial")
 	Data.completed = ["cap1"]
 	check(Data.chapter_unlocked(1) and not Data.chapter_unlocked(2), "vencer o tutorial libera a Ilha da Fome (e só ela)")
-	check(Fichas.monstros(Data.chapter(1)).is_empty(), "sem monstros por enquanto (só o mapa)")
+	var fm: Array = Fichas.monstros(Data.chapter(1))
+	check(fm.size() == 7, "a ficha do Ato 1 lista os 7 monstros do guia (%d)" % fm.size())
 	Net.choose_character("devorador")
 	Net.start_game(1)
 	await frames(15)
@@ -4524,7 +4526,10 @@ func _run_ato1() -> void:
 	var p: Node3D = w.local_player
 	check(m != null and w.terreno == "ilha", "mapa aberto com terreno de ilha e missão")
 	check(w._rows.size() >= 150 and w._rows[0].length() >= 200, "mapa grande (%dx%d células)" % [w._rows[0].length(), w._rows.size()])
-	check(get_tree().get_nodes_in_group("enemies").is_empty(), "nenhum monstro no Ato 1 por enquanto")
+	check(get_tree().get_nodes_in_group("enemies").size() <= 8, "monstros só nascem perto do jogador (%d vivos no começo)" % get_tree().get_nodes_in_group("enemies").size())
+	w._mob_spots.clear() # o resto do teste do mapa roda sem monstros (eles têm teste próprio)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
 	check(m.etapas.size() >= 18, "%d objetivos no ato" % m.etapas.size())
 	var areas := []
 	for st in m.etapas:
@@ -4693,6 +4698,15 @@ func _run_ato1() -> void:
 				for b in 4:
 					if sol[0] & (1 << b):
 						await _use_obj(w, levers[b])
+			"chefe":
+				await get_tree().create_timer(0.5).timeout
+				var b: Node3D = w.boss
+				check(is_instance_valid(b) and b.kind == "dono_despensa" and str(b.stats["nome"]) == "O Mestre da Despensa", "entrar no Grande Celeiro chama o Mestre da Despensa")
+				check(not m.fim and not w._ended, "o ato só termina quando o guardião cai")
+				check(w._objective.text.contains("Mestre da Despensa"), "objetivo: derrotar o guardião (%s)" % w._objective.text)
+				if is_instance_valid(b):
+					b._apply_damage(b.hp + 10.0, Color.WHITE)
+				await frames(3)
 			"chegar":
 				# antes do fim: registros secretos (explorando), atalho opcional e volta na fogueira quando todos caem
 				for id in m.objs:
@@ -4715,7 +4729,7 @@ func _run_ato1() -> void:
 				p.position = w._cell_center(Vector2i((int(r[0]) + int(r[2])) / 2, (int(r[1]) + int(r[3])) / 2))
 				await get_tree().create_timer(0.6).timeout
 		await frames(1)
-		if m.step == before and str(st["tipo"]) in ["ler", "usar", "sequencia", "alavancas", "chegar"]:
+		if m.step == before and str(st["tipo"]) in ["ler", "usar", "sequencia", "alavancas", "chegar", "chefe"]:
 			check(false, "etapa %s não avançou" % st["id"])
 			break
 		if str(st["id"]) == "p5":
@@ -4727,11 +4741,152 @@ func _run_ato1() -> void:
 		if not gname in ["beco", "atalho_porto"]:
 			check(m.abertos.has(gname), "portão %s aberto no fim" % gname)
 	check(m.lidos.is_empty(), "dá pra terminar o ato sem ler nenhum registro")
-	await get_tree().create_timer(2.5).timeout
-	check(w._ended and "ilha1_ato1" in Data.completed, "chegar ao Grande Celeiro conclui o Ato 1")
+	await get_tree().create_timer(3.2).timeout
+	var fading := false
+	var alphas := []
+	for n in w.get_children():
+		var sl: Node = n.get_node_or_null("Modelo")
+		if sl and sl.get("_alpha") != null:
+			alphas.append(snapped(float(sl.get("_alpha")), 0.01))
+			if float(sl.get("_alpha")) < 0.9 and float(sl.get("_alpha")) > 0.0:
+				fading = true
+	check(fading and not w.input_blocked, "o chefe caído vai ficando transparente (e a vitória espera ele sumir) %s" % [alphas])
+	await get_tree().create_timer(3.0).timeout
+	check(w._ended and "ilha1_ato1" in Data.completed, "derrotar o Mestre da Despensa conclui o Ato 1")
 	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")
+	await _test_mobs_ato1()
 	await _test_golpes_no_alto()
 	_finish()
+
+## Monstros do Ato 1 (fichas do guia): modelo próprio, vida/defesa e todos atacam o jogador. Depois, o Mestre da Despensa.
+const FICHAS_ATO1 := {"catador": [20, 1, 0.03], "faminto": [25, 2, 0.05], "ladrao": [22, 1, 0.04], "cozinheiro": [30, 2, 0.08],
+	"guardiao_despensa": [45, 2, 0.18], "padeiro": [22, 2, 0.05], "mimico": [35, 3, 0.10]}
+
+func _test_mobs_ato1() -> void:
+	Net.return_to_lobby()
+	await frames(3)
+	Net.choose_character("devorador")
+	Net.start_game(_ci("ilha1_ato1"))
+	await frames(15)
+	var w := _world()
+	w._story_panel.visible = false
+	w._mob_spots.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	var p: Node3D = w.local_player
+	var m: Node3D = w.missao
+	var spots: Array = w.chapter["missao"]["inimigos"]
+	var areas_tipos := {}
+	for sp in spots:
+		var k := "%d:%s" % [int(sp["area"]), str(sp["tipo"])]
+		areas_tipos[k] = true
+	for need in ["0:catador", "0:faminto", "1:faminto", "1:ladrao", "1:mimico", "2:catador", "2:faminto", "2:padeiro",
+			"3:cozinheiro", "3:ladrao", "3:mimico", "4:guardiao_despensa", "4:cozinheiro", "4:padeiro"]:
+		check(areas_tipos.has(need), "monstro do guia na área certa: %s" % need)
+	check(spots.size() >= 40, "monstros espalhados pelo ato (%d pontos)" % spots.size())
+	var base: Vector3 = w._cell_center(Vector2i(40, 162))
+	for kind in FICHAS_ATO1:
+		var f: Array = FICHAS_ATO1[kind]
+		p.max_hp = 9999.0
+		p.hp = 9999.0
+		p.position = base
+		await frames(2)
+		var e: Node3D = w.spawn_enemy(kind, base + Vector3(0, 0, -6.0 if kind in ["cozinheiro", "padeiro"] else -2.5), 1.0)
+		await frames(3)
+		check(e._slot.has_model() and str(e._slot.model.scene_file_path).ends_with(".tscn"), "%s: modelo 3D em blocos com animações" % kind)
+		check(is_equal_approx(e.max_hp, float(f[0])) and is_equal_approx(float(e.stats["damage"]), float(f[1])) and is_equal_approx(float(e.stats["defesa"]), float(f[2])),
+			"%s: ficha do guia (vida %.0f, dano %.0f, defesa %.0f%%)" % [kind, e.max_hp, e.stats["damage"], float(e.stats["defesa"]) * 100])
+		for st in ["parado", "andar", "atacar", "dano", "morrer"]:
+			if not e._slot.has_state(st):
+				check(false, "%s: falta a animação %s" % [kind, st])
+		var hp0: float = p.hp
+		var t := 0.0
+		while t < 9.0 and p.hp >= hp0:
+			await get_tree().create_timer(0.25).timeout
+			t += 0.25
+			p.position = base
+			p.rolling = false
+		check(p.hp < hp0, "%s ataca o jogador (%.1f de dano em %.1f s)" % [kind, hp0 - p.hp, t])
+		# defesa: 10 de dano pelas costas vira 10 × (1 − defesa)
+		var hpb: float = e.hp
+		e._stun = 0.0
+		e.take_hit(10.0, -e.global_transform.basis.z, 0.0, 0, {}) # empurra pra frente = veio de trás
+		var took: float = hpb - e.hp
+		check(absf(took - 10.0 * (1.0 - float(f[2]))) < 0.05 or e.hp <= 0.0, "%s: defesa da ficha reduz o dano (%.2f de 10)" % [kind, took])
+		if is_instance_valid(e):
+			e.queue_free()
+		await frames(2)
+	# ---- Mestre da Despensa
+	p.position = base
+	await frames(2)
+	var b: Node3D = w.spawn_enemy("dono_despensa", base + Vector3(0, 0, -3.0), 1.0)
+	await frames(3)
+	check(b.is_boss() and is_equal_approx(b.max_hp, 300.0) and is_equal_approx(float(b.stats["damage"]), 4.0) and is_equal_approx(float(b.stats["defesa"]), 0.18),
+		"Mestre da Despensa: ficha do guia (vida 300, dano 4, defesa 18%%)")
+	check(b._slot.has_model() and str(b._slot.model.scene_file_path).contains("mestre_despensa"), "Mestre com modelo próprio")
+	for st in ["pancada", "pancada_prep", "escudo", "escudo_prep", "chuva", "invocar", "morrer"]:
+		check(b._slot.has_state(st), "Mestre tem a animação %s" % st)
+	b.set_physics_process(false)
+	var to_p: Vector3 = p.position - b.position
+	b.rotation.y = atan2(-to_p.x, -to_p.z)
+	# fora do escudo: só a defesa
+	var h0: float = b.hp
+	b.take_hit(10.0, -to_p.normalized(), 0.0, 0, {})
+	check(absf((h0 - b.hp) - 8.2) < 0.05, "de frente, sem escudo: só a defesa (%.2f)" % (h0 - b.hp))
+	# Escudo da Despensa: de frente segura quase tudo, pelo lado passa
+	b.state = b.State.WINDUP
+	b.attack_name = "escudo"
+	h0 = b.hp
+	b.take_hit(10.0, -to_p.normalized(), 0.0, 0, {})
+	var front: float = h0 - b.hp
+	h0 = b.hp
+	b.take_hit(10.0, to_p.normalized().cross(Vector3.UP), 0.0, 0, {})
+	var side: float = h0 - b.hp
+	check(front < 2.0 and absf(side - 8.2) < 0.05, "Escudo da Despensa: frente protegida (%.2f), lado aberto (%.2f)" % [front, side])
+	# Pancada de Panela: 5 de dano na área marcada, e fica exposto
+	b.state = b.State.IDLE
+	p.hp = 100.0
+	p._invuln = 0.0
+	p.take_damage(5.0, b.position) # referência: 5 de dano bruto nesse herói
+	await frames(1)
+	var ref5: float = 100.0 - p.hp
+	p.hp = 100.0
+	p._invuln = 0.0
+	b._leap_to = Vector3(p.position.x, 0, p.position.z)
+	b.attack_name = "pancada"
+	b._attack()
+	await frames(3)
+	check(ref5 > 0.0 and absf((100.0 - p.hp) - ref5) < 0.01, "Pancada de Panela tira 5 (%.2f = %.2f depois das defesas do herói)" % [100.0 - p.hp, ref5])
+	check(b._stun > 0.9, "depois da pancada o Mestre fica exposto")
+	# Chuva do Banquete: no máximo 3 pratos de 1 por personagem
+	p.hp = 100.0
+	b._stun = 0.0
+	b.enraged = true
+	b.attack_name = "chuva"
+	b._attack()
+	check(b._marks.size() == 4, "Fúria: 4 pratos no personagem (%d)" % b._marks.size())
+	for k in 12:
+		p.position = Vector3(b._marks[0][0].x, p.position.y, b._marks[0][0].z) if not b._marks.is_empty() else p.position
+		p._invuln = 0.0
+		b._island_tick(0.2)
+		await frames(1)
+	check(100.0 - p.hp <= 3.01 and 100.0 - p.hp >= 1.0, "Chuva do Banquete: no máximo 3 de dano por sequência (%.1f)" % (100.0 - p.hp))
+	# Reforço da Cozinha: no máximo 2 vivos
+	b._reforco_cd = 0.0
+	b.attack_name = "invocar"
+	b._attack()
+	await frames(3)
+	check(b._helpers.size() == 2 and b._reforcos == 2, "Reforço da Cozinha chama 2 (%d)" % b._helpers.size())
+	b._reforco_cd = 0.0
+	b._island_tick(0.1)
+	check(not b._mestre_special(2.0, Vector3.FORWARD) or b.attack_name != "invocar", "com 2 vivos não chama mais")
+	b.state = b.State.IDLE
+	for h in b._helpers:
+		h.queue_free()
+	# Fúria do Celeiro abaixo de 35%
+	b.enraged = false
+	b._apply_damage(b.hp - b.max_hp * 0.34, Color.WHITE)
+	check(b.enraged, "Fúria do Celeiro abaixo de 35% da vida")
 
 ## No alto da colina (y ~ 6 m): marretada no chão, poça de cerveja e bolinha acertam e aparecem no chão certo.
 func _test_golpes_no_alto() -> void:
@@ -4934,6 +5089,88 @@ func _run_ato1_photos() -> void:
 	await frames(25)
 	await _shot(dir + "/a1_18_lampioes.png")
 	_finish()
+
+## Vídeo (com --write-movie): os monstros do Ato 1 em cada área e a luta com o Mestre da Despensa.
+func _run_mobs_ato1_video() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1"]
+	Data.tutorial = false
+	var w: Node3D = await _photo_game("devorador", _ci("ilha1_ato1"))
+	var m: Node3D = w.missao
+	var p: Node3D = w.local_player
+	w._mob_spots.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Dev.god = true
+	var cenas := [
+		["Porto abandonado", Vector2i(34, 146), [["catador", Vector2(4, -3)], ["faminto", Vector2(-3, -5)], ["faminto", Vector2(-4, -4)], ["catador", Vector2(6, 2)]]],
+		["Vila dos pescadores", Vector2i(110, 132), [["ladrao", Vector2(4, -2)], ["faminto", Vector2(-4, -4)], ["mimico", Vector2(0, -5)]]],
+		["Campos da colheita", Vector2i(176, 96), [["padeiro", Vector2(6, -4)], ["catador", Vector2(-4, -2)], ["faminto", Vector2(3, 4)]]],
+		["Mercado central", Vector2i(112, 90), [["cozinheiro", Vector2(7, -3)], ["ladrao", Vector2(-3, -3)], ["mimico", Vector2(3, -5)]]],
+		["Armazéns e celeiros", Vector2i(34, 70), [["guardiao_despensa", Vector2(2, -4)], ["padeiro", Vector2(-6, -5)], ["cozinheiro", Vector2(6, -6)]]],
+	]
+	for c in cenas:
+		p.position = w._cell_center(c[1])
+		await frames(2)
+		for mob in c[2]:
+			var at: Vector3 = p.position + Vector3(mob[1].x, 0, mob[1].y)
+			var e = w.spawn_enemy(str(mob[0]), at, 1.0)
+			if e and str(mob[0]) == "mimico":
+				e.position = at
+		w.show_toast(str(c[0]).to_upper(), 3.0)
+		await _auto_fight(w, p, 9.0)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+	# Grande Celeiro: o guardião do ato
+	var idx: int = m.etapas.map(func(e): return str(e["tipo"])).find("chefe")
+	m.step = idx - 1
+	m.feito[str(m.etapas[idx - 1]["id"])] = true
+	m._advance()
+	m._broadcast()
+	p.position = w._cell_center(Vector2i(100, 23))
+	await frames(5)
+	var b: Node3D = w.boss
+	b._reforco_cd = 9.0
+	b._escudo_cd = 2.0
+	await get_tree().create_timer(2.5).timeout # ele surge e vem
+	await _auto_fight(w, p, 24.0, true)
+	if is_instance_valid(b):
+		b._apply_damage(b.hp - b.max_hp * 0.3, Color.WHITE) # Fúria do Celeiro
+	await _auto_fight(w, p, 10.0, true)
+	if is_instance_valid(b):
+		b._apply_damage(b.hp + 5.0, Color.WHITE)
+	await get_tree().create_timer(5.2).timeout
+	_finish()
+
+## Herói luta sozinho: anda até o monstro mais perto e bate (pro vídeo).
+func _auto_fight(w: Node3D, p: Node3D, secs: float, only_boss := false) -> void:
+	var t := 0.0
+	while t < secs:
+		var best: Node3D = null
+		var bd := 45.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if not e.is_alive() or e.disguised:
+				continue
+			if only_boss and not e.is_boss() and e.position.distance_to(p.position) > 5.0:
+				continue
+			var d: float = e.position.distance_to(p.position)
+			if d < bd:
+				bd = d
+				best = e
+		if best:
+			var to: Vector3 = best.position - p.position
+			to.y = 0
+			var want: float = best.radius + 1.3
+			var dt := get_process_delta_time()
+			if to.length() > want:
+				var stepv: Vector3 = to.normalized() * minf(to.length() - want, 5.0 * dt)
+				p.position += stepv
+			p._update_aim(best.position)
+			if p._attack_cd <= 0 and to.length() < want + 1.0:
+				p.attack()
+		await get_tree().process_frame
+		t += get_process_delta_time()
 
 func _run_ceo() -> void:
 	var CD := preload("res://scripts/kits/ceo_dados.gd")

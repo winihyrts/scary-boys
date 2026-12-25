@@ -87,34 +87,35 @@ const TYPES := {
 		"slam_radius": 3.2, "chefe": true, "furia_texto": "O Coveiro apagou as luzes...",
 		"invoca": [[0.75, ["rastejante", "rastejante", "rastejante", "rastejante"]], [0.5, ["carnical", "carnical", "inchado"]],
 			[0.25, ["rastejante", "rastejante", "armadura", "lamentadora"]]]},
-	# ----- Ilha da Fome · Ato 1: O Paraíso Devastado (Capítulo 7) — modelos do ChatGPT -----
-	"catador": {"nome": "Catador de Alimentos", "hp": 14.0, "speed": 3.8, "damage": 2.0, "range": 1.3, "windup": 0.35,
-		"cooldown": 1.2, "radius": 0.4, "scale": 0.85, "color": Color(0.75, 0.45, 0.2), "detail": Color(0.3, 0.2, 0.15),
+	# ----- Ilha da Fome · Ato 1: O Paraíso Devastado — fichas do guia (vida, dano, defesa %, velocidade 1-10) -----
+	# Velocidade da ficha → m/s: 1,4 + 0,36 × vel. Modelos em blocos: ferramentas/gerar_mobs_ilha.gd.
+	"catador": {"nome": "Catador de Alimentos", "hp": 20.0, "speed": 4.3, "damage": 1.0, "defesa": 0.03, "range": 1.3, "windup": 0.35,
+		"cooldown": 1.1, "radius": 0.4, "scale": 0.85, "color": Color(0.75, 0.45, 0.2), "detail": Color(0.3, 0.2, 0.15),
 		"catador": true},
-	"faminto": {"nome": "Faminto", "hp": 16.0, "speed": 3.2, "damage": 3.0, "range": 1.4, "windup": 0.42,
-		"cooldown": 1.2, "radius": 0.45, "scale": 1.0, "color": Color(0.5, 0.7, 0.3), "detail": Color(0.6, 0.2, 0.3),
+	"faminto": {"nome": "Faminto", "hp": 25.0, "speed": 3.2, "damage": 2.0, "defesa": 0.05, "range": 1.4, "windup": 0.42,
+		"cooldown": 1.3, "radius": 0.45, "scale": 1.0, "color": Color(0.5, 0.7, 0.3), "detail": Color(0.6, 0.2, 0.3),
 		"fome": true, "matilha": true},
-	"ladrao": {"nome": "Ladrão de Banquete", "hp": 15.0, "speed": 4.0, "damage": 2.0, "range": 1.4, "windup": 0.4,
+	"ladrao": {"nome": "Ladrão de Banquete", "hp": 22.0, "speed": 4.6, "damage": 1.0, "defesa": 0.04, "range": 1.4, "windup": 0.4,
 		"cooldown": 1.1, "radius": 0.42, "scale": 1.0, "color": Color(0.45, 0.3, 0.25), "detail": Color(0.2, 0.8, 0.7),
 		"ladrao": true},
-	"cozinheiro": {"nome": "Cozinheiro Corrompido", "hp": 32.0, "speed": 2.0, "damage": 3.0, "range": 11.0, "windup": 0.68,
+	"cozinheiro": {"nome": "Cozinheiro Corrompido", "hp": 30.0, "speed": 2.85, "damage": 2.0, "defesa": 0.08, "range": 11.0, "windup": 0.6,
 		"cooldown": 2.4, "radius": 0.6, "scale": 1.2, "color": Color(0.9, 0.85, 0.8), "detail": Color(0.8, 0.15, 0.15),
 		"keep_distance": 6.0, "pesado": true, "tiro": "prato"},
-	"guardiao_despensa": {"nome": "Guardião da Despensa", "hp": 60.0, "speed": 1.9, "damage": 6.0, "range": 2.0, "windup": 0.68,
-		"cooldown": 2.2, "radius": 0.7, "scale": 1.3, "color": Color(0.55, 0.35, 0.25), "detail": Color(0.95, 0.65, 0.2),
-		"pesado": true, "escudo_frontal": 0.25, "guarda": 35.0, "slam_radius": 2.0},
-	"padeiro": {"nome": "Arremessador de Pães", "hp": 12.0, "speed": 2.6, "damage": 4.0, "range": 10.0, "windup": 0.42,
+	"guardiao_despensa": {"nome": "Guardião da Despensa", "hp": 45.0, "speed": 2.5, "damage": 2.0, "defesa": 0.18, "range": 2.0, "windup": 0.68,
+		"cooldown": 2.0, "radius": 0.7, "scale": 1.3, "color": Color(0.55, 0.35, 0.25), "detail": Color(0.95, 0.65, 0.2),
+		"pesado": true, "escudo_frontal": 0.25, "guarda": 20.0, "slam_radius": 2.0, "posto": 11.0},
+	"padeiro": {"nome": "Arremessador de Pães", "hp": 22.0, "speed": 3.2, "damage": 2.0, "defesa": 0.05, "range": 10.0, "windup": 0.42,
 		"cooldown": 2.3, "radius": 0.4, "scale": 1.0, "color": Color(0.9, 0.75, 0.5), "detail": Color(0.4, 0.25, 0.2),
 		"keep_distance": 5.5, "golpe_nome": "arremesso"},
-	"mimico": {"nome": "Mímico de Banquete", "hp": 34.0, "speed": 4.4, "damage": 7.0, "range": 1.6, "windup": 0.42,
+	"mimico": {"nome": "Mímico de Banquete", "hp": 35.0, "speed": 2.85, "damage": 3.0, "defesa": 0.10, "range": 1.6, "windup": 0.42,
 		"cooldown": 1.4, "radius": 0.65, "scale": 0.9, "color": Color(0.6, 0.35, 0.15), "detail": Color(0.95, 0.75, 0.3),
 		"disfarce": true, "golpe_nome": "mordida"},
-	# O chefe do Ato 1 usa o modelo do Guardião da Despensa, bem maior.
-	"dono_despensa": {"nome": "O Dono da Despensa", "hp": 850.0, "speed": 2.2, "damage": 9.0, "range": 3.0, "windup": 0.8,
-		"cooldown": 2.0, "radius": 1.2, "scale": 2.3, "color": Color(0.55, 0.35, 0.25), "detail": Color(0.95, 0.65, 0.2),
-		"slam_radius": 3.2, "chefe": true, "escudo_frontal": 0.25, "guarda": 120.0, "modelo": "guardiao_despensa", "escala_modelo": 1.75,
-		"furia_texto": "O Dono da Despensa ficou FURIOSO! A guarda volta mais rápido.",
-		"invoca": [[0.7, ["faminto", "faminto", "faminto"]], [0.4, ["catador", "ladrao", "cozinheiro"]], [0.2, ["faminto", "faminto", "padeiro", "padeiro"]]]},
+	# Guardião do Ato 1 (mini-chefe): escudo frontal temporário, Pancada de Panela, Chuva do Banquete, Reforço da Cozinha
+	# e Fúria do Celeiro (abaixo de 35%: ataca mais rápido, mas fica mais tempo exposto depois da pancada).
+	"dono_despensa": {"nome": "O Mestre da Despensa", "hp": 300.0, "speed": 2.5, "damage": 4.0, "defesa": 0.18, "range": 2.6, "windup": 0.8,
+		"cooldown": 1.9, "radius": 1.0, "scale": 1.4, "color": Color(0.85, 0.2, 0.15), "detail": Color(0.95, 0.85, 0.7),
+		"chefe": true, "escudo_frontal": 0.15, "escudo_temporario": true, "modelo": "mestre_despensa", "mestre": true,
+		"furia_em": 0.35, "furia_texto": "FÚRIA DO CELEIRO! O Mestre ataca mais rápido... mas se expõe depois da pancada."},
 	# ----- Ilha da Fome · Ato 2: A Floresta da Competição (Capítulo 8) -----
 	"corredor": {"nome": "Corredor Selvagem", "hp": 16.0, "speed": 4.6, "damage": 3.0, "range": 1.4, "windup": 0.3,
 		"cooldown": 1.0, "radius": 0.42, "scale": 0.95, "color": Color(0.3, 0.2, 0.25), "detail": Color(0.9, 0.2, 0.2)},
@@ -214,6 +215,15 @@ const INCENTIVO_RAIO := 7.0
 const INCENTIVO_TEMPO := 6.0
 const SUPREMO_RAIO := 3.8
 const CANSADO_TEMPO := 1.6 # pausa depois do Combate Supremo: hora de bater
+# Mestre da Despensa (guardião do Ato 1)
+const PANCADA_RAIO := 2.6
+const PANCADA_DANO := 5.0
+const PANCADA_EXPOSTO := 1.1 # parado depois da pancada (na Fúria do Celeiro fica mais)
+const ESCUDO_TEMPO := 2.6
+const BANQUETE_PRATOS := 3 # por personagem, por sequência (no máximo 3 de dano cada)
+const REFORCO_VIVOS := 2 # no máximo 2 monstros comuns chamados vivos ao mesmo tempo
+const REFORCO_TOTAL := 6
+const REFORCO_TIPOS := ["faminto", "catador", "cozinheiro", "padeiro", "faminto", "ladrao"]
 ## aura: 1 = incentivado (violeta), 2 = comeu (laranja), 3 = duelo (dourado)
 const AURA_CORES := [Color(0, 0, 0), Color(0.75, 0.35, 1.0), Color(1.0, 0.55, 0.15), Color(1.0, 0.85, 0.25)]
 
@@ -316,6 +326,13 @@ var _sack := "" # comida roubada (cai de volta quando morre)
 var _flee := 0.0
 var _fed := 0.0
 var _guard := 0.0
+var _home := Vector3.INF # Guardião da Despensa protege o posto
+var _escudo_cd := 4.0
+var _chuva_cd := 3.0
+var _reforco_cd := 8.0
+var _reforcos := 0
+var _helpers: Array = []
+var _rain_hits := {} # Chuva do Banquete: pratos que já acertaram cada personagem nesta sequência
 var _guard_broken := 0.0
 var _buffed := 0.0
 # Expansão de habilidades (marcas dos jogadores)
@@ -432,7 +449,7 @@ func _build_body() -> void:
 	add_child(_slot)
 	# chefe com modelo emprestado: se um dia existir assets/monstros/<tipo>/<tipo>.glb próprio, ele ganha
 	var model_id: String = stats.get("modelo", kind)
-	var own := model_id != kind and ResourceLoader.exists("res://assets/monstros/%s/%s.glb" % [kind, kind])
+	var own := model_id != kind and ModelSlot.find_path("monstros", kind) != ""
 	if _slot.load_for("monstros", kind if own else model_id):
 		_placeholder.visible = false
 		if not own:
@@ -749,6 +766,8 @@ func _tick_marks(delta: float) -> void:
 			_apply_damage(repeat, Color(1, 0.6, 0.9))
 
 func _think(delta: float) -> void:
+	if _home == Vector3.INF:
+		_home = position
 	_tick_marks(delta)
 	_attack_cd = max(0.0, _attack_cd - delta)
 	_knock = _knock.move_toward(Vector3.ZERO, 25.0 * delta)
@@ -824,11 +843,23 @@ func _think(delta: float) -> void:
 		return
 	elif state == State.WINDUP:
 		_windup -= delta
+		if attack_name == "escudo" and is_instance_valid(_target):
+			# Escudo da Despensa: vira devagar pro alvo e avança com o escudo na frente (laterais abertas!)
+			var tw := _target.position - position
+			tw.y = 0
+			if tw.length() > 0.1:
+				rotation.y = rotate_toward(rotation.y, atan2(-tw.x, -tw.z), 1.5 * delta)
+				if tw.length() > 2.5:
+					move = -global_transform.basis.z * 0.45
 		if _windup <= 0:
 			_chained = false
 			_attack()
 			if not _chained:
 				state = State.CHASE # (um ataque pode emendar outro, como o Puxão → Pisão)
+	elif is_instance_valid(_target) and stats.has("posto") and _target.position.distance_to(_home) > float(stats["posto"]) + 4.0:
+		_target = null # não larga o armazém
+		state = State.CHASE
+		move = _go_home()
 	elif is_instance_valid(_target):
 		state = State.CHASE
 		var to := _target.position - position
@@ -872,6 +903,8 @@ func _think(delta: float) -> void:
 				Net.call_all(world, "fx_named", ["chefe_aviso" if is_boss() else "bruto_aviso", position, stats["slam_radius"], Color(1, 0.15, 0.1, 0.55), _windup])
 	else:
 		state = State.IDLE
+		if stats.has("posto"):
+			move = _go_home()
 
 	if _pin_t > 0 and not (island is Vector3):
 		move = Vector3.ZERO # sombra presa no chão
@@ -896,6 +929,15 @@ func _think(delta: float) -> void:
 
 func _target_radius() -> float:
 	return 0.4
+
+## Volta pro posto (Guardião da Despensa).
+func _go_home() -> Vector3:
+	var to := _home - position
+	to.y = 0
+	if _home == Vector3.INF or to.length() < 1.5:
+		return Vector3.ZERO
+	rotation.y = atan2(-to.x, -to.z)
+	return to.normalized()
 
 func _pick_target() -> void:
 	if _taunt_t > 0 and is_instance_valid(_taunt_target) and _valid_target(_taunt_target):
@@ -1721,7 +1763,8 @@ func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, f
 	if disguised:
 		_reveal(null) # bateu no "baú": era o Mímico!
 	# Armadura Assombrada: de frente, o escudo segura quase tudo (ataque pelos lados ou costas!)
-	if stats.has("escudo_frontal") and _stun <= 0 and _guard_broken <= 0 and dir.length() > 0.1:
+	var shield_up: bool = not stats.get("escudo_temporario", false) or (state == State.WINDUP and attack_name == "escudo")
+	if stats.has("escudo_frontal") and shield_up and _stun <= 0 and _guard_broken <= 0 and dir.length() > 0.1:
 		var forward := -global_transform.basis.z
 		if forward.dot(-dir.normalized()) > 0.3:
 			if stats.has("guarda"):
@@ -1813,6 +1856,7 @@ func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, f
 					e._apply_damage(splash, Color(1, 0.95, 0.6))
 	if _vuln_t > 0:
 		damage *= 1.3
+	damage *= 1.0 - clampf(float(stats.get("defesa", 0.0)), 0.0, 0.9) # defesa da ficha (%)
 	_apply_damage(damage, Color(1, 0.55, 0.15) if flags.get("critico", false) else Color(1, 0.95, 0.6))
 	var shove = flags.get("empurrao", null)
 	if shove is Array and shove.size() == 3 and is_alive() and kind != "campeao" and not stats.get("estatico", false):
@@ -1890,7 +1934,7 @@ func _apply_damage(amount: float, color: Color) -> void:
 		Net.call_all(world, "fx_text", [position, str(snapped(amount, 0.1)).trim_suffix(".0"), color])
 	if is_boss():
 		var ratio := hp / max_hp
-		if not enraged and ratio <= BOSS_FURY_AT and hp > 0:
+		if not enraged and ratio <= float(stats.get("furia_em", BOSS_FURY_AT)) and hp > 0:
 			enraged = true
 			Net.call_all(world, "show_toast", [stats["furia_texto"], 3.0])
 			Net.call_all(world, "fx_named", ["chefe_furia", position, 4.0, Color(1, 0.2, 0.1, 0.8), 0.8])
@@ -1947,6 +1991,19 @@ func _corpse_fx() -> void:
 			remove_child(part)
 			body.add_child(part)
 			part.transform = t
+	if is_boss() and is_instance_valid(_slot) and _slot.has_model():
+		# chefe: cai no chão e vai ficando transparente até sumir da arena
+		if _slot.has_state("morrer"):
+			_slot.play_once("morrer")
+		var slot: Node = _slot
+		var fade := body.create_tween()
+		fade.tween_interval(1.8)
+		var set_a := func(a: float) -> void:
+			if is_instance_valid(slot):
+				slot.set_alpha(a)
+		fade.tween_method(set_a, 1.0, 0.0, 2.6)
+		fade.tween_callback(body.queue_free)
+		return
 	if is_instance_valid(_slot) and _slot.has_model() and _slot.has_state("morrer"):
 		_slot.play_once("morrer")
 	else:
@@ -1966,7 +2023,8 @@ func _update_visuals() -> void:
 	_last_pos = position
 	if _slot.has_model():
 		if state == State.WINDUP:
-			_slot.set_loop("preparar" if _slot.has_state("preparar") else "parado")
+			var prep := attack_name + "_prep" # pose própria de preparo (escudo, pancada do Mestre)
+			_slot.set_loop(prep if _slot.has_state(prep) else ("preparar" if _slot.has_state("preparar") else "parado"))
 		elif disguised:
 			_slot.set_loop("disfarce")
 		else:
@@ -2100,6 +2158,11 @@ func _island_speed() -> float:
 
 ## Timers, marcas no chão (pratos, pães), guarda, armadilhas e duelo.
 func _island_tick(delta: float) -> void:
+	if stats.get("mestre", false):
+		_escudo_cd -= delta
+		_chuva_cd -= delta
+		_reforco_cd -= delta
+		_helpers = _helpers.filter(func(h): return is_instance_valid(h) and h.is_alive())
 	_fed = max(0.0, _fed - delta)
 	_buffed = max(0.0, _buffed - delta)
 	_flee = max(0.0, _flee - delta)
@@ -2112,7 +2175,12 @@ func _island_tick(delta: float) -> void:
 		m[1] -= delta
 		if m[1] <= 0:
 			for p in get_tree().get_nodes_in_group("players"):
-				if not p.downed and not p.rolling and p.position.distance_to(m[0]) <= m[2] + 0.3:
+				if not p.downed and not p.rolling and Vector2(p.position.x - m[0].x, p.position.z - m[0].z).length() <= m[2] + 0.3 \
+						and absf(p.position.y - m[0].y) < 2.5:
+					if m.size() > 7: # prato do banquete: no máximo 3 por personagem na sequência
+						if int(_rain_hits.get(p.peer_id, 0)) >= BANQUETE_PRATOS:
+							continue
+						_rain_hits[p.peer_id] = int(_rain_hits.get(p.peer_id, 0)) + 1
 					_hurt(p, m[3])
 					if m[6] > 0:
 						Net.call_peer(p, p.peer_id, "apply_slow", [m[6]])
@@ -2135,9 +2203,12 @@ func _island_tick(delta: float) -> void:
 	aura = 3 if _duel_time > 0 else (1 if _buffed > 0 else (2 if _fed > 0 else 0))
 
 ## Marca no chão que explode depois de um tempo (prato, pão).
-func _add_mark(pos: Vector3, delay: float, raio: float, dmg: float, warn: String, boom: String, color: Color, slow := 0.0) -> void:
-	pos.y = 0
-	_marks.append([pos, delay, raio, dmg, boom, color, slow])
+func _add_mark(pos: Vector3, delay: float, raio: float, dmg: float, warn: String, boom: String, color: Color, slow := 0.0, banquete := false) -> void:
+	pos.y = world.ground_y(pos) # no alto do morro a marca fica no chão do morro
+	var m := [pos, delay, raio, dmg, boom, color, slow]
+	if banquete:
+		m.append(true)
+	_marks.append(m)
 	Net.call_all(world, "fx_named", [warn, pos, raio, Color(color.r, color.g, color.b, 0.5), delay])
 
 func _foods_near(reach: float) -> Node3D:
@@ -2250,6 +2321,11 @@ func _hit_guard(damage: float) -> void:
 func _island_special(dist: float, dir: Vector3) -> bool:
 	match kind:
 		"catador":
+			if _sack == "" and not is_instance_valid(_food) and dist > 3.0 and dist < 7.0 and randf() < 0.035:
+				_dash_dir = dir # investe no jogador (e passa a mão no que achar)
+				_start_windup("investida", 0.4)
+				Net.call_all(self, "_fx_dash_line", [dir, 11.0 * 0.5 + 0.5, 0.6, 0.4])
+				return true
 			if _sack == "" and is_instance_valid(_food):
 				var to: Vector3 = _food.position - position
 				to.y = 0
@@ -2269,7 +2345,9 @@ func _island_special(dist: float, dir: Vector3) -> bool:
 				_start_windup("chuva", 0.82)
 				Net.call_all(world, "fx_named", ["cozinheiro_chuva", position, 1.6, Color(1, 0.9, 0.8, 0.7), _windup])
 				return true
-		"guardiao_despensa", "dono_despensa":
+		"dono_despensa":
+			return _mestre_special(dist, dir)
+		"guardiao_despensa":
 			if _guard_broken <= 0 and dist > 3.0 and dist < 7.5 and randf() < (0.3 if is_boss() else 0.04):
 				_dash_dir = dir
 				_start_windup("bloquear", 0.75)
@@ -2333,7 +2411,7 @@ func _island_attack() -> bool:
 	match attack_name:
 		"investida":
 			if kind == "catador":
-				var length := 8.0
+				var length := 5.5
 				if is_instance_valid(_food):
 					length = _food.position.distance_to(position)
 				_start_dash(11.0, clampf(length / 11.0, 0.15, 0.7), stats["damage"])
@@ -2353,7 +2431,44 @@ func _island_attack() -> bool:
 		"furia":
 			return true # o Faminto termina de comer
 		"chuva":
-			_plate_rain()
+			if stats.get("mestre", false):
+				_banquet_rain()
+			else:
+				_plate_rain()
+			return true
+		"pancada":
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and Vector2(p.position.x - _leap_to.x, p.position.z - _leap_to.z).length() <= PANCADA_RAIO + 0.35:
+					_hurt(p, PANCADA_DANO)
+			for a in get_tree().get_nodes_in_group("allies"):
+				if a.targetable() and a.position.distance_to(_leap_to) <= PANCADA_RAIO:
+					a.take_damage_host(PANCADA_DANO)
+			Net.call_all(world, "fx_named", ["mestre_pancada", _leap_to, PANCADA_RAIO, Color(1, 0.8, 0.45, 0.95), 0.55])
+			Net.call_all(world, "shake", [0.45, _leap_to])
+			# a panela fica presa no chão: hora de bater (na Fúria do Celeiro, mais tempo)
+			_stun = PANCADA_EXPOSTO * (1.8 if enraged else 1.0)
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 3.2, "EXPOSTO!", Color(1, 0.9, 0.3)])
+			return true
+		"escudo":
+			_arc_hit(2.4, float(stats["damage"]) * 0.5) # baixa o escudo empurrando quem ficou na frente
+			_attack_cd = 0.5
+			return true
+		"invocar":
+			var n := mini(REFORCO_VIVOS - _helpers.size(), REFORCO_TOTAL - _reforcos)
+			for i in n:
+				var tipo: String = REFORCO_TIPOS[(_reforcos + i) % REFORCO_TIPOS.size()]
+				var spot := position + Vector3.FORWARD.rotated(Vector3.UP, rotation.y + PI * 0.5 + PI * i) * (radius + 2.2)
+				var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
+				if "#WPT|X~".contains(world._cell_at(cell.x, cell.y)):
+					spot = position - global_transform.basis.z * (radius + 1.5)
+				var child = world.spawn_enemy(tipo, spot, 1.0, {"surge": true})
+				if child:
+					child.aggro = true
+					_helpers.append(child)
+					Net.call_all(world, "fx_named", ["mestre_reforco", spot, 1.2, Color(1, 0.75, 0.4, 0.8), 0.5])
+			_reforcos += n
+			_reforco_cd = 13.0 if not enraged else 10.0
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 3.4, "REFORÇO DA COZINHA!", Color(1, 0.75, 0.35)])
 			return true
 		"armadilha":
 			_traps.append([_leap_to, ARMADILHA_TEMPO])
@@ -2454,7 +2569,7 @@ func _plate_rain() -> void:
 		spots.append(center + Vector3(randf_range(-3.5, 3.5), 0, randf_range(-3.5, 3.5)))
 	for i in spots.size():
 		var delay := 0.7 + 0.22 * i
-		_add_mark(spots[i], delay, PRATO_RAIO, PRATO_DANO, "prato_aviso", "prato_quebra", Color(1, 0.95, 0.85))
+		_add_mark(spots[i], delay, PRATO_RAIO, PRATO_DANO if is_boss() else float(stats["damage"]), "prato_aviso", "prato_quebra", Color(1, 0.95, 0.85))
 		Net.call_all(world, "lob_fx", [position + Vector3.UP * 2.0, spots[i], delay, "prato", Color(1, 1, 0.95)])
 	# Refeição falsa: às vezes sobra um hambúrguer que machuca quem pegar
 	if randf() < 0.4 and spots.size() > 1:
@@ -2462,6 +2577,50 @@ func _plate_rain() -> void:
 		var cell := Vector2i(floori(fake.x / world.CELL), floori(fake.z / world.CELL))
 		if world._cell_at(cell.x, cell.y) != "#":
 			world.spawn_pickup("falsa", fake)
+
+## Mestre da Despensa: escolhe entre Reforço, Pancada, Escudo e Chuva do Banquete. Senão, golpe básico.
+func _mestre_special(dist: float, dir: Vector3) -> bool:
+	if _reforco_cd <= 0 and _reforcos < REFORCO_TOTAL and _helpers.size() < REFORCO_VIVOS:
+		_start_windup("invocar", 0.9)
+		Net.call_all(world, "fx_named", ["mestre_reforco_aviso", position, 2.2, Color(1, 0.7, 0.3, 0.6), _windup])
+		return true
+	var roll := randf()
+	if dist <= PANCADA_RAIO + 1.2 and roll < 0.5:
+		_leap_to = position + dir * 1.7
+		_leap_to.y = world.ground_y(_leap_to)
+		_start_windup("pancada", 1.0)
+		Net.call_all(world, "fx_named", ["chefe_aviso", _leap_to, PANCADA_RAIO, Color(1, 0.15, 0.1, 0.55), _windup])
+		return true
+	if _escudo_cd <= 0 and roll < 0.75:
+		_escudo_cd = 9.0
+		_start_windup("escudo", ESCUDO_TEMPO / (0.8 if enraged else 1.0)) # a fúria não encurta o escudo
+		Net.call_all(world, "fx_text", [position + Vector3.UP * 3.4, "ESCUDO DA DESPENSA! Ataque pelos lados!", Color(0.6, 0.9, 1.0)])
+		Net.call_all(world, "fx_named", ["mestre_escudo", position - global_transform.basis.z * 1.2, 1.4, Color(0.6, 0.85, 1.0, 0.6), 0.6])
+		return true
+	if dist > 3.2 and _chuva_cd <= 0:
+		_chuva_cd = 6.5 if not enraged else 4.5
+		_start_windup("chuva", 0.8)
+		Net.call_all(world, "fx_named", ["cozinheiro_chuva", position, 2.4, Color(1, 0.9, 0.8, 0.7), _windup])
+		return true
+	return false
+
+## Chuva do Banquete: 3 pratos em cada personagem (1 de dano cada; no máximo 3 por sequência).
+func _banquet_rain() -> void:
+	_rain_hits.clear()
+	var n := 0
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.downed or p.position.distance_to(position) > 20.0:
+			continue
+		var base := Vector3(p.position.x, 0, p.position.z)
+		var count := BANQUETE_PRATOS + (1 if enraged else 0)
+		for i in count:
+			var off := Vector3.ZERO if i == 0 else Vector3(randf_range(-2.2, 2.2), 0, randf_range(-2.2, 2.2))
+			var delay := 0.65 + 0.3 * i
+			_add_mark(base + off, delay, 1.2, float(stats["damage"]) * 0.25, "prato_aviso", "prato_quebra", Color(1, 0.95, 0.85), 0.0, true)
+			Net.call_all(world, "lob_fx", [position + Vector3.UP * 2.6, base + off, delay, "prato", Color(1, 1, 0.95)])
+			n += 1
+	if n == 0 and is_instance_valid(_target):
+		_add_mark(_target.position, 0.7, 1.2, 1.0, "prato_aviso", "prato_quebra", Color(1, 0.95, 0.85), 0.0, true)
 
 ## Quem a investida acertou (o Ladrão rouba).
 func _on_dash_hit(p: Node3D) -> void:

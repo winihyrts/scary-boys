@@ -76,7 +76,15 @@ static func mundo(chapter: Dictionary, index: int) -> Dictionary:
 ## Quantos monstros de cada tipo tem no mapa do capítulo (lendo as letras do mapa).
 static func monstros(chapter: Dictionary) -> Array:
 	if chapter.has("terreno"):
-		return [] # mapa aberto: as letras são terreno (ainda sem monstros)
+		# mapa aberto: as letras são terreno; os monstros vêm da lista da missão
+		var c := {}
+		for m in chapter.get("missao", {}).get("inimigos", []):
+			c[str(m["tipo"])] = int(c.get(str(m["tipo"]), 0)) + int(m.get("bando", 1))
+		var l := []
+		for k in c:
+			l.append([k, c[k]])
+		l.sort_custom(func(a, b): return a[1] > b[1])
+		return l
 	var symbols: Dictionary = preload("res://scripts/world.gd").MONSTER_SYMBOLS
 	var bando: Dictionary = preload("res://scripts/world.gd").BANDO
 	var counts := {}

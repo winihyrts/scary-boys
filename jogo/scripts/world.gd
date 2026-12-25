@@ -95,6 +95,8 @@ const BANDO := {"morcego": 3, "faminto": 2} # Faminto anda em dupla (e fica mais
 const AMBUSH_RADIUS := 3.2
 const AMBUSH_DEFAULT := ["zumbi", "rastejante", "rastejante"]
 var _ambushes: Array = []
+var _mob_spots: Array = [] # mapa aberto: monstros que nascem quando alguém chega perto ({tipo, cel, bando})
+const MOB_WAKE := 40.0 # metros
 var _hp_scale := 1.0
 var input_blocked := false
 var hub := false # acampamento (Data.ACAMPAMENTO_INDEX): sem missão, com estações e bonecos de treino
@@ -486,6 +488,7 @@ func _try_start() -> void:
 	_hp_scale = hp_scale
 	if terreno != "":
 		_spawn_terrain_pickups()
+		_mob_spots = chapter.get("missao", {}).get("inimigos", []).duplicate(true)
 		if missao:
 			missao.send_state()
 		return
@@ -567,6 +570,33 @@ func spawn_enemy(kind: String, pos: Vector3, hp_scale: float, extra := {}) -> No
 		"dano": float(dif["chefe_dano" if boss else "dano"]) if kind != "boneco" else 1.0, "dif": dificuldade}
 	data.merge(extra)
 	return spawner.spawn(data)
+
+## Mapa aberto: o bando do ponto nasce quando algum jogador chega perto (mantém pouca coisa viva por vez).
+func _wake_mob_spots() -> void:
+	if _mob_spots.is_empty():
+		return
+	var players := get_tree().get_nodes_in_group("players")
+	for spot in _mob_spots.duplicate():
+		var pos := _cell_center(Vector2i(int(spot["cel"][0]), int(spot["cel"][1])))
+		for p in players:
+			if Vector3(p.position.x, 0, p.position.z).distance_to(Vector3(pos.x, 0, pos.z)) <= MOB_WAKE:
+				_mob_spots.erase(spot)
+				var n := maxi(1, _how_many(int(spot.get("bando", 1))))
+				for k in n:
+					var jitter := Vector3.ZERO if k == 0 else Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
+					spawn_enemy(str(spot["tipo"]), pos + jitter, _hp_scale)
+				break
+
+## Guardião do ato (etapa "chefe" da missão): nasce no meio da arena.
+func spawn_mission_boss(kind: String, cell: Vector2i) -> void:
+	if is_instance_valid(boss):
+		return
+	var e = spawn_enemy(kind, _cell_center(cell), _hp_scale, {"surge": true})
+	if e:
+		e.aggro = true
+	Net.call_all(self, "show_toast", ["%s apareceu!" % str(EnemyScript.TYPES.get(kind, {}).get("nome", kind)).to_upper(), 3.0])
+	Net.call_all(self, "fx_named", ["chefe_furia", _cell_center(cell), 4.0, Color(1, 0.6, 0.2, 0.8), 0.8])
+	Net.call_all(self, "shake", [0.4, _cell_center(cell)])
 
 ## Emboscadas: confere se alguém chegou perto de um "!".
 func _check_ambushes() -> void:
@@ -701,7 +731,10 @@ func on_enemy_died(enemy: Node3D) -> void:
 			var unique := Itens.make_unique(enemy.kind, chapter_index)
 			if not unique.is_empty():
 				Net.call_peer(p, p.peer_id, "receive_item", [unique])
-		_end_mission_later(true)
+		# dá tempo de ver o chefe cair e sumir antes da tela de vitória
+		_end_mission_later(true, 5.5 if missao else 1.5)
+		if missao:
+			missao.boss_defeated()
 		return
 	var roll := randf()
 	var scarce: float = float(Data.dificuldade(dificuldade)["comida"]) # comida e cura mais escassas
@@ -1072,7 +1105,7 @@ func lob_fx(from: Vector3, to: Vector3, time: float, look: String, color: Color)
 		node.rotation.x = t * TAU * 1.5, 0.0, 1.0, max(0.05, time))
 	tw.tween_callback(node.queue_free)
 
-func _end_mission_later(won: bool) -> void:
+func _end_mission_later(won: bool, delay := 1.5) -> void:
 	if _ended:
 		return
 	_ended = true
@@ -1083,7 +1116,7 @@ func _end_mission_later(won: bool) -> void:
 		atraso.queue_free()
 		if is_inside_tree():
 			Net.call_all(self, "_mission_end", [won]), CONNECT_ONE_SHOT)
-	atraso.start(1.5)
+	atraso.start(delay)
 
 var _reward := 0 # moedas ganhas nesta vitória
 
@@ -1134,6 +1167,7 @@ func _process(delta: float) -> void:
 				if not (missao and missao.on_wipe()):
 					_end_mission_later(false)
 			_check_ambushes()
+			_wake_mob_spots()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if hub and camp and camp.panel_open() and event.is_action_pressed("pausar"):
@@ -1399,6 +1433,7 @@ const FX_FALLBACK := {
 	"comida_falsa": "poof", "armadilha_aviso": "ring", "armadilha_dispara": "ring", "desafio_inicio": "ring", "desafio_marca": "ring",
 	"gladiador_golpe": "ring", "apoiador_incentivo_aviso": "ring", "apoiador_incentivo": "ring",
 	"campeao_supremo_aviso": "ring", "campeao_supremo": "ring",
+	"mestre_pancada": "ring", "mestre_reforco_aviso": "ring", "mestre_reforco": "poof", "mestre_escudo": "poof",
 }
 
 ## Efeito com nome. Se existir res://assets/efeitos/<nome>.tscn, usa a cena do Codex;

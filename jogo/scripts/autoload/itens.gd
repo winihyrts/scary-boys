@@ -156,7 +156,7 @@ const UNICOS := {
 		"stats": {"dano": 0.45, "velocidade": 0.08}, "efeito_desc": "+15% de chance de Golpe Crítico (dano dobrado)."},
 	"coveiro": {"tipo": "arma", "visual": "machado", "nome": "Pá-Machado do Coveiro", "efeito": "vampiro",
 		"stats": {"dano": 0.40, "vida": 8.0}, "efeito_desc": "Cada monstro que o grupo derruba te cura 1."},
-	"dono_despensa": {"tipo": "escudo", "nome": "Tampa de Panela do Dono", "efeito": "banquete",
+	"dono_despensa": {"tipo": "escudo", "nome": "Tampa de Panela do Mestre", "efeito": "banquete",
 		"stats": {"defesa": 0.25, "vida": 10.0}, "efeito_desc": "Comida cura o dobro."},
 	"campeao": {"tipo": "bota", "nome": "Chuteira do Campeão", "efeito": "campeao",
 		"stats": {"velocidade": 0.2, "dano": 0.2}, "efeito_desc": "Rolar dá +40% de dano por 3 s."},

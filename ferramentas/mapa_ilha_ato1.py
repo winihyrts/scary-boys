@@ -2,7 +2,7 @@
 ## Segue o guia "Scary Boys Capítulo 1 Ilha da Fome" (rota: porto → vila → campos → mercado → armazéns → Grande Celeiro).
 ## Gera um mapa grande (cada célula = 2 m) com terreno de ilha e grava no capitulos.json, logo depois do tutorial.
 ## Uso: python3 ferramentas/mapa_ilha_ato1.py jogo/data/capitulos.json
-## Ainda sem monstros nem guardião: só o mapa, os objetivos e os puzzles.
+## Monstros espalhados por área conforme o guia ("inimigos") e o guardião do ato no Grande Celeiro (etapa "chefe").
 ##
 ## Letras do terreno ("terreno": "ilha"):
 ##   ~ água · , areia · . grama · = estrada de terra · - calçamento · _ tábuas · : plantação · + portão (chão)
@@ -855,6 +855,7 @@ ETAPAS = [
     {'id': 'a1', 'area': 4, 'tipo': 'moradores', 'grupo': 'presos', 'n': 3, 'texto': 'Liberte os 3 trabalhadores presos'},
     {'id': 'a2', 'area': 4, 'tipo': 'alavancas', 'grupo': 'alavancas', 'portoes': GATE_SET, 'texto': 'Abra os 4 portões usando as alavancas dos armazéns'},
     {'id': 'a4', 'area': 5, 'tipo': 'chegar', 'rect': [86, 10, 130, 36], 'texto': 'Entre no Grande Celeiro'},
+    {'id': 'a5', 'area': 5, 'tipo': 'chefe', 'cel': [114, 23], 'texto': 'Derrote o Mestre da Despensa'},
 ]
 
 # ---------------------------------------------------------------- relevo (alturas em metros)
@@ -954,6 +955,67 @@ if '--png' in sys.argv:
 
 if ERROS:
     print('\n'.join(ERROS))
+
+# ---------------------------------------------------------------- arena do Grande Celeiro: sacos, mesas e estantes como cobertura
+for (x0, y0, x1, y1) in [(99, 19, 101, 19), (114, 28, 116, 28), (102, 25, 103, 26), (118, 17, 119, 18), (108, 16, 108, 17),
+                         (88, 9, 90, 9), (95, 9, 97, 9), (110, 9, 112, 9), (88, 36, 90, 36), (102, 36, 104, 36), (118, 36, 120, 36)]:
+    for yy in range(y0, y1 + 1):
+        for xx in range(x0, x1 + 1):
+            if g[yy][xx] == '_':
+                put(xx, yy, 'X')
+
+# ---------------------------------------------------------------- monstros (guia: quem aparece em cada área)
+# [área, tipo, pontos, tamanho do bando]. O motor cria os monstros quando alguém chega perto do ponto.
+MOB_PLANO = [
+    (0, 'catador', 4, 1), (0, 'faminto', 3, 2),
+    (1, 'faminto', 3, 2), (1, 'ladrao', 3, 1), (1, 'mimico', 2, 1),
+    (2, 'catador', 4, 1), (2, 'faminto', 3, 3), (2, 'padeiro', 4, 1),
+    (3, 'cozinheiro', 3, 1), (3, 'ladrao', 4, 1), (3, 'mimico', 2, 1),
+    (4, 'guardiao_despensa', 4, 1), (4, 'cozinheiro', 3, 1), (4, 'padeiro', 3, 1),
+]
+INIMIGOS = []
+_rm = random.Random(20261226)
+_casa = set()
+for (hx, hy, hw, hh, *_r) in HOUSES:
+    for yy in range(hy, hy + hh):
+        for xx in range(hx, hx + hw):
+            _casa.add((xx, yy))
+_obj_cel = {tuple(o['cel']) for o in OBJ}
+_gate_cel = {tuple(c) for cs in GATES.values() for c in cs}
+_start = [(x, y) for y in range(H) for x in range(W) if g[y][x] == 'S'][0]
+def _mob_ok(x, y, a, tipo):
+    if not inside(x, y) or g[y][x] not in '._,=-:' or _area_of(x, y) != a or (x, y) in _gate_cel:
+        return False
+    if (x, y) in _casa and tipo != 'mimico':
+        return False
+    if abs(x - _start[0]) + abs(y - _start[1]) < 22:
+        return False
+    if any(abs(x - ox) + abs(y - oy) < 3 for (ox, oy) in _obj_cel):
+        return False
+    # não nasce colado no que bloqueia (cabe o bando)
+    return all(g[y + dy][x + dx] not in BLOCK for dx in (-1, 0, 1) for dy in (-1, 0, 1) if inside(x + dx, y + dy))
+_portas4 = [(dx, dy, sd) for (dx, dy, sd) in DOORS if _area_of(dx, dy) == 4]
+for (a, tipo, n, bando) in MOB_PLANO:
+    r = AREAS[a]['rect']
+    feitos = 0
+    tent = 0
+    while feitos < n and tent < 4000:
+        tent += 1
+        if tipo == 'guardiao_despensa' and _portas4 and tent < 600:
+            # protege os armazéns: na frente de uma porta
+            px, py, sd = _rm.choice(_portas4)
+            ox, oy = {'n': (0, -3), 's': (0, 3), 'o': (-3, 0), 'l': (3, 0)}[sd]
+            x, y = px + ox, py + oy
+        else:
+            x, y = _rm.randint(r[0], r[2]), _rm.randint(r[1], r[3])
+        if not _mob_ok(x, y, a, tipo):
+            continue
+        if any(abs(x - m['cel'][0]) + abs(y - m['cel'][1]) < 14 for m in INIMIGOS):
+            continue
+        INIMIGOS.append({'tipo': tipo, 'cel': [x, y], 'area': a, 'bando': bando})
+        feitos += 1
+    if feitos < n:
+        ERROS.append('sem lugar para %s na área %d (%d/%d)' % (tipo, a, feitos, n))
 
 # ---------------------------------------------------------------- validação: cada etapa alcançável na ordem
 rows = [''.join(r) for r in g]
@@ -1075,6 +1137,8 @@ def step_objects(st):
     if st['tipo'] == 'chegar':
         x0, y0, x1, y1 = st['rect']
         return [{'id': 'celeiro', 'cel': [(x0 + x1) // 2, (y0 + y1) // 2]}]
+    if st['tipo'] == 'chefe':
+        return [{'id': 'mestre', 'cel': st['cel']}]
     found = [o for o in OBJ if o.get('grupo') == st['grupo']]
     assert len(found) >= st.get('n', 1), st
     return found
@@ -1202,6 +1266,7 @@ print('árvores novas nos gramados: %d' % N_BOSQUE)
 print('nado: %d células (%d trechos cortados por furar portão) · barris boiando: %d · baús: %d (%d pro mímico)' % (
     len(SWIM), cortados, len(BARRIS), sum(1 for o in OBJ if o['tipo'] == 'bau'), sum(1 for o in OBJ if o.get('mimico'))))
 print('etapas %d · objetos %d · portões %d' % (len(ETAPAS), len(OBJ), len(GATES)))
+print('monstros: %d pontos, %d monstros (sem contar o guardião)' % (len(INIMIGOS), sum(m['bando'] for m in INIMIGOS)))
 
 ATO1 = {
     'id': 'ilha1_ato1',
@@ -1211,7 +1276,7 @@ ATO1 = {
     'objetivo': 'Retome a ilha: siga os objetivos até o Grande Celeiro.',
     'chefe': '',
     'guardiao': 'Mestre da Despensa',
-    'dificuldade': 1.2,
+    'dificuldade': 1.0,  # vida e dano dos monstros = fichas do guia
     'tema': 'ilha',
     'terreno': 'ilha',
     'musica': 'ilha',
@@ -1225,10 +1290,10 @@ ATO1 = {
     ],
     'final': [
         'As portas do Grande Celeiro se abrem. Lá dentro, montanhas de comida tomada das vilas.',
-        'O Mestre da Despensa guarda este lugar — e o caminho para a floresta. (O guardião chega em breve.)',
+        'O Mestre da Despensa caiu. O caminho para a floresta está aberto.',
     ],
     'legenda': '~ água · , areia · . grama · = estrada · - calçamento · _ tábuas · : plantação · + portão · # rocha · W madeira · P pedra · T árvore · | cerca · X caixotes · S início',
-    'missao': {'areas': AREAS, 'objetos': OBJ, 'etapas': ETAPAS, 'portoes': GATES},
+    'missao': {'areas': AREAS, 'objetos': OBJ, 'etapas': ETAPAS, 'portoes': GATES, 'inimigos': INIMIGOS, 'chefe': 'dono_despensa'},
     'farol': FAROL,
     'casas': CASAS,
     'nado': sorted([list(c) for c in SWIM]),

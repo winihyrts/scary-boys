@@ -20,6 +20,7 @@ const FX_SONS := {
 	"lamentadora_grito_aviso": "", "coveiro_cova_aviso": "", "coveiro_lanterna_aviso": "chefe_aviso",
 	"emboscada": "emboscada", "monstro_morte": "monstro_morte",
 	# Ilha da Fome
+	"mestre_pancada": "rodizio_tremor", "mestre_reforco_aviso": "chefe_aviso", "mestre_reforco": "rastejante_surge", "mestre_escudo": "bloqueio",
 	"prato_aviso": "", "pao_aviso": "", "apoiador_incentivo_aviso": "", "bloquear": "bloqueio",
 	# v38: impactos dos ataques novos
 	"devorador_soco_impacto": "tatame_queda", "joelho_soco_impacto": "tatame_queda", "tatame_soco_impacto": "tatame_queda",

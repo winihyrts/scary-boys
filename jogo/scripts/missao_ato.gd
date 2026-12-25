@@ -4,7 +4,8 @@ extends Node3D
 ## Os dados vêm do capítulo ("missao": areas, objetos, etapas, portoes), gerados por ferramentas/mapa_ilha_ato1.py.
 ## O anfitrião decide tudo; os outros recebem o estado em _sync.
 ##
-## Tipos de etapa: ler, investigar, coletar, moradores, rastro, usar, sequencia, alavancas, chegar.
+## Tipos de etapa: ler, investigar, coletar, moradores, rastro, usar, sequencia, alavancas, chegar,
+##                 chefe (o guardião do ato nasce na arena; a etapa fecha quando ele cai).
 ## Tipos de objeto: registro, investigar, coletar, morador, rastro, usar, lampiao, alavanca, alavanca_atalho,
 ##                  fogueira, deco_texto (bau e comida viram itens no chão, feitos pelo world.gd).
 
@@ -269,7 +270,7 @@ func _step_done(i: int) -> bool:
 		"rastro":
 			var c: Array = _group_count(str(st["grupo"]))
 			return int(c[0]) >= int(c[1])
-		"sequencia", "chegar": return feito.has(str(st["id"]))
+		"sequencia", "chegar", "chefe": return feito.has(str(st["id"]))
 		"girar":
 			for o in _objs_of_step(i):
 				if giro(str(o["id"])) != int(o["alvo"]):
@@ -448,6 +449,12 @@ func _request(id: String) -> void:
 				if int(pl.peer_id) == who or (who == 0 and int(pl.peer_id) == Net.my_id()):
 					Net.call_peer(pl, int(pl.peer_id), "receive_item", [Itens.roll(world.chapter_index + 1, world.team_luck())])
 			Net.call_all(world, "fx_named", ["bau_abrir", cell_pos(o) + Vector3(0, 0.6, 0), 1.4, Color(1, 0.8, 0.3, 0.9), 0.6])
+			if o.get("mimico", false):
+				# era isca: o Mímico de Banquete pula de trás do baú
+				var e = world.spawn_enemy("mimico", cell_pos(o) + Vector3(1.0, 0, 0.6), world._hp_scale, {"surge": true})
+				if e:
+					e.aggro = true
+				msg = "Tinha um MÍMICO escondido junto do baú!"
 		"registro":
 			lidos[id] = true
 		"investigar", "morador":
@@ -534,6 +541,9 @@ func _advance() -> void:
 		seq.clear() # sequência (sinos/lampiões) é de uma etapa só: não passa pra próxima
 		if step >= etapas.size():
 			fim = true
+		elif str(etapas[step]["tipo"]) == "chefe" and Net.is_host():
+			var c: Array = etapas[step]["cel"]
+			world.spawn_mission_boss(str(data.get("chefe", "dono_despensa")), Vector2i(int(c[0]), int(c[1])))
 
 func _broadcast(id := "", msg := "", reader := false, who := 0) -> void:
 	Net.call_all(self, "_sync", [step, feito, lidos, abertos, seq, fogo, fim, id, msg, reader, who])
@@ -652,6 +662,15 @@ func _host_check() -> void:
 		_advance()
 		_broadcast()
 
+## O guardião do ato caiu (o world avisa no anfitrião). A vitória já está marcada lá, com tempo pro chefe sumir.
+func boss_defeated() -> void:
+	var cur: Dictionary = current()
+	if cur.is_empty() or str(cur["tipo"]) != "chefe":
+		return
+	feito[str(cur["id"])] = true
+	_advance()
+	Net.call_all(self, "_sync", [step, feito, lidos, abertos, seq, fogo, fim, "", "", false, 0])
+
 ## Todo mundo caiu: em vez de perder o ato inteiro, volta na última fogueira.
 func on_wipe() -> bool:
 	if _respawn_t >= 0:
@@ -667,6 +686,15 @@ func checkpoint_pos() -> Vector3:
 
 func _respawn_all() -> void:
 	var base := checkpoint_pos()
+	var b: Node3D = world.boss
+	if is_instance_valid(b) and b.is_alive() and str(current().get("tipo", "")) == "chefe":
+		# o guardião se recompõe e volta pro meio da arena
+		var c: Array = current()["cel"]
+		b.hp = b.max_hp
+		b.position = world._cell_center(Vector2i(int(c[0]), int(c[1])))
+		b._target = null
+		b.aggro = false
+		b.enraged = false
 	var i := 0
 	for pl in world.get_tree().get_nodes_in_group("players"):
 		var off := Vector3((i % 2) * 1.4 - 0.7, 0, (i / 2) * 1.4)
@@ -680,6 +708,8 @@ func guide_target(from: Vector3) -> Variant:
 	if cur.is_empty():
 		return null
 	var tipo := str(cur["tipo"])
+	if tipo == "chefe":
+		return world._cell_center(Vector2i(int(cur["cel"][0]), int(cur["cel"][1])))
 	if tipo == "chegar":
 		var r: Array = cur["rect"]
 		return Vector3((float(r[0]) + float(r[2])) / 2.0 * CELL, 0, (float(r[1]) + float(r[3])) / 2.0 * CELL)
