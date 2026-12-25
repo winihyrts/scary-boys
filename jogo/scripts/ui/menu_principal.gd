@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Inventário: Mister não usa luva — o espaço de arma virou Alto-falante", "Inventário: Raquetador também sem luva — o espaço de arma virou Raquete",
-	"Armas que eles vestem viram alto-falante/raquete com os mesmos atributos", "Mister ataca com o alto-falante e a voz \"Aula grátis!\" (v35)"]
+const NOVIDADES := ["Ataques novos: Devorador, Joelho e Tatame no soco (um alvo só), CEO na marreta (3º bate no chão)", "Elimar joga a garrafa de cerveja: vira uma poça que tira vida por 2 s (3º: duas garrafas)",
+	"Palito sempre com a garrinha; Eclipse com animação de espada; Prompt ataca com o lápis", "Inventário: cada um com seu item de ataque (garrafa, marreta, lápis, garra; soco = só luva)"]
 
 var main: Node
 var message := ""
@@ -1152,7 +1152,7 @@ func _view_gear(col: VBoxContainer) -> void:
 		"Clique num espaço pra filtrar a bolsa; clique num item pra ver", [_button("Trocar herói", show_tab.bind("herois"))])
 	var row := _row(col)
 	# ----- esquerda: personagem e espaços -----
-	var a := _card("Vestindo", ("%s: item de ataque" % Itens.slot_name(hero, "arma").to_lower()) if Itens.ARMA_PROPRIA.has(hero) else "arma ou luva: só uma")
+	var a := _card("Vestindo", Itens.slot_hint(hero))
 	a[0].custom_minimum_size.x = 520
 	row.add_child(a[0])
 	var body := HBoxContainer.new()
@@ -1262,7 +1262,7 @@ func _view_gear(col: VBoxContainer) -> void:
 		if not cur.is_empty() and cur["tipo"] != item["tipo"]:
 			cmp += " Arma e luva não vão juntas: a %s volta pra bolsa." % Itens.TIPOS[cur["tipo"]]["nome"].to_lower()
 		if not Itens.can_equip(hero, item):
-			cmp = "%s não usa %s: o item de ataque é o %s." % [_hero_name(hero).get_slice(" ", 0), Itens.TIPOS[item["tipo"]]["nome"].to_lower(), Itens.slot_name(hero, "arma").to_lower()]
+			cmp = Itens.cant_equip_text(hero, item)
 		elif item["tipo"] == "arma" and Itens.ARMA_PROPRIA.has(hero):
 			cmp += " Vestida, vira %s (mesmos atributos)." % Itens.slot_name(hero, "arma").to_lower()
 		box.add_child(_wrap(cmp, 13, DIM, 285))

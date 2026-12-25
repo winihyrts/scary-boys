@@ -514,7 +514,15 @@ Vem logo depois do tutorial. Segue o guia do capítulo: **porto abandonado → v
 - **Detalhe e devastação:** árvores de vários tipos (carvalho, bétula, pinheiro, frutíferas, palmeiras na praia, árvores secas), arbustos, capim e flores que balançam no vento, pedras com musgo, galhos e algas na areia, conchas, espuma na praia, juncos no lago, gaivotas e borboletas. O **rastro do Clone do Devorador** está em todo lugar: paredes mordidas, arranhões, pegadas gigantes, gosma roxa (mais perto do Grande Celeiro), casas reviradas por dentro (armários abertos, mesas roídas, pratos vazios, farinha derramada, teias).
 - **Nado e mar:** dá pra nadar no mar perto da costa (devagar, sem lutar nem rolar); 14 **barris boiando** sempre têm item. Monstros não entram na água. Não dá pra nadar de uma área pra outra nem contornar portões (o gerador testa cada trecho). Mar com ondas, faixa clara no raso e espuma rolando até a praia.
 - **Mister do Sexo:** o ataque básico agora é o alto-falante — leva à boca, grita "Aula grátis!" e solta ondas sonoras em cone (5,5 m); o 3º golpe da sequência é um grito maior (8,5 m, mais dano, empurra e atordoa).
-- **Arma própria:** Mister e Raquetador não usam luva; o espaço de arma é o Alto-falante / a Raquete (qualquer arma que vestirem vira esse item, com os mesmos atributos).
+- **Ataques básicos (sequência de 3):**
+  - Devorador: soco de direita, direita e um soco forte que empurra (um alvo só).
+  - Joelho de Titânio: direita (4) e esquerda (5), lentos e pesados (um alvo só).
+  - Mestre do Tatame: direita (3), esquerda (3) e as duas mãos juntas (6, atordoa).
+  - CEO: marretada de cima pra baixo (um alvo) e, no 3º, bate no chão: dano em círculo de 2 m.
+  - Elimar: joga a garrafa de cerveja; vira uma poça que tira vida por 2 s. No 3º, duas garrafas.
+  - Mister: alto-falante em cone. Raquetador: bolinha.
+  - Eclipse (espada), Prompt (lápis) e Palito (garrinha sempre na mão) continuam com o golpe em área.
+- **Arma própria:** Mister, Raquetador, Elimar, CEO, Prompt e Palito não usam luva; o espaço de arma é o Alto-falante / Raquete / Garrafa / Marreta / Lápis / Garra. Devorador, Joelho e Tatame lutam no soco: só luva. Eclipse: arma ou luva (qualquer arma que vestirem vira esse item, com os mesmos atributos).
 - **Mapa:** minimapa no canto que acompanha o herói (com o nome das casas) e o mapa inteiro na tecla **M** (casas, baús, livros, barris, fogueiras, puzzles, portões fechados, amigos e o objetivo). É feito a partir do capítulo, então cada ato novo ganha o seu; no mapa inteiro há abas para os atos já visitados.
 - **Casas:** cada casa tem uma cor própria e uma **placa na porta** com o nome (F pra ler). Caixas, barris, móveis, troncos, placas, sinos e lampiões têm física; só arbustos e capim dão pra atravessar.
 - **Baús:** um baú **dentro de cada casa** (41), aberto com **F**; 9 marcados (`mimico: true`) para o **Mímico**, que chega depois.

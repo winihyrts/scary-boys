@@ -1219,6 +1219,56 @@ func ray_end(from: Vector3, dir: Vector3, max_dist: float) -> Vector3:
 # ---------- Efeitos visuais (rodam em todos) ----------
 
 ## Bolinha do Raquetador (só visual; quem acerta é o computador do dono).
+## Elimar: a garrafa quebra e deixa uma poça de cerveja por "tempo" s (o dano roda no kit dele).
+@rpc("any_peer", "unreliable")
+func poca_cerveja(pos: Vector3, raio: float, tempo: float) -> void:
+	Som.play("vidro", pos, 0.8, 0.12)
+	var root := Node3D.new()
+	root.position = Vector3(pos.x, 0.03, pos.z)
+	add_child(root)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.95, 0.68, 0.12, 0.7)
+	mat.emission_enabled = true
+	mat.emission = Color(0.8, 0.5, 0.05)
+	mat.emission_energy_multiplier = 0.35
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var disk := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = raio
+	cyl.bottom_radius = raio
+	cyl.height = 0.02
+	cyl.radial_segments = 20
+	disk.mesh = cyl
+	disk.material_override = mat
+	disk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(disk)
+	# espuma e cacos de vidro
+	var foam := StandardMaterial3D.new()
+	foam.albedo_color = Color(1, 0.97, 0.85, 0.85)
+	foam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.4, 0.25, 0.08)
+	for i in 9:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var cacos := i >= 6
+		bm.size = Vector3(0.09, 0.04, 0.06) if cacos else Vector3(0.22, 0.05, 0.22)
+		b.mesh = bm
+		b.material_override = glass if cacos else foam
+		var a := randf() * TAU
+		b.position = Vector3(cos(a), 0, sin(a)) * randf_range(0.1, raio * 0.8) + Vector3.UP * 0.02
+		b.rotation.y = randf() * TAU
+		root.add_child(b)
+	root.scale = Vector3(0.3, 1, 0.3)
+	var tw := root.create_tween()
+	tw.tween_property(root, "scale", Vector3.ONE, 0.15)
+	tw.tween_interval(maxf(tempo - 0.55, 0.1))
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.4)
+	tw.parallel().tween_property(foam, "albedo_color:a", 0.0, 0.4)
+	tw.tween_callback(root.queue_free)
+
 ## Alto-falante do Mister: ondas sonoras em cone + a voz ("Aula grátis!"; no 3º golpe, o grito mais alto).
 @rpc("any_peer", "unreliable")
 func som_cone(boca: Vector3, dir: Vector3, alcance: float, abertura: float, cor: Color, forte: bool, combo: int) -> void:

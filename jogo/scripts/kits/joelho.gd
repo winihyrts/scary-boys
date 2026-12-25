@@ -64,6 +64,19 @@ func tick(delta: float) -> void:
 
 # ---------- Mola Mecânica ----------
 
+## Socos lentos e pesados: direita (4) e esquerda (5), um alvo só.
+const SOCO_DIREITA := 4.0
+const SOCO_ESQUERDA := 5.0
+func custom_attack(damage: float, flags: Dictionary) -> bool:
+	var base := SOCO_ESQUERDA if golpe_seq == 2 else SOCO_DIREITA
+	var e := soco(damage * base / p.BASE_DAMAGE, 5.0 if golpe_seq == 2 else 4.0, flags)
+	if e:
+		fx("joelho_soco_impacto", e.position + Vector3.UP * 0.8, 0.8, Color(0.95, 0.8, 0.15, 0.85), 0.25)
+	return true
+
+func attack_cooldown_mult() -> float:
+	return 1.6 # devagar
+
 func damage_mult() -> float:
 	return MOLA_MULT if _spring > 0 else 1.0
 

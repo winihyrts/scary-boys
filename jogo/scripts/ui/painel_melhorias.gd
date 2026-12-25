@@ -269,7 +269,7 @@ func _build_hero(id: String, d: Dictionary) -> void:
 	var tot := _wrap("Equipamento: " + (", ".join(parts) if parts else "nada ainda — derrote monstros e abra baús!"), 14, ACCENT, 520)
 	tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(tot)
-	col.add_child(_lbl("Clique num espaço para ver na bolsa só as peças dele · " + ("%s: o item de ataque (sem luva)" % Itens.slot_name(id, "arma").to_lower() if Itens.ARMA_PROPRIA.has(id) else "arma ou luva: só uma"), 12, DIM))
+	col.add_child(_lbl("Clique num espaço para ver na bolsa só as peças dele · " + Itens.slot_hint(id), 12, DIM))
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(sp)
@@ -404,7 +404,7 @@ func _build_bag(id: String) -> void:
 		if not cur.is_empty() and cur["tipo"] != item["tipo"]:
 			cmp += " Arma e luva não vão juntas."
 		if not Itens.can_equip(id, item):
-			cmp = "%s não usa %s: o item de ataque é o %s." % [str(Data.character(id)["nome"]).get_slice(" ", 0), str(Itens.TIPOS[item["tipo"]]["nome"]).to_lower(), Itens.slot_name(id, "arma").to_lower()]
+			cmp = Itens.cant_equip_text(id, item)
 		elif item["tipo"] == "arma" and Itens.ARMA_PROPRIA.has(id):
 			cmp += " Vestida, vira %s (mesmos atributos)." % Itens.slot_name(id, "arma").to_lower()
 		v.add_child(_wrap(cmp, 12, DIM, 420))

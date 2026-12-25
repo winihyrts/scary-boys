@@ -48,8 +48,17 @@ func hit_flags() -> Dictionary:
 		return {"atordoar": RASPAGEM_STUN}
 	return {}
 
+## Direita (3), esquerda (3) e as duas juntas (6 = a soma). Um alvo só.
+const SOCO_UMA_MAO := 3.0
+func custom_attack(damage: float, flags: Dictionary) -> bool:
+	var duas := golpe_seq == 3
+	var e := soco(damage * SOCO_UMA_MAO * (2.0 if duas else 1.0) / p.BASE_DAMAGE, 7.0 if duas else 3.0, flags)
+	if duas and e:
+		fx("tatame_soco_impacto", e.position + Vector3.UP * 0.8, 1.0, Color(1, 1, 1, 0.85), 0.3)
+	return true
+
 func damage_mult() -> float:
-	return RASPAGEM_MULT if (_hits + 1) % RASPAGEM_EVERY == 0 else 1.0
+	return 1.0 # a raspagem (3º golpe) agora é o soco com as duas mãos: 3 + 3 = 6, e atordoa
 
 func on_attack() -> void:
 	_hits += 1

@@ -45,6 +45,8 @@ func _ready() -> void:
 		"fotos_atraves": _run_see_through_photos()
 		"fotos_ceo": _run_ceo_photos()
 		"fotos_mister": _run_mister_photos()
+		"fotos_golpes": _run_golpe_photos()
+		"calib_golpe": _run_golpe_calib()
 		"acampamento": _run_camp()
 		"fotos_acampamento": _run_camp_photos()
 		"fotos_tab": _run_tab_photos()
@@ -1106,9 +1108,9 @@ func _run_characters() -> void:
 		var before: float = z.hp
 		p.attack()
 		if i < 2:
-			check(is_equal_approx(before - z.hp, 5.0) and z._stun <= 0, "golpe %d normal (5 de dano)" % (i + 1))
+			check(is_equal_approx(before - z.hp, 3.0) and z._stun <= 0, "golpe %d: soco de uma mão (3 de dano)" % (i + 1))
 		else:
-			check(is_equal_approx(before - z.hp, 7.5) and z._stun > 0.5, "3º golpe: raspagem (+50%% e tonto) %.1f" % (before - z.hp))
+			check(is_equal_approx(before - z.hp, 6.0) and z._stun > 0.5, "3º golpe: soco com as duas mãos (6) e raspagem (tonto) %.1f" % (before - z.hp))
 	p._invuln = 0
 	var hp0: float = p.hp
 	p.take_damage(10.0, z.position)
@@ -1351,6 +1353,70 @@ func _start_with(id: String, chapter := 0) -> Node3D:
 		e.set_physics_process(false)
 	return w
 
+## Socos num alvo só, marreta com chão em área, garrafa com poça, garrinha do Palito.
+func _test_golpes_novos() -> void:
+	var dano_de := func(id: String, n: int, dist := 1.4, extra := []) -> Array:
+		var w := await _start_with(id)
+		var p: Node3D = w.local_player
+		var zs: Array = _zombies().slice(0, 1 + extra.size())
+		var base: Vector3 = w_start()
+		p.position = base
+		zs[0].position = base + Vector3(dist, 0, 0)
+		for i in extra.size():
+			zs[i + 1].position = base + extra[i]
+		for z in zs:
+			z.hp = 500.0
+			z.max_hp = 500.0
+		var out := []
+		p.kit._golpe_t = 99.0
+		for k in n:
+			var h0: Array = zs.map(func(z): return z.hp)
+			p._update_aim(base + Vector3(10, 0, 0))
+			p._attack_cd = 0
+			p.attack()
+			await frames(2)
+			out.append(range(zs.size()).map(func(i): return snappedf(h0[i] - zs[i].hp, 0.01)))
+		return out
+	var r: Array = await dano_de.call("devorador", 3, 1.4, [Vector3(1.6, 0, 0.7)])
+	check(r[0][0] > 0 and r[0][1] == 0 and r[2][0] > r[0][0] * 1.4, "Devorador: soco num alvo só; o 3º é mais forte (%s)" % [r])
+	r = await dano_de.call("joelho", 2)
+	check(r[0][0] > 0 and is_equal_approx(r[1][0] / r[0][0], 5.0 / 4.0), "Joelho: direita 4, esquerda 5 (%s)" % [r])
+	r = await dano_de.call("tatame", 3, 1.4, [Vector3(1.6, 0, 0.7)])
+	check(r[0][1] == 0 and is_equal_approx(r[0][0], r[1][0]) and r[2][0] >= r[0][0] * 1.9, "Tatame: 3, 3 e 6 com as duas mãos, um alvo só (%s)" % [r])
+	r = await dano_de.call("ceo", 3, 1.4, [Vector3(1.4, 0, 1.5), Vector3(-2.5, 0, 0)])
+	check(r[0][1] == 0 and r[1][1] == 0 and r[2][1] > 0 and r[2][2] == 0, "CEO: marretada num alvo; a 3ª bate no chão em 2 m (%s)" % [r])
+	# Elimar: poça de cerveja
+	var w := await _start_with("elimar")
+	var p: Node3D = w.local_player
+	var z: Node3D = _zombies()[0]
+	var base: Vector3 = w_start()
+	p.position = base
+	z.position = base + Vector3(4, 0, 0)
+	z.hp = 500.0
+	p._update_aim(z.position)
+	p.kit._golpe_t = 99.0
+	p._attack_cd = 0
+	p.attack()
+	await frames(3)
+	check(is_equal_approx(z.hp, 500.0), "Elimar: a garrafa ainda está no ar")
+	await get_tree().create_timer(1.2).timeout
+	var h1: float = z.hp
+	check(h1 < 500.0 and p.kit._pocas.size() == 1, "Elimar: a poça de cerveja tira vida (%.1f)" % (500.0 - h1))
+	await get_tree().create_timer(1.6).timeout
+	check(p.kit._pocas.is_empty() and z.hp < h1, "Elimar: a poça dura uns 2 s e continua tirando vida")
+	for k in 3:
+		p._update_aim(z.position)
+		p._attack_cd = 0
+		p.attack()
+		await frames(2)
+	check(p.kit._garrafas.size() + p.kit._pocas.size() >= 4, "Elimar: o 3º arremesso joga duas garrafas")
+	# Palito: garrinha sempre
+	w = await _start_with("palito")
+	p = w.local_player
+	await frames(3)
+	var garra: Node3D = p._model_claws if p._model_claws else p._claws_node
+	check(garra.visible and p.claws == false, "Palito: garrinha pequena sempre na mão")
+
 func _place(p: Node3D, e: Node3D, offset: Vector3) -> void:
 	p.position = w_start()
 	e.position = p.position + offset
@@ -1430,7 +1496,7 @@ func _run_new_characters() -> void:
 	p._attack_cd = 0
 	hp0 = z.hp
 	p.attack()
-	check(is_equal_approx(hp0 - z.hp, 5.0), "golpe normal 5")
+	check(is_equal_approx(hp0 - z.hp, 4.0), "soco de direita 4")
 	p.start_roll(Vector3.ZERO)
 	await frames(1)
 	check(kit._spring > 0, "rolar carrega a mola")
@@ -1566,6 +1632,9 @@ func _run_new_characters() -> void:
 	p.eat_food(1)
 	await frames(2)
 	check(p.hp >= 7.0, "comida cura")
+
+	# ----- ataques básicos novos -----
+	await _test_golpes_novos()
 
 	# ----- Mister do Sexo -----
 	w = await _start_with("mister")
@@ -1787,6 +1856,91 @@ func _run_monsters() -> void:
 	_finish()
 
 # ---------- Fotos da v7 ----------
+
+## Mede pra onde o braço aponta (no espaço do modelo: x lado, y cima, z frente) pra cada rotação.
+func _run_golpe_calib() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	var GA := preload("res://scripts/golpe_anim.gd")
+	for id in GA.SEQUENCIA:
+		var w := await _photo_game(id, 0)
+		_freeze_all()
+		var p: Node3D = w.local_player
+		var g: Node = p._golpe
+		var moves: Array = []
+		for m in GA.SEQUENCIA[id]:
+			if not m in moves:
+				moves.append(m)
+		for m in moves:
+			for ki in [1, 2]:
+				g.hold(m, GA.GOLPES[m][ki][0])
+				await frames(2)
+				g._process(0.0)
+				var fw: Vector3 = -p._slot.global_transform.basis.z
+				fw.y = 0
+				var base := Basis.looking_at(fw.normalized(), Vector3.UP)
+				var txt := ""
+				for limb in ["R", "L"]:
+					var a: Vector3
+					var b: Vector3
+					if g._skel:
+						var sk: Skeleton3D = g._skel
+						await sk.skeleton_updated
+						a = sk.global_transform * sk.get_bone_global_pose(g.bone_of(limb)).origin
+						var pp := sk.get_bone_global_pose(g.bone_of(limb + "P"))
+						b = sk.global_transform * (pp.origin + pp.basis.y * -0.25)
+					else:
+						a = (g._nodes[limb] as Node3D).global_position
+						var pn: Node3D = g._nodes[limb + "P"]
+						b = pn.global_position + pn.global_transform.basis.y * -0.25
+					var d: Vector3 = base.inverse() * (b - a).normalized()
+					txt += "  %s: frente %+.2f cima %+.2f lado(dir) %+.2f" % [limb, -d.z, d.y, d.x]
+				print("[pico] %-10s %-13s %d%s" % [id, m, ki, txt])
+		g._hold = -1.0
+	_finish()
+
+## Cada golpe congelado no meio (pose de perto), pra conferir as animações.
+func _run_golpe_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	var GA := preload("res://scripts/golpe_anim.gd")
+	var so := OS.get_environment("SO")
+	for id in GA.SEQUENCIA:
+		if so != "" and id != so:
+			continue
+		var w := await _photo_game(id, 0)
+		_freeze_all()
+		var p: Node3D = w.local_player
+		var c: Vector3 = w._cell_center(Vector2i(20, 6))
+		p.position = c
+		p.aim_point = c + Vector3(6, 0, 0)
+		p.aim_dir = Vector3(1, 0, 0)
+		p.rotation.y = atan2(-1.0, 0.0)
+		var cam := Camera3D.new()
+		w.add_child(cam)
+		cam.make_current()
+		await frames(10)
+		var moves: Array = []
+		for m in GA.SEQUENCIA[id]:
+			if not m in moves:
+				moves.append(m)
+		for m in moves:
+			var keys: Array = GA.GOLPES[m]
+			for ki in [1, 2]:
+				p._golpe.hold(m, keys[ki][0])
+				var fw: Vector3 = -p._slot.global_transform.basis.z
+				fw.y = 0
+				fw = fw.normalized()
+				var sd: Vector3 = fw.cross(Vector3.UP)
+				for view in [["frente", fw * 2.6 + sd * 0.8 + Vector3.UP * 1.5], ["lado", sd * 3.0 + fw * 0.4 + Vector3.UP * 1.5]]:
+					cam.position = c + view[1]
+					cam.look_at(c + Vector3(0, 1.1, 0))
+					await frames(3)
+					await _shot("%s/%s_%s_%d_%s.png" % [dir, id, m, ki, view[0]])
+		p._golpe._hold = -1.0
+		cam.queue_free()
+	_finish()
 
 ## Mister com o alto-falante: pose do braço (de perto) e as ondas em cone.
 func _run_mister_photos() -> void:
@@ -2816,15 +2970,13 @@ func _run_v11() -> void:
 	var martelo := Itens.make_unique("chefe", 1)
 	check(martelo["tipo"] == "arma" and martelo["visual"] == "martelo" and martelo["efeito"] == "onda", "Guardião solta o Martelo do Guardião")
 	check(Itens.UNICOS.size() == 8, "8 itens únicos (um por chefe)")
-	Itens.receive("devorador", martelo)
-	p._apply_progress(false)
-	await frames(3)
-	check(p.weapon_look == "martelo:unico" and is_instance_valid(p._weapon_node), "a arma aparece na mão")
+	Itens.receive("eclipse", martelo) # Devorador luta no soco: quem segura arma é o Eclipse
+	check(Itens.weapon_look("eclipse") == "martelo:unico", "a arma aparece na mão")
 	var arma := Itens.make("arma", "raro", 2)
 	check(arma.has("visual") and Itens.ARMAS.has(arma["visual"]), "armas sorteadas têm aparência (%s)" % arma["nome"])
-	check(Itens.has_effect("devorador", "onda"), "efeito do item vestido (onda do Martelo)")
-	Itens.receive("devorador", Itens.make_unique("matriarca", 1))
-	check(not (Itens.equipped("devorador").has("arma") and Itens.equipped("devorador").has("luva")), "arma e luva não vão juntas (espaço de dano)")
+	check(Itens.has_effect("eclipse", "onda"), "efeito do item vestido (onda do Martelo)")
+	Itens.receive("eclipse", Itens.make_unique("matriarca", 1))
+	check(not (Itens.equipped("eclipse").has("arma") and Itens.equipped("eclipse").has("luva")), "arma e luva não vão juntas (espaço de dano)")
 	# arma própria: Mister (alto-falante) e Raquetador (raquete) não usam luva
 	check(not "luva" in Itens.slots("mister") and not "luva" in Itens.slots("raquetador") and "luva" in Itens.slots("tatame"), "Mister e Raquetador não têm espaço de luva")
 	check(Itens.slot_name("mister", "arma") == "Alto-falante" and Itens.slot_name("raquetador", "arma") == "Raquete", "espaço de arma vira Alto-falante / Raquete")
@@ -2838,17 +2990,23 @@ func _run_v11() -> void:
 	check(Itens.equipped("raquetador").get("arma", {}).get("visual", "") == "raquete", "arma vestida pelo Raquetador vira raquete")
 	check(Itens.adapt("tatame", af)["visual"] == "espada", "alto-falante vestido por outro volta a ser espada")
 	check(Itens.weapon_look("mister") == "", "Mister não segura arma extra na mão")
+	check(not "arma" in Itens.slots("devorador") and not "arma" in Itens.slots("joelho") and not "arma" in Itens.slots("tatame"), "Devorador, Joelho e Tatame: só luva")
+	check(Itens.slot_name("palito", "arma") == "Garra" and not "luva" in Itens.slots("palito"), "Palito: só garra")
+	check(Itens.slot_name("elimar", "arma") == "Garrafa" and Itens.slot_name("ceo", "arma") == "Marreta" and Itens.slot_name("prompt", "arma") == "Lápis", "Elimar garrafa, CEO marreta, Prompt lápis")
+	check("arma" in Itens.slots("eclipse") and "luva" in Itens.slots("eclipse"), "Eclipse: arma ou luva")
+	check(Itens.receive("devorador", Itens.make("arma", "lendario", 3)) == "bolsa", "arma que o Devorador pega vai pra bolsa")
 	var li := Itens.bag().find_custom(func(x): return x["tipo"] == "luva")
 	Itens.equip_from_bag("mister", li)
 	check(not Itens.equipped("mister").has("luva"), "não dá pra vestir luva no Mister pela bolsa")
 	var bi := Itens.bag().find_custom(func(x): return x.get("efeito", "") == "sangue")
 	if bi < 0:
 		bi = Itens.bag().find_custom(func(x): return x.get("efeito", "") == "onda")
-		Itens.equip_from_bag("devorador", bi)
-		Itens.equip_from_bag("devorador", Itens.bag().find_custom(func(x): return x.get("efeito", "") == "onda"))
+		Itens.equip_from_bag("eclipse", bi)
+		Itens.equip_from_bag("eclipse", Itens.bag().find_custom(func(x): return x.get("efeito", "") == "onda"))
 	else:
-		Itens.equip_from_bag("devorador", bi)
-	check(Itens.has_effect("devorador", "sangue") and not Itens.equipped("devorador").has("arma") and Itens.bag().any(func(x): return x.get("efeito", "") == "onda"), "vestir a luva manda a arma pra bolsa")
+		Itens.equip_from_bag("eclipse", bi)
+	check(Itens.has_effect("eclipse", "sangue") and not Itens.equipped("eclipse").has("arma") and Itens.bag().any(func(x): return x.get("efeito", "") == "onda"), "vestir a luva manda a arma pra bolsa")
+	Itens.receive("devorador", Itens.make_unique("matriarca", 1))
 	p.hit_enemy(target, 1.0, Vector3.RIGHT, 0.0)
 	await frames(3)
 	check(target._bleed_hits > 0, "Presas da Matriarca: golpe faz sangrar")

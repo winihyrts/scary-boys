@@ -74,6 +74,15 @@ func tick(delta: float) -> void:
 	p.visual_scale = RODIZIO_SCALE + growth * 0.4 if _giant_time > 0 else 1.0 + growth
 	_tick_dash(delta)
 
+## Soco com a direita; o 3º é um soco mais forte que empurra (um alvo só).
+func custom_attack(damage: float, flags: Dictionary) -> bool:
+	var forte := golpe_seq == 3
+	var e := soco(damage * (1.6 if forte else 1.0), 10.0 if forte else 3.0, flags)
+	if forte and e:
+		fx("devorador_soco_impacto", e.position + Vector3.UP * 0.8, 1.0, Color(1, 0.6, 0.2, 0.9), 0.3)
+		p.world.shake(0.08, p.position)
+	return true
+
 func damage_mult() -> float:
 	var base := 1.0 + charges * DAMAGE_PER_CHARGE
 	return base * RODIZIO_DAMAGE_MULT if _giant_time > 0 else base

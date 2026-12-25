@@ -9,6 +9,8 @@ var special_cd := 0.0
 var slot_cd := {} # recarga das habilidades novas/universais (id -> segundos)
 var last_tech := "" # última técnica usada (Cupom de Desconto devolve metade da recarga dela)
 var _using := ""
+var golpe_seq := 0 # 1º, 2º, 3º golpe da sequência do ataque básico
+var _golpe_t := 99.0
 const Habilidades := preload("res://scripts/kits/habilidades.gd")
 
 func _init(player: CharacterBody3D) -> void:
@@ -24,6 +26,7 @@ func tick(delta: float) -> void:
 	var speed := Prog.cooldown_speed(p.character_id) * (20.0 if Dev.no_cooldown or (p.world.hub and p.world.camp and p.world.camp.treino_rapido) else 1.0) # árvore: Recarga
 	tech_cd = max(0.0, tech_cd - delta * speed)
 	special_cd = max(0.0, special_cd - delta * speed)
+	_golpe_t += delta
 	for id in slot_cd:
 		slot_cd[id] = max(0.0, float(slot_cd[id]) - delta * speed)
 
@@ -176,6 +179,38 @@ func support(kind: String, pos: Vector3, radius: float, value: float, duration :
 ## Zona no chão que todo mundo vê.
 func zone(tipo: String, pos: Vector3, radius: float, duration: float) -> void:
 	Net.call_all(p.world, "add_zone", [tipo, pos, radius, duration, p.damage_scale()])
+
+## Próximo golpe da sequência (volta pro 1º depois do último ou se demorar mais que "window" s).
+func next_golpe(n := 3, window := 1.4) -> int:
+	golpe_seq = golpe_seq + 1 if _golpe_t < window and golpe_seq < n else 1
+	_golpe_t = 0.0
+	return golpe_seq
+
+## Monstro mais perto na frente (sem parede no meio), ou null.
+func alvo_frente(reach := -1.0) -> Node3D:
+	if reach < 0.0:
+		reach = p.ATTACK_RANGE * maxf(1.0, p.visual_scale)
+	var best: Node3D = null
+	var best_d := INF
+	for e in enemies_near(p.position, reach):
+		var to: Vector3 = e.position - p.position
+		to.y = 0
+		var d := to.length()
+		if d > 0.3 and p.aim_dir.dot(to / d) < p.ATTACK_ARC:
+			continue
+		if d < best_d and p.world.has_line_of_sight(p.position, e.position):
+			best = e
+			best_d = d
+	return best
+
+## Soco/pancada num alvo só (o da frente): nada de dano em área.
+func soco(dmg: float, kb: float, flags: Dictionary = {}, reach := -1.0) -> Node3D:
+	var e := alvo_frente(reach)
+	if e:
+		var to: Vector3 = e.position - p.position
+		to.y = 0
+		p.hit_enemy(e, dmg, to.normalized() if to.length() > 0.01 else p.aim_dir, kb, flags)
+	return e
 
 ## Monstros vivos a até "radius" do ponto.
 func enemies_near(center: Vector3, radius: float) -> Array:

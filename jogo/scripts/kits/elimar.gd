@@ -22,6 +22,18 @@ const OPEN_BAR_RAIO := 5.0
 
 const GARCOM_RAIO := 6.0 # comida que ele pega cura os amigos perto também
 
+## Ataque básico: joga a garrafa de cerveja (não explode: vira uma poça que tira vida por 2 s).
+## 1º e 2º: uma garrafa; 3º: duas, uma em cada mão.
+const GARRAFA_ALCANCE := 6.5
+const GARRAFA_VOO := 0.42
+const POCA_RAIO := 1.3
+const POCA_TEMPO := 2.0
+const POCA_TICK := 0.4
+const POCA_DANO := 0.3 # por tique (×5 tiques = 1,5× o golpe)
+const POCA_COR := Color(0.95, 0.7, 0.15, 0.75)
+
+var _garrafas: Array = [] # [destino, tempo de voo restante, dano]
+var _pocas: Array = [] # [centro, tempo restante, próximo tique, dano]
 var _next := 0
 var _flying: Array = [] # [receita, destino, tempo]
 
@@ -33,11 +45,39 @@ func special_name() -> String:
 
 func tick(delta: float) -> void:
 	super.tick(delta)
+	for g in _garrafas.duplicate():
+		g[1] -= delta
+		if g[1] <= 0:
+			_garrafas.erase(g)
+			_pocas.append([g[0], POCA_TEMPO, 0.0, g[2]])
+			Net.call_all(p.world, "poca_cerveja", [g[0], POCA_RAIO, POCA_TEMPO])
+	for pc in _pocas.duplicate():
+		pc[1] -= delta
+		pc[2] -= delta
+		if pc[2] <= 0:
+			pc[2] = POCA_TICK
+			for e in enemies_near(pc[0], POCA_RAIO):
+				p.hit_enemy(e, pc[3], Vector3.ZERO, 0.0, {"cerveja": true})
+		if pc[1] <= 0:
+			_pocas.erase(pc)
 	for f in _flying.duplicate():
 		f[2] -= delta
 		if f[2] <= 0:
 			_flying.erase(f)
 			_splash(f[0], f[1])
+
+func custom_attack(damage: float, _flags: Dictionary) -> bool:
+	var destino := aim_spot(GARRAFA_ALCANCE)
+	var alvos := [destino]
+	if golpe_seq == 3: # duas garrafas, uma de cada lado
+		var lado: Vector3 = p.aim_dir.cross(Vector3.UP).normalized() * 1.1
+		alvos = [destino + lado, destino - lado]
+	for i in alvos.size():
+		var d: Vector3 = alvos[i]
+		var mao: Vector3 = p.aim_dir.cross(Vector3.UP).normalized() * (0.35 if i == 0 else -0.35)
+		Net.call_all(p.world, "lob_fx", [p.position + Vector3.UP * 1.5 + mao, d, GARRAFA_VOO, "garrafa", POCA_COR])
+		_garrafas.append([d, GARRAFA_VOO, damage * POCA_DANO])
+	return true
 
 func next_recipe() -> String:
 	return RECEITAS[_next % RECEITAS.size()]
@@ -91,6 +131,7 @@ func on_food(amount: int = 1) -> void:
 
 func on_down() -> void:
 	_flying.clear()
+	_garrafas.clear()
 
 func hud_status() -> String:
 	var r: Dictionary = RECEITA_INFO[next_recipe()]

@@ -389,6 +389,11 @@ static func prop(look: String, color: Color) -> Node3D:
 				_solid(root, Vector3(0.09, 0.09, 0.09), Vector3(randf_range(-0.06, 0.06), 0.12 + i * 0.03, randf_range(-0.06, 0.06)), Color(0.9, 1, 1), 0.8)
 		else:
 			_solid(root, Vector3(0.03, 0.22, 0.03), Vector3(0.06, 0.24, 0), Color(1, 0.4, 0.5))
+	elif look == "garrafa":
+		_solid(root, Vector3(0.16, 0.3, 0.16), Vector3.ZERO, Color(0.45, 0.28, 0.08), 0.15)
+		_solid(root, Vector3(0.17, 0.12, 0.17), Vector3(0, -0.02, 0), Color(0.95, 0.85, 0.4))
+		_solid(root, Vector3(0.07, 0.16, 0.07), Vector3(0, 0.23, 0), Color(0.45, 0.28, 0.08), 0.15)
+		_solid(root, Vector3(0.09, 0.04, 0.09), Vector3(0, 0.32, 0), Color(0.85, 0.75, 0.2), 0.6)
 	elif look == "ficha":
 		_solid(root, Vector3(0.3, 0.06, 0.3), Vector3.ZERO, Color(1.0, 0.8, 0.15), 1.2)
 		_solid(root, Vector3(0.14, 0.07, 0.14), Vector3.ZERO, Color(0.15, 0.5, 0.25))

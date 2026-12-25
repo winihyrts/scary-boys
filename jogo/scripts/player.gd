@@ -49,6 +49,8 @@ var downed := false
 var visual_scale := 1.0
 var invisible := false
 var claws := false
+var golpe_n := 1 # 1º, 2º ou 3º golpe da sequência (todo mundo vê a animação certa)
+var _golpe: Node # golpe_anim.gd
 var claws_big := false # Garras Gigantes do Palito
 var weapon_look := "" # arma vestida ("espada:raro"); todo mundo vê na mão
 var _weapon_shown := "-"
@@ -414,6 +416,12 @@ func _build_body() -> void:
 		_model_claws = _slot.part("Garras")
 		if _model_claws:
 			_claws_base = _model_claws.scale
+		if preload("res://scripts/golpe_anim.gd").SEQUENCIA.has(character_id):
+			_golpe = preload("res://scripts/golpe_anim.gd").new()
+			_golpe.name = "Golpe"
+			_golpe.speed = 0.75 if character_id == "joelho" else 1.0 # Joelho: devagar e pesado
+			add_child(_golpe)
+			_golpe.setup(_slot.model)
 
 	# Texto rasterizado no canvas, depois da imagem 3D. O painel pertence ao jogador.
 	var names := CanvasLayer.new()
@@ -449,7 +457,7 @@ func _build_sync() -> void:
 	for prop in [":position", ":rotation"]:
 		cfg.add_property(NodePath(prop))
 		cfg.property_set_replication_mode(NodePath(prop), SceneReplicationConfig.REPLICATION_MODE_ALWAYS)
-	for prop in [":hp", ":downed", ":visual_scale", ":invisible", ":claws", ":claws_big", ":weapon_look", ":attack_tick", ":tech_tick", ":special_tick", ":eat_tick", ":revive_progress", ":rolling", ":max_hp", ":nivel", ":level_tick", ":sorte", ":escudo", ":air_height", ":buff_tick"]:
+	for prop in [":hp", ":downed", ":visual_scale", ":invisible", ":claws", ":claws_big", ":weapon_look", ":attack_tick", ":golpe_n", ":tech_tick", ":special_tick", ":eat_tick", ":revive_progress", ":rolling", ":max_hp", ":nivel", ":level_tick", ":sorte", ":escudo", ":air_height", ":buff_tick"]:
 		cfg.add_property(NodePath(prop))
 		cfg.property_set_replication_mode(NodePath(prop), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	sync.replication_config = cfg
@@ -685,6 +693,7 @@ func attack() -> void:
 	if kit:
 		damage = damage * kit.damage_mult() + kit.flat_bonus()
 		flags = kit.hit_flags()
+		golpe_n = kit.next_golpe(preload("res://scripts/golpe_anim.gd").SEQUENCIA.get(character_id, [1, 2, 3]).size())
 		kit.on_attack()
 		if kit.custom_attack(damage, flags):
 			return
@@ -1299,11 +1308,14 @@ func _update_visuals(delta: float) -> void:
 	if buff_tick != _shown_buff_tick:
 		_shown_buff_tick = buff_tick
 		Som.play("buff", position, 0.7)
-	_claws_node.visible = claws and not invisible and _model_claws == null
+	# Palito: sempre com a garrinha; a técnica abre a garra grande e as Garras Gigantes, maior ainda
+	var tem_garra := claws or character_id == "palito"
+	var garra_k := 2.0 if claws_big else (1.15 if claws else 0.55)
+	_claws_node.visible = tem_garra and not invisible and _model_claws == null
 	if _model_claws:
-		_model_claws.visible = claws and not invisible
-		_model_claws.scale = _model_claws.scale.lerp(_claws_base * (1.9 if claws_big else 1.0), 0.2)
-	_claws_node.scale = Vector3.ONE * (1.9 if claws_big else 1.0)
+		_model_claws.visible = tem_garra and not invisible
+		_model_claws.scale = _model_claws.scale.lerp(_claws_base * garra_k, 0.2)
+	_claws_node.scale = Vector3.ONE * garra_k
 
 	_update_model(delta, alpha)
 
@@ -1314,11 +1326,11 @@ func _update_visuals(delta: float) -> void:
 
 	if attack_tick != _shown_attack_tick:
 		_shown_attack_tick = attack_tick
-		if not character_id in ["raquetador", "mister"]: # eles não dão golpe corpo a corpo (bolinha / alto-falante)
+		if character_id in ["eclipse", "prompt", "palito"]: # só quem bate em área (espada, lápis, garra) deixa o rastro do golpe
 			_swing_time = TRAIL_TIME
 		_trail_side = -_trail_side
-		if not character_id in ["raquetador", "mister"]: # a raquete toca o som da bolinha; o Mister, a voz
-			Som.play(attack_sound(), position, 0.8, 0.1)
+		if not character_id in ["raquetador", "mister", "elimar"]: # a raquete toca o som da bolinha; o Mister, a voz; o Elimar, a garrafa
+			Som.play(attack_sound(), position, 0.8 if golpe_n < 3 else 1.0, 0.1, 1.0 if golpe_n < 3 else 0.85)
 	if hp < _hp_heard and not downed:
 		Som.play("dano_jogador", position, 1.0 if is_local() else 0.6)
 	_hp_heard = hp
@@ -1448,7 +1460,10 @@ func _update_model(delta: float, alpha: float) -> void:
 	else:
 		_slot.set_loop("andar" if moved > 0.8 else "parado")
 	if attack_tick != _shown_attack_tick and character_id != "mister": # o Mister leva o megafone à boca (pose_megafone)
-		_slot.play_once("atacar")
+		if _golpe:
+			_golpe.play(preload("res://scripts/golpe_anim.gd").move_for(character_id, golpe_n))
+		else:
+			_slot.play_once("atacar")
 	_tick_megafone(delta)
 	if tech_tick != _shown_tech_tick:
 		_shown_tech_tick = tech_tick

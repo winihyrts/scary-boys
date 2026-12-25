@@ -25,15 +25,38 @@ const DANO := ["arma", "luva"]
 ## Personagens com arma própria: não usam luva, e o espaço de arma vira o item de ataque deles.
 ## Qualquer arma que eles vestirem vira esse item (mesmos atributos); e esse item, vestido por outro, volta a ser espada.
 const ARMA_PROPRIA := {
-	"mister": {"visual": "altofalante", "nome": "Alto-falante", "icone": "♪"},
-	"raquetador": {"visual": "raquete", "nome": "Raquete", "icone": "⊘"},
+	"mister": {"visual": "altofalante", "nome": "Alto-falante", "icone": "📢"},
+	"raquetador": {"visual": "raquete", "nome": "Raquete", "icone": "🎾"},
+	"elimar": {"visual": "garrafa", "nome": "Garrafa", "icone": "🍺"},
+	"ceo": {"visual": "marreta", "nome": "Marreta", "icone": "🔨"},
+	"prompt": {"visual": "lapis", "nome": "Lápis", "icone": "✏"},
+	"palito": {"visual": "garra", "nome": "Garra", "icone": "🐾"},
 }
+## Quem luta no soco: só luva (sem espaço de arma).
+const SO_LUVA := ["devorador", "tatame", "joelho"]
 
 ## Espaços de equipamento desse personagem (sem luva pra quem tem arma própria).
 static func slots(character_id: String) -> Array:
 	if ARMA_PROPRIA.has(character_id):
 		return ORDEM.filter(func(t): return t != "luva")
+	if character_id in SO_LUVA:
+		return ORDEM.filter(func(t): return t != "arma")
 	return ORDEM.duplicate()
+
+## Dica do espaço de ataque, pras telas de inventário.
+static func slot_hint(character_id: String) -> String:
+	if ARMA_PROPRIA.has(character_id):
+		return "%s: o item de ataque (sem luva)" % slot_name(character_id, "arma").to_lower()
+	if character_id in SO_LUVA:
+		return "luta no soco: só luva (sem arma)"
+	return "arma ou luva: só uma"
+
+## Por que esse personagem não veste essa peça.
+static func cant_equip_text(character_id: String, item: Dictionary) -> String:
+	var nome := str(Data.character(character_id)["nome"]).trim_prefix("O ").get_slice(" ", 0)
+	if character_id in SO_LUVA:
+		return "%s não usa arma: luta no soco (só luva)." % nome
+	return "%s não usa %s: o item de ataque é o(a) %s." % [nome, str(TIPOS[item["tipo"]]["nome"]).to_lower(), slot_name(character_id, "arma").to_lower()]
 
 static func slot_name(character_id: String, tipo: String) -> String:
 	if tipo == "arma" and ARMA_PROPRIA.has(character_id):
@@ -234,7 +257,7 @@ static func sanitize(item) -> Dictionary:
 	var tier: int = clampi(int(item.get("tier", 0)), 0, 10)
 	var clean := {"tipo": item["tipo"], "raridade": item["raridade"], "tier": tier,
 		"nome": str(item.get("nome", TIPOS[item["tipo"]]["nome"])).left(40), "stats": {}}
-	if ARMAS.has(str(item.get("visual", ""))) or str(item.get("visual", "")) in ["altofalante", "raquete"]:
+	if ARMAS.has(str(item.get("visual", ""))) or str(item.get("visual", "")) in ARMA_PROPRIA.values().map(func(x): return x["visual"]):
 		clean["visual"] = str(item["visual"])
 	elif clean["tipo"] == "arma":
 		clean["visual"] = "espada"
@@ -405,6 +428,9 @@ func _load() -> void:
 				_bag.append(_equipped[c][worse])
 				_equipped[c].erase(worse)
 			# arma própria: a luva vestida vai pra bolsa e a arma vira alto-falante/raquete
+			if c in SO_LUVA and _equipped[c].has("arma"):
+				_bag.append(_equipped[c]["arma"])
+				_equipped[c].erase("arma")
 			if ARMA_PROPRIA.has(c):
 				if _equipped[c].has("luva"):
 					_bag.append(_equipped[c]["luva"])
