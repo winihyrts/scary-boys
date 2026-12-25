@@ -808,7 +808,20 @@ for hi in _ordem:
     if sp:
         _baus.append(obj('bau', 'bau_casa_%d' % hi, sp[0], sp[1], 'Baú'))
 R.shuffle(_baus)
-for b in _baus[:mim_n]:
+# só poucas casas têm baú (no máx. 1 por área, 7 no total); 2 deles são o mímico
+_rb = random.Random(77)  # gerador próprio: não mexe no sorteio do resto do mapa
+_cand = _baus[:]
+_rb.shuffle(_cand)
+_fica, _areas_usadas = [], set()
+for b in _cand:
+    a_ = _area_of(b['cel'][0], b['cel'][1])
+    if a_ in _areas_usadas or len(_fica) >= 7:
+        continue
+    _areas_usadas.add(a_)
+    _fica.append(b)
+_ids_fica = {b['id'] for b in _fica}
+OBJ[:] = [o for o in OBJ if o['tipo'] != 'bau' or o['id'] in _ids_fica]
+for b in _fica[:2]:
     b['mimico'] = True
 
 ETAPAS = [

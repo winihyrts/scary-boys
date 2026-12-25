@@ -19,6 +19,8 @@ var world: Node3D
 var rows: PackedStringArray
 var areas: Array = [] # [{nome, rect, extra?}]
 var max_decal := 0 # mais enfeites chatos numa célula só (teste)
+var _decal_agora := false # o _box atual já pôs o enfeite chato no nível dele
+var _bloco_n := {} # célula → quantos blocos já tem (altura de milímetros de cada um)
 var _decal_n := {} # célula → quantos enfeites chatos já tem (cada um numa altura)
 var _boxes := [{}, {}] # camada → setor (Vector2i) → [[Transform3D, Color, balanço], ...]
 var _rng := RandomNumberGenerator.new()
@@ -314,9 +316,11 @@ func _box(center: Vector3, size: Vector3, color: Color, rot := 0.0, layer := SOL
 			var n: int = _decal_n.get(k, 0)
 			_decal_n[k] = n + 1
 			size.y = 0.003
+			_decal_agora = true
 			center.y = h + 0.004 + (posmod(cx, 2) + 2 * posmod(cy, 2)) * 0.00075 + mini(n, 40) * 0.003 # cada um num nível (sem empate)
 			max_decal = maxi(max_decal, n + 1)
 	_boxb(center, Basis(Vector3.UP, rot) * Basis.from_scale(size), color, layer, sway)
+	_decal_agora = false
 
 ## Enfeite que bloqueia a passagem (colisão do tamanho dele). Arbustos e capim ficam de fora de propósito.
 func _solido(center: Vector3, size: Vector3, rot := 0.0) -> void:
@@ -324,6 +328,28 @@ func _solido(center: Vector3, size: Vector3, rot := 0.0) -> void:
 
 ## Bloco com rotação qualquer (galhos, folhas de palmeira, pedaços tombados).
 func _boxb(center: Vector3, b: Basis, color: Color, layer := SOLIDO, sway := 0.0) -> void:
+	var sy := b.y.length()
+	if not _decal_agora and not (is_equal_approx(sy, 0.2) and is_equal_approx(b.x.length(), CELL)):
+		# blocos que podem se sobrepor (pedras vizinhas, degraus que se cruzam, raízes, peças repetidas) ganham
+		# uma altura própria de milímetros pela posição: nenhuma face fica empatada no mesmo plano (sem piscar).
+		# O piso das células (CELL x 0,2 x CELL) e os enfeites chatos (que já têm o seu nível) ficam de fora.
+		# células vizinhas (até na diagonal) sempre em classes diferentes; dentro da célula, mistura pela posição
+		var cls := posmod(floori(center.x / CELL), 2) + 2 * posmod(floori(center.z / CELL), 2)
+		var ck := Vector2i(floori(center.x / CELL), floori(center.z / CELL))
+		var mix: int = _bloco_n.get(ck, 0)
+		_bloco_n[ck] = mix + 1 # peças seguidas na mesma célula (raízes, degraus da quina) nunca empatam
+		center.y += (cls * 7 + mix % 7) * 0.0006
+		# e as laterais também: blocos grandes crescem uns milímetros diferentes, senão a face do lado de duas
+		# pedras/faixas/beirais vizinhos fica no mesmo plano e pisca numa fresta na emenda
+		var grow := cls * 0.004 + (mix % 7) * 0.0005
+		var bx := b.x.length()
+		var bz := b.z.length()
+		var g2 := grow if bx > 0.5 else cls * 0.0008 # peças finas (tábuas de cerca) crescem bem pouquinho
+		if bx > 0.001:
+			b.x *= (bx + g2) / bx
+		g2 = grow if bz > 0.5 else cls * 0.0008
+		if bz > 0.001:
+			b.z *= (bz + g2) / bz
 	var key := Vector2i(floori(center.x / SETOR), floori(center.z / SETOR))
 	var d: Dictionary = _boxes[layer]
 	if not d.has(key):
@@ -342,6 +368,15 @@ func _flush() -> void:
 	mat.set_shader_parameter("ativo", 1.0 if ver_atraves else 0.0)
 	material = mat
 	cube.material = mat
+	if OS.get_environment("DUMP_CAIXAS") != "":
+		# auditoria de texturas: despeja todas as caixas (origem, base 3x3, camada) pra achar faces no mesmo plano
+		var fa := FileAccess.open(OS.get_environment("DUMP_CAIXAS"), FileAccess.WRITE)
+		for layer2 in 2:
+			for key2 in _boxes[layer2]:
+				for it in _boxes[layer2][key2]:
+					var t: Transform3D = it[0]
+					fa.store_line("%d %f %f %f %f %f %f %f %f %f %f %f %f %f" % [layer2, t.origin.x, t.origin.y, t.origin.z, t.basis.x.x, t.basis.x.y, t.basis.x.z, t.basis.y.x, t.basis.y.y, t.basis.y.z, t.basis.z.x, t.basis.z.y, t.basis.z.z, it[2]])
+		fa.close()
 	for layer in 2:
 		var d: Dictionary = _boxes[layer]
 		for key in d:

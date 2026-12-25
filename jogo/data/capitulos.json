@@ -1733,72 +1733,6 @@
 					},
 					{
 						"tipo": "bau",
-						"id": "bau_casa_37",
-						"cel": [
-							48,
-							33
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_22",
-						"cel": [
-							142,
-							85
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_32",
-						"cel": [
-							31,
-							103
-						],
-						"nome": "Baú",
-						"mimico": true
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_14",
-						"cel": [
-							133,
-							132
-						],
-						"nome": "Baú",
-						"mimico": true
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_36",
-						"cel": [
-							59,
-							10
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_29",
-						"cel": [
-							55,
-							67
-						],
-						"nome": "Baú",
-						"mimico": true
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_38",
-						"cel": [
-							62,
-							37
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
 						"id": "bau_casa_0",
 						"cel": [
 							36,
@@ -1808,197 +1742,13 @@
 					},
 					{
 						"tipo": "bau",
-						"id": "bau_casa_4",
-						"cel": [
-							131,
-							122
-						],
-						"nome": "Baú",
-						"mimico": true
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_15",
-						"cel": [
-							165,
-							135
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_35",
-						"cel": [
-							41,
-							10
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_3",
-						"cel": [
-							99,
-							122
-						],
-						"nome": "Baú",
-						"mimico": true
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_30",
-						"cel": [
-							9,
-							87
-						],
-						"nome": "Baú",
-						"mimico": true
-					},
-					{
-						"tipo": "bau",
 						"id": "bau_casa_6",
 						"cel": [
 							86,
 							148
 						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_2",
-						"cel": [
-							86,
-							122
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_12",
-						"cel": [
-							144,
-							132
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_20",
-						"cel": [
-							113,
-							100
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_5",
-						"cel": [
-							137,
-							116
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_33",
-						"cel": [
-							59,
-							104
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_18",
-						"cel": [
-							197,
-							142
-						],
 						"nome": "Baú",
 						"mimico": true
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_24",
-						"cel": [
-							140,
-							103
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_39",
-						"cel": [
-							16,
-							48
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_21",
-						"cel": [
-							77,
-							83
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_25",
-						"cel": [
-							107,
-							103
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_9",
-						"cel": [
-							123,
-							148
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_17",
-						"cel": [
-							180,
-							17
-						],
-						"nome": "Baú",
-						"mimico": true
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_27",
-						"cel": [
-							117,
-							54
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_34",
-						"cel": [
-							20,
-							10
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_10",
-						"cel": [
-							135,
-							148
-						],
-						"nome": "Baú"
 					},
 					{
 						"tipo": "bau",
@@ -2016,53 +1766,8 @@
 							93,
 							58
 						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_26",
-						"cel": [
-							111,
-							54
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_11",
-						"cel": [
-							107,
-							116
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_8",
-						"cel": [
-							111,
-							153
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_23",
-						"cel": [
-							129,
-							103
-						],
 						"nome": "Baú",
 						"mimico": true
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_7",
-						"cel": [
-							99,
-							153
-						],
-						"nome": "Baú"
 					},
 					{
 						"tipo": "bau",
@@ -2070,33 +1775,6 @@
 						"cel": [
 							45,
 							80
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_1",
-						"cel": [
-							47,
-							124
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_28",
-						"cel": [
-							20,
-							75
-						],
-						"nome": "Baú"
-					},
-					{
-						"tipo": "bau",
-						"id": "bau_casa_13",
-						"cel": [
-							145,
-							154
 						],
 						"nome": "Baú"
 					},

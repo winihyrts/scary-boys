@@ -4263,7 +4263,7 @@ func _run_ato1() -> void:
 	for h in casas:
 		cores[int(h["cor"])] = true
 	check(cores.size() >= 6, "casas com cores diferentes (%d cores)" % cores.size())
-	check(baus.size() > 30 and baus_dentro == baus.size(), "baús dentro das casas (%d/%d)" % [baus_dentro, baus.size()])
+	check(baus.size() >= 4 and baus.size() <= 10 and baus_dentro == baus.size(), "poucos baús, todos dentro das casas (%d/%d)" % [baus_dentro, baus.size()])
 	check(livros_ok, "registros e investigações ficam numa mesa dentro de casa")
 	check(w.entities.get_children().filter(func(n): return n.get("kind") == "bau").is_empty(), "baú não é mais pego passando por cima")
 	var b0: String = baus[0]
