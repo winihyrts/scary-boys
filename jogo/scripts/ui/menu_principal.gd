@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Revisão de todas as texturas: pedras, paredões, degraus, beirais e raízes não piscam mais", "Baús só em poucas casas (6 no ato, 2 deles são o Mímico)",
-	"Tapetes, madeira do porto e chão das casas sem piscar (v30-v32)", "Mapa na tecla M, minimapa e alavancas animadas (v28/v29)"]
+const NOVIDADES := ["Ato 1 sem a etapa de seguir as migalhas: da vila vai direto pros sinos da adega", "Revisão de todas as texturas: pedras, paredões, degraus e beirais não piscam (v33)",
+	"Baús só em poucas casas: 6 no ato, 2 deles são o Mímico (v33)", "Mapa na tecla M, minimapa e alavancas animadas (v28/v29)"]
 
 var main: Node
 var message := ""

@@ -502,12 +502,12 @@ casas = [(83, 121, 'Casa dos Moraes', 'A mesa ainda está posta, mas os pratos e
          (107, 121, 'Casa da família do poço', 'A despensa foi arrombada por dentro. Há marcas de dentes na porta do armário.'),
          (128, 121, 'Casa do velho Tobias', 'Um desenho de criança mostra um homem enorme de óculos escuros carregando sacos.'),
          (83, 150, 'Casa da costureira', 'Toalhas do festival dobradas com cuidado. Ninguém chegou a usá-las.'),
-         (108, 150, 'Casa do padeiro', 'O forno está frio há dias. Restaram só migalhas... que seguem pela porta afora.'),
+         (108, 150, 'Casa do padeiro', 'O forno está frio há dias. Levaram até a farinha... dizem que os sacos foram parar na adega.'),
          (132, 150, 'Casa da pescadora', 'Varas de pesca quebradas ao meio. Os barcos foram afundados de propósito.')]
 for i, (x, y, nome, texto) in enumerate(casas):
     obj('investigar', 'casa_%d' % (i + 1), x, y, nome, grupo='casas', texto=texto)
 obj('morador', 'morador_lia', 141, 153, 'Seu Joca, o pescador', grupo='moradores_vila',
-    texto='"Psiu! Ainda tem gente deles por aí? Eles levaram até as iscas. Se quiser ajudar, siga as migalhas que saem da casa do padeiro... vão dar na adega."')
+    texto='"Psiu! Ainda tem gente deles por aí? Eles levaram até as iscas. Se quiser ajudar, a comida que sumiu foi parar na adega, perto da praça. Mas ela está trancada."')
 obj('morador', 'morador_poco', 113, 136, 'Dona Cida', grupo='moradores_vila',
     texto='"Me escondi atrás do poço quando a carroça passou. Os sacos iam rasgando e soltando farinha pelo caminho."')
 obj('morador', 'morador_beco', 129, 135, 'Pedrinho', grupo='moradores_vila',
@@ -824,6 +824,8 @@ OBJ[:] = [o for o in OBJ if o['tipo'] != 'bau' or o['id'] in _ids_fica]
 for b in _fica[:2]:
     b['mimico'] = True
 
+OBJ[:] = [o for o in OBJ if o.get('grupo') != 'rastro_vila']  # sem a etapa das migalhas
+
 ETAPAS = [
     # Porto
     {'id': 'p3', 'area': 0, 'tipo': 'investigar', 'grupo': 'capitania', 'n': 1, 'texto': 'A ponte levadiça está erguida. Procure pistas na capitania'},
@@ -832,7 +834,6 @@ ETAPAS = [
     # Vila
     {'id': 'v1', 'area': 1, 'tipo': 'investigar', 'grupo': 'casas', 'n': 7, 'texto': 'Investigue as 7 casas da vila'},
     {'id': 'v2', 'area': 1, 'tipo': 'moradores', 'grupo': 'moradores_vila', 'n': 3, 'texto': 'Encontre os 3 moradores escondidos'},
-    {'id': 'v3', 'area': 1, 'tipo': 'rastro', 'grupo': 'rastro_vila', 'texto': 'Siga o rastro da comida roubada'},
     {'id': 'v3b', 'area': 1, 'tipo': 'sequencia', 'grupo': 'sinos', 'ordem': ['sino_praia', 'sino_praca', 'sino_terraco'], 'abre': ['adega'],
      'texto': 'Toque os 3 sinos dos terraços na ordem certa para abrir a adega'},
     {'id': 'v3c', 'area': 1, 'tipo': 'coletar', 'grupo': 'chave', 'n': 1, 'texto': 'Pegue a chave escondida na adega'},

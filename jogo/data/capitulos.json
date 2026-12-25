@@ -346,7 +346,7 @@
 						],
 						"nome": "Casa do padeiro",
 						"grupo": "casas",
-						"texto": "O forno está frio há dias. Restaram só migalhas... que seguem pela porta afora."
+						"texto": "O forno está frio há dias. Levaram até a farinha... dizem que os sacos foram parar na adega."
 					},
 					{
 						"tipo": "investigar",
@@ -368,7 +368,7 @@
 						],
 						"nome": "Seu Joca, o pescador",
 						"grupo": "moradores_vila",
-						"texto": "\"Psiu! Ainda tem gente deles por aí? Eles levaram até as iscas. Se quiser ajudar, siga as migalhas que saem da casa do padeiro... vão dar na adega.\""
+						"texto": "\"Psiu! Ainda tem gente deles por aí? Eles levaram até as iscas. Se quiser ajudar, a comida que sumiu foi parar na adega, perto da praça. Mas ela está trancada.\""
 					},
 					{
 						"tipo": "morador",
@@ -391,102 +391,6 @@
 						"nome": "Pedrinho",
 						"grupo": "moradores_vila",
 						"texto": "\"Eu vi! O guarda guardou a chave da porteira na adega e trancou com o segredo dos sinos. Os sinos tocam de baixo pra cima: primeiro o da praia, depois o da praça, e por último o do terraço alto.\""
-					},
-					{
-						"tipo": "rastro",
-						"id": "rastro_vila_1",
-						"cel": [
-							108,
-							151
-						],
-						"nome": "Migalhas e farinha",
-						"grupo": "rastro_vila",
-						"ordem": 1,
-						"texto": "As migalhas continuam..."
-					},
-					{
-						"tipo": "rastro",
-						"id": "rastro_vila_2",
-						"cel": [
-							108,
-							145
-						],
-						"nome": "Migalhas e farinha",
-						"grupo": "rastro_vila",
-						"ordem": 2,
-						"texto": "As migalhas continuam..."
-					},
-					{
-						"tipo": "rastro",
-						"id": "rastro_vila_3",
-						"cel": [
-							115,
-							141
-						],
-						"nome": "Migalhas e farinha",
-						"grupo": "rastro_vila",
-						"ordem": 3,
-						"texto": "As migalhas continuam..."
-					},
-					{
-						"tipo": "rastro",
-						"id": "rastro_vila_4",
-						"cel": [
-							122,
-							138
-						],
-						"nome": "Migalhas e farinha",
-						"grupo": "rastro_vila",
-						"ordem": 4,
-						"texto": "As migalhas continuam..."
-					},
-					{
-						"tipo": "rastro",
-						"id": "rastro_vila_5",
-						"cel": [
-							122,
-							130
-						],
-						"nome": "Migalhas e farinha",
-						"grupo": "rastro_vila",
-						"ordem": 5,
-						"texto": "As migalhas continuam..."
-					},
-					{
-						"tipo": "rastro",
-						"id": "rastro_vila_6",
-						"cel": [
-							128,
-							126
-						],
-						"nome": "Migalhas e farinha",
-						"grupo": "rastro_vila",
-						"ordem": 6,
-						"texto": "As migalhas continuam..."
-					},
-					{
-						"tipo": "rastro",
-						"id": "rastro_vila_7",
-						"cel": [
-							134,
-							128
-						],
-						"nome": "Migalhas e farinha",
-						"grupo": "rastro_vila",
-						"ordem": 7,
-						"texto": "As migalhas continuam..."
-					},
-					{
-						"tipo": "rastro",
-						"id": "rastro_vila_8",
-						"cel": [
-							136,
-							130
-						],
-						"nome": "Porta da adega",
-						"grupo": "rastro_vila",
-						"ordem": 8,
-						"texto": "As migalhas entram por baixo da porta da adega... trancada. Tem três sinos pintados na madeira."
 					},
 					{
 						"tipo": "sino",
@@ -1956,13 +1860,6 @@
 						"grupo": "moradores_vila",
 						"n": 3,
 						"texto": "Encontre os 3 moradores escondidos"
-					},
-					{
-						"id": "v3",
-						"area": 1,
-						"tipo": "rastro",
-						"grupo": "rastro_vila",
-						"texto": "Siga o rastro da comida roubada"
 					},
 					{
 						"id": "v3b",
