@@ -579,8 +579,14 @@ func _spawn_terrain_pickups() -> void:
 				spawner.spawn({"k": "pickup", "name": _new_name("I"), "tipo": "barril", "p": Vector3(pos.x, -0.3, pos.z), "tier": chapter_index})
 
 ## Quantos monstros nascem num ponto: o bando × a quantidade da dificuldade (a fração vira sorteio).
+## Mais jogadores na partida (mesmo PC ou online) = mais monstros: +50% por jogador a mais (2 → ×1,5, 3 → ×2, 4 → ×2,5).
+const MONSTROS_POR_JOGADOR := 0.5
+func mult_jogadores() -> float:
+	var n: int = maxi(get_tree().get_nodes_in_group("players").size(), Net.players.size())
+	return 1.0 + MONSTROS_POR_JOGADOR * maxi(0, n - 1)
+
 func _how_many(base: int) -> int:
-	var want: float = base * float(Data.dificuldade(dificuldade)["monstros"])
+	var want: float = base * float(Data.dificuldade(dificuldade)["monstros"]) * mult_jogadores()
 	return int(want) + (1 if randf() < want - int(want) else 0)
 
 func spawn_enemy(kind: String, pos: Vector3, hp_scale: float, extra := {}) -> Node:
@@ -670,9 +676,10 @@ func _check_ambushes() -> void:
 
 func _spring_ambush(spot: Vector3, lista: Array = [], aviso := "EMBOSCADA!", raio_min := 2.0, raio_max := 4.6) -> void:
 	var kinds: Array = (lista if not lista.is_empty() else chapter.get("emboscada", AMBUSH_DEFAULT)).duplicate()
-	var extra_players := get_tree().get_nodes_in_group("players").size() - 1
-	for i in extra_players:
-		kinds.append(kinds[i % kinds.size()])
+	var base_n := kinds.size()
+	var extra := int(round(base_n * mult_jogadores())) - base_n # emboscada também cresce com o grupo
+	for i in maxi(extra, get_tree().get_nodes_in_group("players").size() - 1):
+		kinds.append(kinds[i % base_n])
 	var cells: Array = []
 	var center := Vector2i(floori(spot.x / CELL), floori(spot.z / CELL))
 	var r := ceili(raio_max)

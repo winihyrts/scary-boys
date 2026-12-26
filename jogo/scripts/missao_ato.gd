@@ -856,9 +856,26 @@ func _process(delta: float) -> void:
 			if _respawn_t < 0:
 				_respawn_all()
 
+## Fogueira cura: quem fica perto de qualquer fogueira recupera vida aos poucos (10% da vida máxima por segundo).
+const FOGUEIRA_RAIO := 4.5 # metros
+const FOGUEIRA_CURA := 0.10 # da vida máxima, por segundo
+var _fogo_cura_t := 0.0
+func _fogueira_cura(players: Array) -> void:
+	for pl in players:
+		if pl.downed or pl.hp >= pl.max_hp:
+			continue
+		for id in objs:
+			if str(objs[id]["tipo"]) == "fogueira" and pl.position.distance_to(cell_pos(objs[id])) <= FOGUEIRA_RAIO:
+				Net.call_peer(pl, pl.peer_id, "heal", [maxf(1.0, pl.max_hp * FOGUEIRA_CURA)])
+				break
+
 func _host_check() -> void:
 	var changed := false
 	var players := world.get_tree().get_nodes_in_group("players")
+	_fogo_cura_t += 0.4
+	if _fogo_cura_t >= 1.0:
+		_fogo_cura_t = 0.0
+		_fogueira_cura(players)
 	for id in objs:
 		var o: Dictionary = objs[id]
 		if str(o["tipo"]) != "fogueira" or fogo == id or feito.has(id):
@@ -867,7 +884,7 @@ func _host_check() -> void:
 			if not pl.downed and pl.position.distance_to(cell_pos(o)) < 3.2:
 				feito[id] = true
 				fogo = id
-				Net.call_all(self, "_sync", [step, feito, lidos, abertos, seq, fogo, fim, id, "Ponto de retorno salvo: %s" % str(o["nome"]), false, 0])
+				Net.call_all(self, "_sync", [step, feito, lidos, abertos, seq, fogo, fim, id, "Ponto de retorno salvo: %s (fique perto do fogo pra recuperar vida)" % str(o["nome"]), false, 0])
 				break
 	var cur: Dictionary = current()
 	if not cur.is_empty() and str(cur["tipo"]) == "chegar":

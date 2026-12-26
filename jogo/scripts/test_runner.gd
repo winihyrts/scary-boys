@@ -472,7 +472,8 @@ func _run_host() -> void:
 			break
 	check(get_tree().get_nodes_in_group("players").size() == 2, "dois jogadores na partida")
 	var count := get_tree().get_nodes_in_group("enemies").size()
-	check(count == 24, "24 monstros no capítulo 1 (veio %d)" % count)
+	check(is_equal_approx(_world().mult_jogadores(), 1.5), "2 jogadores: ×1,5 monstros (%.2f)" % _world().mult_jogadores())
+	check(count >= 30 and count <= 42, "mais monstros com 2 jogadores: uns 36 no capítulo 1 em vez de 24 (veio %d)" % count)
 	# Espera o cliente atacar e verificar.
 	waited = 0
 	while Net.players.size() == 2 and waited < 900:
@@ -499,7 +500,8 @@ func _run_client() -> void:
 	check(w != null, "partida começou no cliente")
 	await frames(20)
 	check(get_tree().get_nodes_in_group("players").size() == 2, "cliente vê os 2 jogadores")
-	check(get_tree().get_nodes_in_group("enemies").size() == 24, "cliente vê os 24 monstros")
+	var ne := get_tree().get_nodes_in_group("enemies").size()
+	check(ne >= 30 and ne <= 42, "cliente vê os monstros (mais com 2 jogadores: %d)" % ne)
 	var p: Node3D = w.local_player
 	check(p != null and p.is_multiplayer_authority() and p.character_id == "palito", "cliente controla o próprio Palito")
 	var enemy: Node3D = null
@@ -4880,6 +4882,18 @@ func _run_ato1() -> void:
 	p.position = m.cell_pos(m.objs["fogo_cais"])
 	await get_tree().create_timer(0.6).timeout
 	check(m.fogo == "fogo_cais", "fogueira vira ponto de retorno")
+	# fogueira cura quem fica perto
+	p.hp = p.max_hp * 0.5
+	await get_tree().create_timer(2.3).timeout
+	var curou: float = p.hp - p.max_hp * 0.5
+	check(curou >= p.max_hp * 0.15, "perto da fogueira a vida volta aos poucos (+%.1f em 2 s)" % curou)
+	var perto_fogo: Vector3 = p.position
+	p.position = perto_fogo + Vector3(20, 0, 0)
+	p.hp = p.max_hp * 0.5
+	await get_tree().create_timer(2.3).timeout
+	check(is_equal_approx(p.hp, p.max_hp * 0.5), "longe da fogueira não cura (%.1f)" % p.hp)
+	p.position = perto_fogo
+	p.hp = p.max_hp
 	# joga o ato inteiro, etapa por etapa
 	var guard := 0
 	while not m.fim and guard < 200:

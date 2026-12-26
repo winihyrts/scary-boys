@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["O boss final da Ilha da Fome, o Clone do Devorador, aparece girando no card do capítulo e no mapa do mundo", "Corrigido: depois de vencer um chefe, se o time todo caísse, ninguém voltava na fogueira",
-	"Ilha da Fome mais leve: monstros longe de todo mundo voltam a dormir (bem mais FPS no Ato 3)", "Guardiões da Ilha da Fome mais resistentes; no fim aparece \"Ilha concluída!\""]
+const NOVIDADES := ["Fogueira cura: fique perto de qualquer fogueira e recupere 10% da vida por segundo", "Mais jogadores, mais monstros: +50% de monstros por jogador a mais na partida (mesmo PC ou online)",
+	"As emboscadas também crescem com o tamanho do grupo", "O Clone do Devorador aparece girando no card da Ilha da Fome"]
 
 var main: Node
 var message := ""
