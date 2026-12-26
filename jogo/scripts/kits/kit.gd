@@ -55,6 +55,10 @@ func use_slot(slot: String) -> void:
 	if slot_cooldown(slot) > cd_before:
 		p.slot_used[slot] = int(p.slot_used.get(slot, 0)) + 1 # tutorial confere se usou a tecla
 		Stats.add(p.character_id, "habilidades")
+		# som próprio das habilidades que não tinham som (hab_<herói>_<id>.ogg); as outras continuam com o som delas
+		var som := "hab_%s_%s" % [p.character_id, id]
+		if Som.tem_som(som):
+			Net.call_all(p.world, "som_em", [som, p.position])
 
 ## Tecla em que uma habilidade está equipada ("" se não estiver).
 func key_of(id: String) -> String:

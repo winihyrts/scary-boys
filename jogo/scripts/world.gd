@@ -642,6 +642,9 @@ func _sleep_far_mobs(players: Array) -> void:
 			continue
 		var spot: Dictionary = e.get_meta("spot")
 		spot["_dormindo"] = int(spot.get("_dormindo", 0)) + 1
+		if e._sack != "": # Ladrão/Catador que dorme devolve a comida roubada
+			spawn_pickup(e._sack, e.position)
+			e._sack = ""
 		e.queue_free()
 		if not spot in voltam:
 			voltam.append(spot)
@@ -1209,6 +1212,38 @@ func _mission_end(won: bool) -> void:
 		Data.mark_won(chapter["id"], dificuldade)
 	_show_end(won)
 
+# ---------- Música dinâmica ----------
+## Chefe acordado: música do chefe. Monstro bravo perto (15 m): combate. Senão: exploração tranquila
+## (o cemitério continua com a caixinha de música dele). Sai do combate só depois de 5 s sem perigo.
+const COMBATE_RAIO := 15.0
+const COMBATE_SAIDA := 5.0
+var _musica_t := 0.0
+var _em_combate := 0.0
+const COMBATE_RAIO_SAIDA := 20.0 # já em combate, o perigo conta até 20 m (não fica piscando)
+var _chefe_t := 0.0
+func _musica_da_hora(delta: float) -> String:
+	if is_instance_valid(boss) and boss.aggro:
+		_chefe_t = 3.0
+		return "chefe_final"
+	if _chefe_t > 0.0: # chefe acabou de cair: segura a música dele um pouco
+		_chefe_t -= delta
+		return "chefe_final"
+	_musica_t -= delta
+	_em_combate = maxf(0.0, _em_combate - delta)
+	if _musica_t <= 0.0:
+		_musica_t = 0.5
+		if is_instance_valid(local_player) and not hub:
+			var lp := local_player.position
+			var r := COMBATE_RAIO_SAIDA if _em_combate > 0.0 else COMBATE_RAIO
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.aggro and e.is_alive() and not e.is_queued_for_deletion() and e.position.distance_squared_to(lp) < r * r and not e.stats.get("treino", false):
+					_em_combate = COMBATE_SAIDA
+					break
+	if _em_combate > 0.0:
+		return "combate"
+	var calma := str(chapter.get("musica", "masmorra"))
+	return calma if calma in ["cemiterio", "ilha", "masmorra"] else "exploracao" # capítulos com tema próprio mantêm a calma deles
+
 # ---------- Laço ----------
 
 func _process(delta: float) -> void:
@@ -1219,7 +1254,7 @@ func _process(delta: float) -> void:
 	_zones_tick(delta)
 	_update_mood(delta)
 	if not _ended:
-		Som.music("chefe" if is_instance_valid(boss) and boss.aggro else str(chapter.get("musica", "masmorra")))
+		Som.music(_musica_da_hora(delta))
 		Som.ambience("ambiente" if not hub else "")
 	if hub and camp:
 		camp.tick()
@@ -1527,6 +1562,7 @@ const FX_FALLBACK := {
 @rpc("any_peer", "unreliable")
 func fx_named(effect: String, pos: Vector3, radius: float, color: Color, duration: float) -> void:
 	Som.play_fx(effect, pos)
+	_fx_particulas(effect, pos, radius, color)
 	var path := "res://assets/efeitos/%s.tscn" % effect
 	if ResourceLoader.exists(path):
 		var scene := load(path) as PackedScene
@@ -1553,6 +1589,46 @@ func fx_named(effect: String, pos: Vector3, radius: float, color: Color, duratio
 	fx.setup(effect, mode, radius, color, duration)
 	fx.position = pos
 	add_child(fx)
+
+## Partículas por cima de todo efeito com nome (o tipo sai do nome, como no EfeitoCodigo).
+func _fx_particulas(effect: String, pos: Vector3, radius: float, color: Color) -> void:
+	if not Fx.ligado:
+		return
+	var esc := clampf(radius / 1.6, 0.6, 3.0)
+	var c := color
+	c.a = 1.0
+	if effect == "monstro_morte":
+		Fx.burst("migalhas", pos + Vector3.UP * 0.8, c, clampf(radius, 0.7, 2.6))
+		Fx.burst("fumaca", pos + Vector3.UP * 0.5, Color(0.45, 0.42, 0.45, 0.5), clampf(radius, 0.7, 2.6))
+		return
+	match EfeitoCodigo.mode_for(effect, FX_FALLBACK.get(effect, "poof")):
+		"explosao":
+			Fx.burst("faisca", pos + Vector3.UP * 0.6, c.lightened(0.3), esc)
+			Fx.burst("fumaca", pos + Vector3.UP * 0.4, Color(0.4, 0.38, 0.4, 0.5), esc)
+			Fx.burst("migalhas", pos + Vector3.UP * 0.4, c, esc * 0.7)
+		"onda":
+			Fx.burst("pedras", pos + Vector3.UP * 0.2, Color(0, 0, 0, 0), esc)
+			Fx.burst("poeira", pos + Vector3.UP * 0.1, Color(0, 0, 0, 0), esc * 1.4)
+		"aura":
+			Fx.burst("brilho", pos + Vector3.UP * 0.6, c.lightened(0.3), esc)
+			Fx.burst("magia", pos + Vector3.UP * 0.2, c, esc)
+		"fumaca":
+			Fx.burst("fumaca", pos + Vector3.UP * 0.5, c.darkened(0.3), esc)
+			Fx.burst("estrelas", pos + Vector3.UP * 1.0, c.lightened(0.4), esc * 0.8)
+		"gelo":
+			Fx.burst("brilho", pos + Vector3.UP * 0.5, Color(0.7, 0.9, 1), esc)
+			Fx.burst("faisca", pos + Vector3.UP * 0.5, Color(0.8, 0.95, 1), esc * 0.8)
+		"rabisco":
+			Fx.burst("estrelas", pos + Vector3.UP * 0.8, c.lightened(0.3), esc)
+		"pedra":
+			Fx.burst("pedras", pos + Vector3.UP * 0.5, Color(0.6, 0.58, 0.55), esc * 0.7)
+		"aviso":
+			pass # o círculo de aviso já basta; a partícula vem no golpe
+
+## Toca um som em todos os computadores (habilidades com som próprio).
+@rpc("any_peer", "unreliable")
+func som_em(nome: String, pos: Vector3) -> void:
+	Som.play(nome, pos, 0.95, 0.04)
 
 @rpc("any_peer", "unreliable")
 func fx_ring(pos: Vector3, radius: float, color: Color, duration: float) -> void:
@@ -1598,6 +1674,8 @@ func fx_poof(pos: Vector3, color: Color) -> void:
 func fx_text(pos: Vector3, text: String, color: Color) -> void:
 	var l := Label3D.new()
 	l.text = text
+	if text.is_valid_float() and not text.begins_with("+"): # número de dano (não cura): faísca no alvo
+		Fx.burst("faisca", pos + Vector3.UP * 1.0, color.lightened(0.2), clampf(0.6 + absf(text.to_float()) * 0.05, 0.6, 1.6))
 	l.modulate = color
 	l.outline_modulate = Color.BLACK
 	l.font_size = 64

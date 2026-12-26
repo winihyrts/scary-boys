@@ -865,7 +865,7 @@ func _fogueira_cura(players: Array) -> void:
 		if pl.downed or pl.hp >= pl.max_hp:
 			continue
 		for id in objs:
-			if str(objs[id]["tipo"]) == "fogueira" and pl.position.distance_to(cell_pos(objs[id])) <= FOGUEIRA_RAIO:
+			if str(objs[id]["tipo"]) == "fogueira" and (feito.has(id) or fogo == id) and pl.position.distance_to(cell_pos(objs[id])) <= FOGUEIRA_RAIO: # só fogueira acesa
 				Net.call_peer(pl, pl.peer_id, "heal", [maxf(1.0, pl.max_hp * FOGUEIRA_CURA)])
 				break
 
@@ -928,11 +928,22 @@ func _respawn_all() -> void:
 	if is_instance_valid(b) and b.is_alive() and str(current().get("tipo", "")) == "chefe":
 		# o guardião se recompõe e volta pro meio da arena
 		var c: Array = current()["cel"]
-		b.hp = b.max_hp
+		if b.stats.get("clone", false):
+			# o Clone continua na fase em que estava, com a vida do começo dessa fase (e a fúria da fase 3)
+			var topo := [1.0, b.CLONE_FASES[0], b.CLONE_FASES[1]]
+			b.hp = b.max_hp * float(topo[clampi(b.fase, 1, 3) - 1])
+			b.enraged = b.fase == 3
+			b._trans_t = 0.0
+			b._marca_t = 0.0
+			b._vortex.clear()
+			b._ondas.clear()
+			b._marks.clear()
+		else:
+			b.hp = b.max_hp
+			b.enraged = false
 		b.position = world._cell_center(Vector2i(int(c[0]), int(c[1])))
 		b._target = null
 		b.aggro = false
-		b.enraged = false
 	var i := 0
 	for pl in world.get_tree().get_nodes_in_group("players"):
 		var off := Vector3((i % 2) * 1.4 - 0.7, 0, (i / 2) * 1.4)
@@ -1252,6 +1263,8 @@ func _build_obj(o: Dictionary) -> void:
 				log.rotation.y = k * PI / 3.0
 			var flame := _cube(n, Vector3(0.4, 0.6, 0.4), Vector3(0, 0.4, 0), Color(1.0, 0.55, 0.15), 3.0)
 			flame.name = "Chama"
+			Fx.preso("brasa", flame, Color(1, 0.6, 0.2), 1.0, 7.0, Vector3(0, 0.2, 0)) # brasas subindo (somem com a chama apagada)
+			Fx.preso("fumaca", flame, Color(0.4, 0.38, 0.4, 0.35), 0.6, 1.5, Vector3(0, 0.6, 0))
 			var fl := OmniLight3D.new()
 			fl.position = Vector3(0, 1.0, 0)
 			fl.omni_range = 8.0

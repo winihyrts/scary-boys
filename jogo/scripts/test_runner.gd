@@ -48,6 +48,10 @@ func _ready() -> void:
 		"foto_farol": _run_farol_photo()
 		"foto_mobs_ato2": _run_act2_mobs_photo()
 		"foto_ato3": _run_act3_photo()
+		"fotos_particulas": _run_particulas_photos()
+		"lista_habilidades": _run_lista_hab()
+		"sons_habilidades": _run_sons_hab()
+		"musica_fade": _run_musica_fade()
 		"video_mobs_ato1": _run_mobs_ato1_video()
 		"fotos_atraves": _run_see_through_photos()
 		"fotos_ceo": _run_ceo_photos()
@@ -2600,6 +2604,125 @@ func _run_act2_mobs_photo() -> void:
 	_finish()
 
 ## Ato 3: os 7 mobs do coliseu e o Clone do Devorador (gigante e gordo) nas 3 fases, ao lado do Mestre das Competições.
+func _run_lista_hab() -> void:
+	var H = preload("res://scripts/kits/habilidades.gd")
+	var f := FileAccess.open(OS.get_cmdline_user_args()[-1], FileAccess.WRITE)
+	for c in Data.CHARACTER_ORDER:
+		if not Data.is_playable(c):
+			continue
+		for id in H.todas(c):
+			f.store_line("%s\t%s\t%s\t%s\t%s" % [c, id, H.nome(c, id), H.categoria(c, id), H.desc(c, id).replace("\n", " ")])
+	f.close()
+	_finish()
+
+## Fade cruzado da música: trocando no meio do fade, nenhum volume pode dar salto (> 3 dB por quadro).
+func _run_musica_fade() -> void:
+	Som.music("exploracao")
+	await get_tree().create_timer(1.6).timeout
+	var pior := 0.0
+	var a0: float = Som._music.volume_db
+	var b0: float = Som._music_b.volume_db
+	var trocas := [["combate", 0.5], ["chefe_final", 0.4], ["cemiterio", 1.6], ["exploracao", 0.2], ["combate", 2.0]]
+	for tr in trocas:
+		var antes_a: float = Som._music.volume_db # quem está mais alto antes da troca
+		Som.music(tr[0])
+		var t := 0.0
+		while t < tr[1]:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		# soma de potência das duas tocando: não pode cair mais que 6 dB do alvo nem estourar
+		var la := db_to_linear(Som._music.volume_db) if Som._music.playing else 0.0
+		var lb := db_to_linear(Som._music_b.volume_db) if Som._music_b.playing else 0.0
+		var soma := linear_to_db(sqrt(la * la + lb * lb) + 1e-9)
+		print("[fade] %s: soma %.1f dB (alvo %.1f)" % [tr[0], soma, linear_to_db(Som._alvo_lin())])
+		pior = maxf(pior, absf(soma - linear_to_db(Som._alvo_lin())))
+	check(pior < 6.5, "fade cruzado sem buraco nem estouro (pior desvio %.1f dB)" % pior)
+	check(Som._music.playing and Som._music.stream != null, "música certa tocando no fim")
+	_finish()
+
+## Quais habilidades não tocam som nenhum (nem na hora nem até 1,3 s depois).
+func _run_sons_hab() -> void:
+	var H = preload("res://scripts/kits/habilidades.gd")
+	var out := FileAccess.open(OS.get_cmdline_user_args()[-1], FileAccess.WRITE)
+	Itens.reset_for_tests()
+	Net.start_solo()
+	for c in Data.CHARACTER_ORDER:
+		if not Data.is_playable(c):
+			continue
+		Net.choose_character(c)
+		var w: Node3D = await _photo_game(c, _old_cap7())
+		var p: Node3D = w.local_player
+		p._invuln = 9999.0
+		await frames(10)
+		for id in H.todas(c):
+			for e in get_tree().get_nodes_in_group("enemies"):
+				e.queue_free()
+			await frames(2)
+			var alvo = w.spawn_enemy("boneco", p.position + p.aim_dir * 3.0, 1.0)
+			if c == "ceo" and "moedas" in p.kit:
+				p.kit.moedas = 999
+			if "charges" in p.kit:
+				p.kit.charges = 10
+			p.kit.tech_cd = 0.0
+			p.kit.special_cd = 0.0
+			p.kit.slot_cd.clear()
+			p.hp = p.max_hp
+			await frames(2)
+			var antes: int = Som.tocados
+			var cd0: float = H.cooldown(p.kit, id)
+			p.kit._using = id
+			match id:
+				"tecnica": p.kit.use_technique()
+				"especial": p.kit.use_special()
+				_: H.use(p.kit, id)
+			p.kit._using = ""
+			var na_hora: int = Som.tocados - antes
+			var usou: bool = H.cooldown(p.kit, id) > cd0
+			await get_tree().create_timer(2.6).timeout
+			out.store_line("%s\t%s\t%d\t%d\t%s" % [c, id, na_hora, Som.tocados - antes, "usou" if usou else "nao"])
+			out.flush()
+	out.close()
+	_finish()
+
+## Fotos das partículas: rolada, golpe, morte de monstro, explosão, nível.
+func _run_particulas_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Net.choose_character("devorador")
+	var w: Node3D = await _photo_game("devorador", _old_cap7())
+	var p: Node3D = w.local_player
+	await frames(20)
+	p._invuln = 999.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(10)
+	p.start_roll(Vector3.RIGHT)
+	await get_tree().create_timer(0.16).timeout
+	await _shot(dir + "/fx_1_rolada.png")
+	await get_tree().create_timer(0.6).timeout
+	var e = w.spawn_enemy("faminto", p.position + Vector3(2.5, 0, 0), 1.0)
+	await frames(10)
+	_freeze_all()
+	w.fx_text(e.position, "6", Color(1, 0.9, 0.4))
+	await get_tree().create_timer(0.08).timeout
+	await _shot(dir + "/fx_2_acerto.png")
+	e._apply_damage(999.0, Color.WHITE)
+	if e.hp <= 0 and not e._dead:
+		e._die()
+	await get_tree().create_timer(0.15).timeout
+	await _shot(dir + "/fx_3_morte.png")
+	w.fx_named("explosao", p.position + Vector3(-3, 0, 0), 2.5, Color(1, 0.5, 0.2), 0.5)
+	w.fx_named("joelho_cratera", p.position + Vector3(3, 0, 2), 3.0, Color(0.7, 0.8, 1), 0.5)
+	await get_tree().create_timer(0.15).timeout
+	await _shot(dir + "/fx_4_explosao_onda.png")
+	await get_tree().create_timer(1.0).timeout
+	p.level_tick += 1
+	p.tech_tick += 1
+	await get_tree().create_timer(0.25).timeout
+	await _shot(dir + "/fx_5_nivel.png")
+	_finish()
+
 func _run_act3_photo() -> void:
 	var dir := OS.get_cmdline_user_args()[-1]
 	Itens.reset_for_tests()

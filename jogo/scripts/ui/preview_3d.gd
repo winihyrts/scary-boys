@@ -82,9 +82,11 @@ func show_model(folder: String, id: String, color: Color) -> bool:
 	pivot.add_child(slot)
 	var ok: bool = slot.load_for(folder, id)
 	if ok:
-		var brilho := slot.model.find_child("BarrigaBrilho", true, false) as Node3D
-		if brilho:
-			brilho.visible = false # Clone do Devorador na vitrine: disfarçado (fase 1), sem a barriga acesa
+		# Clone na vitrine: disfarçado de Devorador (fase 1); mesma lista do enemy.gd (CLONE_ESCONDIDOS)
+		for nome in ["Revelado", "RevD", "RevE", "RevMaoD", "RevMaoE", "RevTronco", "BarrigaBrilho", "Rachaduras", "RachD", "RachE"]:
+			var n := slot.model.find_child(nome, true, false) as Node3D
+			if n:
+				n.visible = false
 	if not ok:
 		var body := MeshInstance3D.new()
 		var cap := CapsuleMesh.new()

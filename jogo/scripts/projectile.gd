@@ -58,6 +58,7 @@ func setup(w: Node3D, data: Dictionary) -> void:
 		box.material = mat
 		mesh.mesh = box
 	add_child(mesh)
+	Fx.preso("brilho", self, mat.albedo_color.lightened(0.2), 0.55, 30.0) # rastro
 	# Arte do Codex: res://assets/itens/<flecha|teia>/<...>.glb (ponta para +Z, como todo glTF)
 	var slot := preload("res://scripts/model_slot.gd").new()
 	add_child(slot)

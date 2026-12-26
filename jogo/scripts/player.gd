@@ -595,6 +595,7 @@ func _update_swim(delta: float) -> void:
 				Data.set_meta("nadou", true)
 				toast("Nadando! Devagar, e sem lutar. Pegue os barris boiando.")
 			world.fx_named("bola_impacto", Vector3(position.x, -0.3, position.z), 1.2, Color(0.85, 0.95, 1.0, 0.8), 0.4)
+			Fx.burst("agua", Vector3(position.x, 0.0, position.z), Color(0, 0, 0, 0), 1.4)
 			_roll_time = 0.0
 			rolling = false
 	if swimming and _swim_ring == null:
@@ -1366,6 +1367,7 @@ func _update_visuals(delta: float) -> void:
 	if rolling and not _roll_heard:
 		Som.play("rolar", position, 0.7)
 	_roll_heard = rolling
+	_fx_particulas(delta)
 	_swing_time -= delta
 	_swing.visible = false # trocado pelo rastro em arco
 	_draw_trail()
@@ -1437,6 +1439,74 @@ func attack_sound() -> String:
 	_swing_alt = not _swing_alt
 	var name := "golpe_%s_%s" % [character_id, "a" if _swing_alt else "b"]
 	return name if ResourceLoader.exists("res://assets/sons/%s.ogg" % name) else "golpe"
+
+## Partículas do herói (roda em todos os computadores, só visual):
+## arzinho e poeira na rolada, poeira dos passos, faísca ao apanhar, brilho ao subir de nível,
+## migalhas ao comer, anel de magia nas habilidades, fumaça ao cair e cura ao levantar.
+var _fx_rolando := false
+var _fx_t := 0.0
+var _fx_passo := 0.0
+var _fx_pos := Vector3.ZERO
+var _fx_hp := -1.0
+var _fx_nivel := -1
+var _fx_comeu := -1
+var _fx_tec := -1
+var _fx_esp := -1
+var _fx_golpe := -1
+var _fx_caido := false
+func _fx_particulas(delta: float) -> void:
+	if not Fx.ligado:
+		return
+	var vel := (position - _fx_pos) / maxf(delta, 0.001)
+	vel.y = 0.0
+	_fx_pos = position
+	var cor: Color = Data.character(character_id)["cor"]
+	var no_chao := air_height <= 0.05 and not swimming
+	var tras := -vel.normalized() if vel.length() > 0.5 else -aim_dir
+	if rolling:
+		if not _fx_rolando:
+			Fx.burst("poeira", position + Vector3.UP * 0.15, Color(0, 0, 0, 0), 1.2)
+			Fx.burst("ar", position + Vector3.UP * 0.9, Color(0, 0, 0, 0), 1.1, tras)
+		_fx_t -= delta
+		if _fx_t <= 0.0:
+			_fx_t = 0.06
+			Fx.burst("ar", position + Vector3.UP * 0.8, cor.lerp(Color.WHITE, 0.75), 0.7, tras)
+			if no_chao:
+				Fx.burst("passo", position + Vector3.UP * 0.1, Color(0, 0, 0, 0), 1.1, Vector3.UP + tras * 0.5)
+	elif no_chao and vel.length() > 2.0 and not invisible:
+		_fx_passo -= delta
+		if _fx_passo <= 0.0:
+			_fx_passo = 0.3
+			Fx.burst("passo", position + Vector3.UP * 0.08, Color(0, 0, 0, 0), 1.0, Vector3.UP + tras * 0.6)
+	_fx_rolando = rolling
+	# (a faísca do golpe recebido sai do número de dano, no world.fx_text)
+	if _fx_nivel >= 0 and level_tick != _fx_nivel:
+		Fx.burst("brilho", position + Vector3.UP * 0.5, Color(1, 0.85, 0.3), 2.2)
+		Fx.burst("magia", position + Vector3.UP * 0.2, Color(1, 0.8, 0.25), 1.8)
+		Fx.burst("estrelas", position + Vector3.UP * 2.0, Color(1, 0.95, 0.6), 1.5)
+	_fx_nivel = level_tick
+	if _fx_comeu >= 0 and eat_tick != _fx_comeu:
+		Fx.burst("migalhas", position + Vector3.UP * 1.3, Color(1, 0.72, 0.35), 0.55)
+		Fx.burst("cura", position + Vector3.UP * 0.4, Color(0, 0, 0, 0), 1.0)
+	_fx_comeu = eat_tick
+	if _fx_tec >= 0 and tech_tick != _fx_tec:
+		Fx.burst("magia", position + Vector3.UP * 0.15, cor.lightened(0.2), 1.2)
+		Fx.burst("brilho", position + Vector3.UP * 0.8, cor.lightened(0.4), 1.0)
+	_fx_tec = tech_tick
+	if _fx_esp >= 0 and special_tick != _fx_esp:
+		Fx.burst("magia", position + Vector3.UP * 0.15, cor.lightened(0.2), 2.0)
+		Fx.burst("brilho", position + Vector3.UP * 0.8, cor.lightened(0.4), 1.8)
+		Fx.burst("poeira", position + Vector3.UP * 0.1, Color(0, 0, 0, 0), 1.6)
+	_fx_esp = special_tick
+	if _fx_golpe >= 0 and attack_tick != _fx_golpe and not invisible:
+		Fx.burst("ar", position + Vector3.UP * 1.0 + aim_dir * 0.8, cor.lerp(Color.WHITE, 0.6), 0.55 if golpe_n < 3 else 0.9, aim_dir)
+	_fx_golpe = attack_tick
+	if downed and not _fx_caido:
+		Fx.burst("fumaca", position + Vector3.UP * 0.4, Color(0.45, 0.42, 0.45, 0.6), 1.2)
+	elif not downed and _fx_caido:
+		Fx.burst("cura", position + Vector3.UP * 0.3, Color(0, 0, 0, 0), 2.0)
+		Fx.burst("magia", position + Vector3.UP * 0.2, Color(0.5, 1, 0.55), 1.6)
+	_fx_caido = downed
 
 ## Barrigada no chão (Rodízio Infinito): pula, cai de barriga em 0,40 s e levanta.
 const FLOP_LAND := 0.4

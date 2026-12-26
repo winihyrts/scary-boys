@@ -1,0 +1,58 @@
+devorador	d_devorador_2	Barriga de Muralha	defesa	Para de frente pra mira e estufa a barriga por 4 s: não anda, segura os projéteis que batem nela e os amigos atrás dele (até 5 m) levam 60% menos dano.
+devorador	d_devorador_5	Soneca Pós-Almoço	defesa	Gasta 4 cargas e prepara a soneca por 10 s: se a vida cair abaixo de 25% nesse tempo, ele cochila 2 s sem levar dano e acorda com 30% da vida.
+devorador	x_devorador_01	Engole-Projéteis	defesa	Por 3 s, o próximo golpe que viria em você é engolido: dano zero e +1 carga de comida.
+devorador	x_devorador_06	Estômago de Pedra	defesa	Por 5 s fica firme: não é empurrado, puxado nem fica lento (tira a lentidão que já tinha).
+devorador	x_devorador_08	Catapulta de Inimigo	dano	Agarra o monstro mais perto e arremessa 7 m na mira: 6 de dano nele e 6 em quem estiver onde ele cair. Grandes só levam 8 e ficam tontos.
+devorador	x_devorador_10	Devolução Calórica	defesa	Por 4 s guarda 30% do dano que levar (e leva 30% menos). No fim explode em 4 m: 4 + 1,5x o guardado (máx. 30).
+devorador	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+devorador	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+palito	p_palito_4	Mil Cortes de Papel	dano	Corre entre os monstros sangrando a até 9 m (até 6) e corta cada um: 6 de dano e sangra de novo. Se só um estiver sangrando, dá 3 cortes nele.
+palito	x_palito_02	Ponto Cego	controle	Passo veloz pras costas do monstro mais perto. O próximo golpe (até 3 s) dá +6 e deixa tonto.
+palito	x_palito_03	Finta de Ombro	defesa	Por 2,5 s, o próximo golpe em você erra e o atacante leva o contra-ataque: 6 de dano e tonto 1,5 s.
+palito	x_palito_04	Risco de Saída	controle	Risca o chão e pula 4 m pra trás. O 1º monstro que passar no risco: 5 de dano, sangra e fica tonto.
+palito	x_palito_06	Passo de Parede	controle	Ricocheteia 6 m pro lado sem tomar dano. O próximo golpe (até 3 s) dá +5.
+palito	x_palito_08	Instinto Inalcançável	defesa	Por 6 s, os 3 primeiros golpes em você são desviados sozinhos, cada um com um corte de volta (4 + sangra).
+palito	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+palito	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+tatame	p_tatame_1	Puxada de Guarda	controle	Puxa o monstro (até 6 m) pra distância de pegada: 2 de dano e tonto 0,6 s. Se for pesado demais, é o Mestre que é puxado.
+tatame	p_tatame_2	Defesa de Quadril	defesa	Espera por 1,5 s. Se um monstro te atacar de perto, desvia pras costas dele: ele fica tonto 1 s e o próximo golpe dá +5.
+tatame	p_tatame_4	Rei do Tatame	controle	Área de luta (4 m) por 8 s. A cada 3 golpes seus lá dentro, todos no círculo caem (4 de dano, tontos 1 s). Usar uma técnica (arremesso) adianta a próxima varrida.
+tatame	d_tatame_1	Bater no Tatame	defesa	Por 6 s, cada golpe forte (8 ou mais) é amortecido com a queda do judô: leva metade do dano e levanta com 0,5 s sem ser acertado.
+tatame	x_tatame_07	Chave de Pulso	defesa	Desvia o pulso de quem estiver a até 2,5 m na frente: cancela o golpe (tonto 1,2 s) e 2 de dano.
+tatame	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+tatame	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+eclipse	tecnica	Passo Sombrio	controle	Salta até 8 m pra onde mira. A sombra que fica pra trás explode, e o próximo golpe conta como pelas costas.
+eclipse	p_eclipse_2	Troca de Sombra	defesa	Deixa uma cópia imóvel que atrai os monstros por 5 s (aguenta 20). Aperte de novo pra trocar de lugar com ela.
+eclipse	p_eclipse_4	Noite em Dobro	dano	Por 6 s, uma sombra aparece atrás de cada monstro que você acertar e repete a lâmina com metade do dano.
+eclipse	x_eclipse_02	Cortina de Crepúsculo	defesa	Parede de sombra na mira (até 6 m) por 5 s: some com todo disparo de monstro que entrar nela.
+eclipse	x_eclipse_06	Orbe Vigia	defesa	Um olho de sombra te protege por 7 s: segura o primeiro golpe ou disparo que viria em você.
+eclipse	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+eclipse	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+raquetador	p_raquetador_1	Voleio	defesa	Por 2 s, rebate o próximo golpe que vier pela frente. No primeiro 0,6 s, devolve a bola em quem atirou (10 de dano e tonto); depois disso, no monstro da frente (6).
+raquetador	x_raquetador_04	Rede de Bloqueio	defesa	Rede de energia de 5 m à frente por 4 s: some com os disparos dos monstros.
+raquetador	x_raquetador_07	Troca de Quadra	controle	Desliza 5 m pro lado. O próximo golpe (até 3 s) dá +6.
+raquetador	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+raquetador	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+joelho	p_joelho_1	Amortecedor	defesa	Trava as joelheiras por 2,5 s: bloqueia o próximo golpe que vier pela frente. Se o golpe vier no primeiro 0,6 s, carrega a mola.
+joelho	d_joelho_2	Joelheira de Barricada	defesa	Arranca a joelheira e finca no chão na mira (até 4 m): vira uma parede de 2,5 m por 5 s que bloqueia monstros e projéteis. Você e os amigos se protegem atrás.
+joelho	d_joelho_4	Recarga Hidráulica	defesa	Por 4 s, metade do dano que levar entra no pistão em vez da vida. No fim, o pistão solta a pressão: cura metade do que guardou e carrega a mola.
+joelho	x_joelho_03	Desvio de Baixa Altura	defesa	Desliza 5 m por baixo dos golpes. O próximo golpe (até 3 s) alcança +1,5 m e deixa tonto.
+joelho	x_joelho_04	Carga de Pistão	dano	Comprime as molas: o próximo golpe (até 4 s) dá +9 e empurra muito.
+joelho	x_joelho_05	Pêndulo de Perna	dano	Chute em meia-lua (3,2 m à frente): 5 de dano e tontura 1 s.
+joelho	x_joelho_10	Mola em Cadeia	controle	3 molas em linha na mira (8 s). Monstro que pisar numa é jogado na próxima; a última lança pro alto (6 de dano).
+joelho	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+joelho	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+prompt	p_prompt_3	Copiar e Colar	controle	Duplica seu rascunho mais novo no ponto mirado. A cópia herda o tempo que falta do original e não pode ser copiada de novo.
+prompt	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+prompt	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+elimar	x_elimar_07	Dosagem Perfeita	controle	Corta pela metade a recarga das suas outras duas habilidades equipadas.
+elimar	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+elimar	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+mister	p_mister_3	Grupo VIP	controle	Gasta 2 seguidores: põe o amigo mais perto (até 9 m) na área VIP; os dois andam 30% mais rápido por 6 s. Sozinho, o bônus dura o dobro.
+mister	p_mister_4	Lançamento ao Vivo	dano	Transmissão de 8 s: cada novo seguidor solta uma onda de megafone (7 m, 5 de dano). No público máximo, a próxima onda sai pra todos os lados (6 m).
+mister	x_mister_01	Algoritmo Favorável	dano	Por 6 s, acertar 3 monstros diferentes dá +1 seguidor e +8 no próximo golpe.
+mister	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+mister	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.
+ceo	c_ceo_05	Margem de Lucro	dano	Custa 2 moedas. Golpe de maleta na frente (2 m): 5 de dano. Se acertar 2 ou mais, o próximo ataque básico em até 5 s dá +1,5.
+ceo	granada	Bomba Caseira	dano	Joga uma bomba onde mira (até 9 m): explode em 3 m, 6 de dano e empurra.
+ceo	meteoro	Chuva de Meteoros	dano	6 meteoros caem em volta de onde você mira: 9 de dano cada.

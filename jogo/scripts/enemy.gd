@@ -528,9 +528,10 @@ func _build_body() -> void:
 		if not own:
 			_slot.model.scale *= float(stats.get("escala_modelo", 1.0))
 		if stats.get("clone", false):
-			var brilho := _slot.model.find_child("BarrigaBrilho", true, false) as Node3D
-			if brilho:
-				brilho.visible = false # só acende na fase 3
+			for nome in CLONE_ESCONDIDOS: # começa disfarçado de Devorador: nada da cópia aparece
+				var n := _slot.model.find_child(nome, true, false) as Node3D
+				if n:
+					n.visible = false
 		_overlay = StandardMaterial3D.new()
 		_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -2130,12 +2131,31 @@ func _corpse_fx() -> void:
 	tw.tween_property(body, "position:y", -1.6 * stats.get("scale", 1.0), 1.2).set_ease(Tween.EASE_IN)
 	tw.tween_callback(body.queue_free)
 
+## Poeira nos passos dos grandões (chefes e quem corre em investida) e no golpe que sai do preparo.
+var _fx_passo := 0.0
+var _fx_windup := false
+func _fx_passos(delta: float, moved: float) -> void:
+	if not Fx.ligado:
+		return
+	var grande := is_boss() or float(stats.get("escala_modelo", 1.0)) >= 1.4
+	if (grande or charging) and moved > 0.8:
+		_fx_passo -= delta
+		if _fx_passo <= 0.0:
+			_fx_passo = 0.12 if charging else 0.38
+			Fx.burst("poeira", position + Vector3.UP * 0.1, Color(0, 0, 0, 0), clampf(radius, 0.8, 2.6))
+	var em_preparo := state == State.WINDUP
+	if _fx_windup and not em_preparo and not _dead:
+		var frente := -global_transform.basis.z
+		Fx.burst("ar", position + Vector3.UP * (1.0 + radius * 0.3) + frente * radius, Color(1, 0.85, 0.75, 0.5), clampf(radius, 0.6, 2.0), frente)
+	_fx_windup = em_preparo
+
 func _update_visuals() -> void:
 	if _corpsed:
 		return
 	var delta := get_physics_process_delta_time()
 	var moved: float = (position - _last_pos).length() / max(delta, 0.0001)
 	_last_pos = position
+	_fx_passos(delta, moved)
 	if _slot.has_model():
 		if state == State.WINDUP:
 			var prep := attack_name + "_prep" # pose própria de preparo (escudo, pancada do Mestre)
@@ -2421,10 +2441,15 @@ func _disguise_tick() -> void:
 	velocity = Vector3.ZERO
 	if not _bait_done:
 		_bait_done = true
-		var spot := position - global_transform.basis.z * 1.5
-		var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
-		if world._cell_at(cell.x, cell.y) != "#":
-			world.spawn_pickup("maca", spot)
+		# uma isca só por ponto: o Mímico que dorme e acorda de novo não deixa outra maçã
+		var sp = get_meta("spot") if has_meta("spot") else null
+		if sp == null or not sp.get("isca", false):
+			if sp != null:
+				sp["isca"] = true
+			var spot := position - global_transform.basis.z * 1.5
+			var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
+			if world._cell_at(cell.x, cell.y) != "#":
+				world.spawn_pickup("maca", spot)
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.downed and not p.invisible and p.position.distance_to(position) <= 3.2:
 			_reveal(p)
@@ -2887,19 +2912,29 @@ func _clone_transicao() -> void:
 	enraged = fase == 3
 
 ## Visual de cada fase: 1 armadura + coroa + óculos; 2 sem armadura (é o Devorador!); 3 a barriga brilha e ele cresce.
+const CLONE_ESCONDIDOS := ["Revelado", "RevD", "RevE", "RevMaoD", "RevMaoE", "RevTronco", "BarrigaBrilho", "Rachaduras", "RachD", "RachE"]
 @rpc("authority", "reliable")
 func _clone_visual(f: int) -> void:
 	fase = f
 	if _slot == null or not _slot.has_model():
 		return
 	var m: Node3D = _slot.model
-	for nome in ["Armadura", "Coroa", "Ombreiras", "Capa", "Oculos"]:
+	# fase 1: parece o Devorador (vestido de campeão); fase 2: a cópia aparece; fase 3: a fome toma conta
+	for nome in ["Armadura", "Coroa", "Ombreiras", "Capa", "Oculos", "Disfarce"]:
 		var n := m.find_child(nome, true, false) as Node3D
 		if n:
 			n.visible = f == 1
-	var brilho := m.find_child("BarrigaBrilho", true, false) as Node3D
-	if brilho:
-		brilho.visible = f == 3
+	for nome in ["Revelado", "RevD", "RevE", "RevMaoD", "RevMaoE", "RevTronco"]:
+		var n := m.find_child(nome, true, false) as Node3D
+		if n:
+			n.visible = f >= 2
+	for nome in ["BarrigaBrilho", "Rachaduras", "RachD", "RachE"]:
+		var n := m.find_child(nome, true, false) as Node3D
+		if n:
+			n.visible = f == 3
+	if f >= 2 and Fx.ligado:
+		Fx.burst("fumaca", position + Vector3.UP * 4.0, Color(0.5, 0.35, 0.6, 0.6), 3.0)
+		Fx.burst("brilho", position + Vector3.UP * 5.0, Color(1, 0.3, 0.55), 3.0)
 	if f == 3:
 		create_tween().tween_property(m, "scale", m.scale * 1.15, 1.2).set_trans(Tween.TRANS_ELASTIC)
 	if world and world.has_method("arena_tingida") and multiplayer.is_server():

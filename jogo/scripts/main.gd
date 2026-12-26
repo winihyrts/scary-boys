@@ -167,7 +167,7 @@ func _primary(b: Button) -> void:
 
 var updater: Control
 func show_title(message := "") -> void:
-	Som.music("menu")
+	Som.music("menu_tema")
 	Som.ambience("")
 	_clear_screen()
 	var menu: Control = preload("res://scripts/ui/menu_principal.gd").new()
@@ -219,7 +219,7 @@ func show_join() -> void:
 
 ## Tela 1: escolha do herói (vitrine 3D + ficha).
 func show_lobby() -> void:
-	Som.music("menu")
+	Som.music("menu_tema")
 	Som.ambience("")
 	_clear_screen()
 	_heroes = preload("res://scripts/ui/tela_personagens.gd").new()
@@ -230,7 +230,7 @@ func show_lobby() -> void:
 
 ## Tela 2: mapa do mundo com os capítulos.
 func show_map() -> void:
-	Som.music("menu")
+	Som.music("menu_tema")
 	_clear_screen()
 	_map = preload("res://scripts/ui/mapa_mundo.gd").new()
 	_map.main = self

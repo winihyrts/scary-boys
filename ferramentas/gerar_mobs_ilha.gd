@@ -98,6 +98,16 @@ const PALETA := {
 	"azul_noite": [Color(0.22, 0.24, 0.36), 0.05, "trama"], "lente": [Color(0.05, 0.05, 0.08), 0.02, "liso"],
 	"pele_devorador": [Color(0.42, 0.26, 0.5), 0.07, "pele"], "pele_devorador_esc": [Color(0.28, 0.16, 0.36), 0.06, "pele"],
 	"barriga": [Color(0.62, 0.42, 0.62), 0.06, "pele"], "fome": [Color(1.0, 0.25, 0.55), 0.03, "brilho"],
+	# Clone do Devorador (v57): as cores do Devorador herói + a pele de cópia que aparece na fase 2
+	"dev_pele": [Color(0.88, 0.65, 0.5), 0.05, "pele"], "dev_pele_esc": [Color(0.74, 0.52, 0.4), 0.05, "pele"],
+	"dev_cabelo": [Color(0.24, 0.16, 0.11), 0.08, "trama"], "dev_cabelo_esc": [Color(0.16, 0.1, 0.07), 0.07, "trama"],
+	"dev_camisa": [Color(0.98, 0.56, 0.2), 0.06, "trama"], "dev_camisa_esc": [Color(0.86, 0.44, 0.14), 0.06, "trama"],
+	"dev_pança": [Color(0.74, 0.12, 0.12), 0.05, "trama"], "dev_faixa": [Color(0.12, 0.11, 0.12), 0.04, "trama"],
+	"dev_calca": [Color(0.3, 0.3, 0.35), 0.06, "trama"], "dev_tenis": [Color(0.1, 0.1, 0.11), 0.04, "liso"],
+	"dev_sola": [Color(0.98, 0.55, 0.18), 0.04, "liso"], "dev_munhequeira": [Color(0.16, 0.22, 0.4), 0.05, "trama"],
+	"dev_reflexo": [Color(0.75, 0.85, 1.0), 0.02, "brilho"], "dev_armacao": [Color(0.18, 0.18, 0.2), 0.03, "metal"],
+	"clone_pele": [Color(0.56, 0.5, 0.64), 0.07, "pele"], "clone_pele_esc": [Color(0.4, 0.34, 0.5), 0.06, "pele"],
+	"clone_costura": [Color(0.18, 0.08, 0.22), 0.03, "liso"], "clone_olho": [Color(1.0, 0.18, 0.2), 0.03, "brilho"],
 
 }
 
@@ -1643,67 +1653,119 @@ func _m_campeao_coliseu() -> void:
 # Os pivôs "Armadura", "Ombreiras", "Capa", "Coroa" e "Oculos" somem na fase 2; "BarrigaBrilho" acende na 3.
 # ======================================================================
 func _m_clone_devorador() -> void:
-	humanoide({"quadril": 0.92, "coxa": 0.46, "canela": 0.46, "perna_l": 0.42, "tronco": Vector3(1.5, 1.05, 1.2), "curva": 0.0,
-		"braco": 0.62, "antebraco": 0.58, "braco_l": 0.36, "mao": 0.38, "roupa": "pele_devorador", "calca": "pele_devorador_esc",
-		"canela_mat": "pele_devorador_esc", "pe": "pele_devorador_esc", "manga": "pele_devorador", "antebraco_mat": "pele_devorador",
-		"pele": "pele_devorador", "mao_mat": "pele_devorador_esc", "braco_abre": 0.42})
-	# pança gigante (camadas pra ficar redonda), umbigo e dobras
-	bx("Tronco", Vector3(1.9, 0.8, 1.6), Vector3(0, 0.36, -0.14), "pele_devorador")
-	bx("Tronco", Vector3(1.7, 0.6, 1.9), Vector3(0, 0.34, -0.2), "barriga")
-	bx("Tronco", Vector3(1.4, 0.4, 2.1), Vector3(0, 0.36, -0.24), "barriga")
-	bx("Tronco", Vector3(1.0, 0.24, 2.2), Vector3(0, 0.38, -0.26), "barriga")
-	bx("Tronco", Vector3(0.12, 0.12, 0.04), Vector3(0, 0.32, -1.37), "pele_devorador_esc")
-	bx("Tronco", Vector3(1.6, 0.05, 0.04), Vector3(0, 0.02, -1.0), "pele_devorador_esc")
-	bx("Quadril", Vector3(1.6, 0.4, 1.4), Vector3(0, 0.0, -0.05), "pele_devorador_esc")
-	# brilho da fome na barriga (fase 3)
-	pv("BarrigaBrilho", "Tronco", Vector3(0, 0.36, -1.33))
-	bx("BarrigaBrilho", Vector3(0.9, 0.5, 0.04), Vector3(0, 0, 0), "fome")
-	for k in 5:
-		bx("BarrigaBrilho", Vector3(0.06, 0.4 + (k % 2) * 0.2, 0.05), Vector3(-0.5 + k * 0.25, 0.1, 0.0), "fome", Vector3(0, 0, 0.3 * (k - 2)))
-	# ombros/costas gordos e corcunda
-	bx("Tronco", Vector3(1.6, 0.4, 1.1), Vector3(0, 0.95, 0.1), "pele_devorador")
-	bx("Tronco", Vector3(1.2, 0.3, 0.6), Vector3(0, 1.0, 0.4), "pele_devorador_esc")
-	# cabeça larga quase sem pescoço, bocarra de dentes
-	bx("Pescoco", Vector3(0.9, 0.1, 0.8), Vector3(0, 0.0, 0), "pele_devorador")
-	bx("Cabeca", Vector3(1.0, 0.72, 0.9), Vector3(0, 0.34, -0.08), "pele_devorador")
-	bx("Cabeca", Vector3(1.06, 0.2, 0.96), Vector3(0, 0.0, -0.08), "pele_devorador_esc") # papada
-	bx("Cabeca", Vector3(0.8, 0.26, 0.04), Vector3(0, 0.18, -0.54), "boca")
-	for i in 9:
-		bx("Cabeca", Vector3(0.06, 0.1, 0.03), Vector3(-0.34 + i * 0.085, 0.26, -0.555), "dente")
-		bx("Cabeca", Vector3(0.06, 0.08, 0.03), Vector3(-0.3 + i * 0.075, 0.08, -0.555), "dente")
-	bx("Cabeca", Vector3(0.22, 0.06, 0.03), Vector3(0.1, 0.12, -0.56), "lingua")
-	_olhos("Cabeca", 0.22, 0.5, -0.535, "fome", 0.16, 0.07)
-	par("Cabeca", Vector3(0.2, 0.08, 0.05), Vector3(0.22, 0.6, -0.53), "pele_devorador_esc", Vector3(0, 0, 0.3)) # sobrancelhas
-	par("Cabeca", Vector3(0.1, 0.3, 0.1), Vector3(0.4, 0.78, 0.0), "pele_devorador_esc", Vector3(0, 0, 0.35)) # chifrinhos
-	# mãos com garras
+	## Cópia do Devorador herói, gigante e gordo. Fase 1: parece o Devorador de verdade, vestido de campeão
+	## (coroa, capa, ombreiras, cinturão, os óculos escuros dele). Fase 2: o disfarce cai (pivôs "Rev*" aparecem):
+	## pele cinza-roxa de cópia, costuras, olhos vermelhos e sorrisão. Fase 3: barriga vira bocarra brilhando e rachaduras.
+	humanoide({"quadril": 0.92, "coxa": 0.46, "canela": 0.46, "perna_l": 0.5, "tronco": Vector3(1.5, 1.05, 1.2), "curva": 0.0,
+		"braco": 0.62, "antebraco": 0.58, "braco_l": 0.4, "mao": 0.4, "roupa": "dev_camisa", "calca": "dev_calca",
+		"canela_mat": "dev_calca", "pe": "dev_tenis", "manga": "dev_camisa", "antebraco_mat": "dev_pele",
+		"pele": "dev_pele", "mao_mat": "dev_pele", "braco_abre": 0.42})
+	# tênis com sola laranja (igual o herói)
 	for lado in ["D", "E"]:
+		bx("Joelho" + lado, Vector3(0.56, 0.06, 0.8), Vector3(0, -0.46, -0.15), "dev_sola")
+		bx("Joelho" + lado, Vector3(0.54, 0.14, 0.7), Vector3(0, -0.38, -0.12), "dev_tenis")
+	# pança gigante: camiseta laranja por cima e a faixa vermelha com listras douradas do Devorador
+	bx("Tronco", Vector3(1.9, 0.8, 1.6), Vector3(0, 0.36, -0.14), "dev_camisa")
+	bx("Tronco", Vector3(1.78, 0.66, 1.92), Vector3(0, 0.36, -0.2), "dev_pança")
+	bx("Tronco", Vector3(1.5, 0.48, 2.12), Vector3(0, 0.37, -0.24), "dev_pança")
+	bx("Tronco", Vector3(1.1, 0.3, 2.24), Vector3(0, 0.38, -0.26), "dev_pança")
+	bx("Tronco", Vector3(1.92, 0.16, 1.66), Vector3(0, 0.78, -0.14), "dev_faixa") # faixa preta em cima da pança
+	for k in 3:
+		bx("Tronco", Vector3(0.36 - k * 0.04, 0.05, 0.03), Vector3(0, 0.28 + k * 0.09, -1.37), "ouro")
+	bx("Tronco", Vector3(0.12, 0.05, 0.03), Vector3(0, 0.82, -0.98), "dev_camisa_esc")
+	bx("Quadril", Vector3(1.6, 0.4, 1.4), Vector3(0, 0.0, -0.05), "dev_calca")
+	# ombros/costas gordos
+	bx("Tronco", Vector3(1.6, 0.4, 1.1), Vector3(0, 0.95, 0.1), "dev_camisa")
+	bx("Tronco", Vector3(1.2, 0.3, 0.6), Vector3(0, 1.0, 0.4), "dev_camisa_esc")
+	# mangas curtas com barra e munhequeiras azuis
+	for lado in ["D", "E"]:
+		bx("Braco" + lado, Vector3(0.46, 0.1, 0.46), Vector3(0, -0.56, 0), "dev_camisa_esc")
+		bx("Cotovelo" + lado, Vector3(0.4, 0.12, 0.4), Vector3(0, -0.5, 0), "dev_munhequeira")
+	# cabeça quadradona do Devorador, quase sem pescoço, com papada e cabelo cacheado
+	bx("Pescoco", Vector3(0.9, 0.1, 0.8), Vector3(0, 0.0, 0), "dev_pele")
+	bx("Cabeca", Vector3(1.0, 0.8, 0.9), Vector3(0, 0.38, -0.08), "dev_pele")
+	bx("Cabeca", Vector3(1.04, 0.16, 0.94), Vector3(0, 0.0, -0.08), "dev_pele_esc") # papada
+	par("Cabeca", Vector3(0.08, 0.2, 0.16), Vector3(0.53, 0.38, 0.0), "dev_pele_esc") # orelhas
+	bx("Cabeca", Vector3(1.06, 0.2, 0.98), Vector3(0, 0.86, -0.06), "dev_cabelo")
+	bx("Cabeca", Vector3(1.06, 0.5, 0.3), Vector3(0, 0.6, 0.3), "dev_cabelo")
+	for i in 12: # cachos
+		var cx := -0.42 + (i % 6) * 0.17
+		var cz := -0.42 + (i / 6) * 0.5
+		bx("Cabeca", Vector3(0.18, 0.14, 0.2), Vector3(cx, 0.99 + (i % 2) * 0.03, cz), "dev_cabelo_esc" if (i + i / 6) % 2 == 0 else "dev_cabelo")
+	par("Cabeca", Vector3(0.12, 0.3, 0.6), Vector3(0.5, 0.66, 0.06), "dev_cabelo")
+	bx("Cabeca", Vector3(0.12, 0.08, 0.04), Vector3(0, 0.34, -0.55), "dev_pele_esc") # nariz
+	# ----- disfarce (fase 1): o sorriso confiante do Devorador e a sobrancelha -----
+	pv("Disfarce", "Cabeca", Vector3.ZERO)
+	bx("Disfarce", Vector3(0.36, 0.05, 0.03), Vector3(0, 0.2, -0.54), "boca")
+	par("Disfarce", Vector3(0.06, 0.05, 0.03), Vector3(0.2, 0.23, -0.54), "boca")
+	par("Disfarce", Vector3(0.22, 0.06, 0.04), Vector3(0.24, 0.68, -0.54), "dev_cabelo_esc")
+	# ----- revelado (fase 2+): a pele da cópia por cima, costuras, olhos vermelhos e sorrisão -----
+	pv("Revelado", "Cabeca", Vector3.ZERO)
+	bx("Revelado", Vector3(1.02, 0.72, 0.92), Vector3(0, 0.36, -0.08), "clone_pele")
+	bx("Revelado", Vector3(1.06, 0.17, 0.96), Vector3(0, 0.0, -0.08), "clone_pele_esc")
+	bx("Revelado", Vector3(0.04, 0.72, 0.03), Vector3(0.0, 0.38, -0.555), "clone_costura") # costura no meio da cara
+	for k in 5:
+		bx("Revelado", Vector3(0.14, 0.03, 0.03), Vector3(0.0, 0.1 + k * 0.14, -0.56), "clone_costura")
+	bx("Revelado", Vector3(0.9, 0.04, 0.03), Vector3(0, 0.74, -0.555), "clone_costura") # costura da testa
+	bx("Revelado", Vector3(0.84, 0.3, 0.03), Vector3(0, 0.17, -0.56), "boca") # sorrisão
+	for i in 10:
+		bx("Revelado", Vector3(0.06, 0.1, 0.03), Vector3(-0.36 + i * 0.08, 0.27, -0.575), "dente")
+		bx("Revelado", Vector3(0.06, 0.08, 0.03), Vector3(-0.32 + i * 0.071, 0.06, -0.575), "dente")
+	par("Revelado", Vector3(0.22, 0.13, 0.03), Vector3(0.24, 0.52, -0.57), "clone_olho")
+	par("Revelado", Vector3(0.07, 0.07, 0.03), Vector3(0.24, 0.52, -0.585), "pupila")
+	par("Revelado", Vector3(0.26, 0.07, 0.04), Vector3(0.24, 0.66, -0.57), "clone_costura", Vector3(0, 0, 0.35)) # sobrancelha brava
+	for lado in ["D", "E"]:
+		pv("Rev" + lado, "Cotovelo" + lado, Vector3.ZERO)
+		bx("Rev" + lado, Vector3(0.38, 0.44, 0.38), Vector3(0, -0.22, 0), "clone_pele")
 		for k in 3:
-			bx("Mao" + lado, Vector3(0.08, 0.16, 0.08), Vector3(-0.12 + k * 0.12, -0.42, -0.12), "unha")
-	# ----- disfarce de campeão (fase 1) -----
+			bx("Rev" + lado, Vector3(0.39, 0.03, 0.06), Vector3(0, -0.08 - k * 0.12, -0.17), "clone_costura")
+		pv("RevMao" + lado, "Mao" + lado, Vector3.ZERO)
+		bx("RevMao" + lado, Vector3(0.42, 0.38, 0.42), Vector3(0, -0.18, 0), "clone_pele_esc")
+		for k in 3:
+			bx("RevMao" + lado, Vector3(0.08, 0.16, 0.08), Vector3(-0.13 + k * 0.13, -0.43, -0.13), "unha")
+	pv("RevTronco", "Tronco", Vector3.ZERO) # camiseta rasgada e costuras na pança
+	bx("RevTronco", Vector3(0.3, 0.26, 0.04), Vector3(-0.45, 0.62, -1.0), "clone_pele")
+	bx("RevTronco", Vector3(0.22, 0.3, 0.04), Vector3(0.55, 0.42, -1.12), "clone_pele")
+	bx("RevTronco", Vector3(0.05, 0.6, 0.03), Vector3(0.12, 0.38, -1.38), "clone_costura")
+	for k in 4:
+		bx("RevTronco", Vector3(0.16, 0.03, 0.03), Vector3(0.12, 0.16 + k * 0.15, -1.39), "clone_costura")
+	# ----- fase 3: bocarra brilhando na barriga e rachaduras de luz -----
+	pv("BarrigaBrilho", "Tronco", Vector3(0, 0.36, -1.34))
+	bx("BarrigaBrilho", Vector3(1.0, 0.52, 0.04), Vector3(0, 0, 0), "fome")
+	for i in 8:
+		bx("BarrigaBrilho", Vector3(0.08, 0.14, 0.05), Vector3(-0.42 + i * 0.12, 0.21, -0.02), "dente")
+		bx("BarrigaBrilho", Vector3(0.08, 0.12, 0.05), Vector3(-0.42 + i * 0.12, -0.21, -0.02), "dente")
+	pv("Rachaduras", "Cabeca", Vector3.ZERO)
+	for k in 4:
+		bx("Rachaduras", Vector3(0.04, 0.22, 0.03), Vector3(-0.38 + k * 0.25, 0.5 + (k % 2) * 0.12, -0.565), "fome", Vector3(0, 0, 0.5 * (k % 2 * 2 - 1)))
+	for lado in ["D", "E"]:
+		pv("Rach" + lado, "Cotovelo" + lado, Vector3.ZERO)
+		bx("Rach" + lado, Vector3(0.4, 0.04, 0.4), Vector3(0, -0.3, 0), "fome", Vector3(0, 0, 0.3))
+		bx("Rach" + lado, Vector3(0.04, 0.3, 0.4), Vector3(0.1, -0.2, 0), "fome")
+	# ----- traje de campeão (só fase 1) -----
 	pv("Armadura", "Tronco", Vector3(0, 0, 0))
-	bx("Armadura", Vector3(1.96, 0.5, 1.7), Vector3(0, 0.62, -0.1), "guarda_ouro")
-	bx("Armadura", Vector3(1.6, 0.1, 2.0), Vector3(0, 0.36, -0.2), "guarda_vermelho") # faixa de campeão
-	bx("Armadura", Vector3(0.4, 0.4, 0.05), Vector3(0, 0.66, -0.96), "ouro")
-	bx("Armadura", Vector3(0.24, 0.24, 0.05), Vector3(0, 0.66, -0.99), "guarda_vermelho")
-	for k in 8:
-		bx("Armadura", Vector3(0.2, 0.42, 0.08), Vector3(-0.7 + k * 0.2, -0.16, -0.72), "guarda_vermelho" if k % 2 == 0 else "guarda_ouro")
+	bx("Armadura", Vector3(1.96, 0.18, 1.72), Vector3(0, 0.06, -0.12), "guarda_ouro") # cinturão de campeão
+	bx("Armadura", Vector3(0.5, 0.34, 0.05), Vector3(0, 0.08, -0.99), "ouro")
+	bx("Armadura", Vector3(0.28, 0.2, 0.05), Vector3(0, 0.08, -1.02), "guarda_vermelho")
 	pv("Ombreiras", "Tronco", Vector3(0, 1.0, 0))
-	par("Ombreiras", Vector3(0.6, 0.3, 0.8), Vector3(0.95, 0.06, 0.05), "guarda_ouro")
-	par("Ombreiras", Vector3(0.62, 0.07, 0.82), Vector3(0.95, -0.08, 0.05), "guarda_vermelho")
-	par("Ombreiras", Vector3(0.08, 0.26, 0.08), Vector3(1.05, 0.3, 0.05), "ouro")
+	par("Ombreiras", Vector3(0.66, 0.3, 0.84), Vector3(0.98, 0.06, 0.05), "guarda_ouro")
+	par("Ombreiras", Vector3(0.68, 0.07, 0.86), Vector3(0.98, -0.08, 0.05), "guarda_vermelho")
+	par("Ombreiras", Vector3(0.08, 0.26, 0.08), Vector3(1.08, 0.3, 0.05), "ouro")
 	pv("Capa", "Tronco", Vector3(0, 1.0, 0.62))
 	bx("Capa", Vector3(1.6, 1.9, 0.06), Vector3(0, -0.95, 0.04), "guarda_vermelho")
 	bx("Capa", Vector3(1.62, 0.1, 0.07), Vector3(0, -1.88, 0.04), "guarda_ouro")
-	pv("Coroa", "Cabeca", Vector3(0, 0.72, -0.06), Vector3(0, 0, 0.12))
+	pv("Coroa", "Cabeca", Vector3(0, 1.02, -0.06), Vector3(0, 0, 0.12))
 	bx("Coroa", Vector3(0.84, 0.14, 0.76), Vector3(0, 0, 0), "ouro")
 	for k in 5:
 		bx("Coroa", Vector3(0.1, 0.22, 0.08), Vector3(-0.34 + k * 0.17, 0.16, -0.36), "ouro")
 		bx("Coroa", Vector3(0.1, 0.22, 0.08), Vector3(-0.34 + k * 0.17, 0.16, 0.36), "ouro")
-	bx("Coroa", Vector3(0.12, 0.12, 0.04), Vector3(0, 0.04, -0.39), "olho_vermelho")
-	pv("Oculos", "Cabeca", Vector3(0, 0.5, -0.56))
-	par("Oculos", Vector3(0.3, 0.16, 0.04), Vector3(0.22, 0, 0), "lente")
-	bx("Oculos", Vector3(0.18, 0.04, 0.04), Vector3(0, 0.04, 0), "ouro")
-	par("Oculos", Vector3(0.04, 0.04, 0.5), Vector3(0.48, 0.04, 0.26), "ouro")
+	bx("Coroa", Vector3(0.12, 0.12, 0.04), Vector3(0, 0.04, -0.39), "guarda_vermelho")
+	# os óculos escuros do Devorador (somem na fase 2 e mostram os olhos vermelhos)
+	pv("Oculos", "Cabeca", Vector3(0, 0.52, -0.56))
+	par("Oculos", Vector3(0.36, 0.2, 0.04), Vector3(0.23, 0, 0), "lente")
+	par("Oculos", Vector3(0.05, 0.12, 0.02), Vector3(0.14, 0.02, -0.025), "dev_reflexo", Vector3(0, 0, -0.5))
+	bx("Oculos", Vector3(0.96, 0.05, 0.05), Vector3(0, 0.1, 0), "dev_armacao")
+	par("Oculos", Vector3(0.04, 0.05, 0.5), Vector3(0.48, 0.08, 0.26), "dev_armacao")
 	# ----- animações -----
 	anims_humanoide(1.8, 0.28, 0.25)
 	var pose := {"BracoD": Vector3(0.2, 0, 0.3), "BracoE": Vector3(0.2, 0, -0.3), "CotoveloD": Vector3(0.4, 0, 0), "CotoveloE": Vector3(0.4, 0, 0)}

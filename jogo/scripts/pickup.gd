@@ -50,6 +50,8 @@ func setup(w: Node3D, data: Dictionary) -> void:
 	_t = randf() * TAU
 	_visual = Node3D.new()
 	add_child(_visual)
+	if kind in ["equip", "bau", "vida"]: # item bom no chão brilha
+		Fx.preso("brilho", self, Color(1, 0.85, 0.35) if kind != "vida" else Color(1, 0.4, 0.45), 0.6, 6.0, Vector3(0, 0.4, 0))
 	var built := Node3D.new()
 	_visual.add_child(built)
 	built.scale = Vector3.ONE * (1.9 if kind == "vida" else 1.7)
@@ -325,3 +327,8 @@ static func _make_halo(color: Color, size: float) -> MeshInstance3D:
 	mi.mesh = q
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+## Pegou (ou sumiu no meio da partida): brilho onde estava.
+func _exit_tree() -> void:
+	if is_queued_for_deletion() and world and is_instance_valid(world) and not world.is_queued_for_deletion() and Fx.ligado: # pego, não o mundo sendo desmontado
+		Fx.burst("brilho" if not FOODS.has(kind) else "migalhas", position + Vector3.UP * 0.6, Color(1, 0.85, 0.4) if not FOODS.has(kind) else Color(1, 0.75, 0.4), 0.8)

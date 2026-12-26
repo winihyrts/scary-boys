@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Fogueira cura: fique perto de qualquer fogueira e recupere 10% da vida por segundo", "Mais jogadores, mais monstros: +50% de monstros por jogador a mais na partida (mesmo PC ou online)",
-	"As emboscadas também crescem com o tamanho do grupo", "O Clone do Devorador aparece girando no card da Ilha da Fome"]
+const NOVIDADES := ["Música nova: tema do menu, exploração tranquila, combate quando os monstros chegam perto e um tema épico pro chefe (troca suave)", "Partículas em tudo: arzinho e poeira na rolada, faíscas nos golpes, migalhas nas mortes, brasas na fogueira, brilho nos itens",
+	"Som próprio para as habilidades que eram mudas (sons gravados CC0 da Kenney + síntese); os sons antigos não mudaram", "Clone do Devorador refeito: igualzinho ao Devorador, gigante e gordo, e vai se revelando cópia a cada fase"]
 
 var main: Node
 var message := ""
