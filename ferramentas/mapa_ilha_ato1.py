@@ -643,7 +643,10 @@ for dy in range(-4, 5):
         if g[FY + dy][FX + dx] == 'T':
             g[FY + dy][FX + dx] = '.'
 obj('deco_texto', 'farol_porta', FX, FY + 3, 'Porta do farol',
-    texto='A porta de ferro está trancada por dentro. Não há um arranhão, nem uma mordida, nem uma gota de gosma: é a única construção da ilha que o Clone não tocou. E a luz lá em cima continua girando... quem acende?')
+    texto='A porta de ferro está trancada por dentro. Não há um arranhão, nem uma mordida, nem uma gota de gosma: é a única construção da ilha que o Clone não tocou. Lá em cima, a lanterna está apagada... e ao lado da porta tem uma alavanca enferrujada.')
+# Puzzle do farol (opcional, easter egg): puxar a alavanca acende a lanterna... e algo gigante sobe do mar.
+obj('farol', 'farol_lanterna', FX + 2, FY + 3, 'Alavanca da lanterna',
+    texto='A lanterna do farol pisca, pega e começa a girar. O facho varre o mar... e ilumina alguma coisa enorme subindo das ondas.')
 
 
 

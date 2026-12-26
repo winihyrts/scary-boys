@@ -41,7 +41,11 @@ const MADEIRA_VELHA := Color(0.62, 0.56, 0.46) # madeira lavada pelo mar
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 var farol: Array = [] # base do farol de pé (o único lugar que o Clone não tocou)
-var _luz_farol: Node3D # facho girando no alto do farol
+var _luz_farol: Node3D # facho girando no alto do farol (começa apagado: o puzzle do farol acende)
+var _lamp_mat: StandardMaterial3D
+var _lamp_omni: OmniLight3D
+var farol_aceso := false
+var _farol_base := Vector3.ZERO
 var _solidos: Array = [] # [centro, tamanho, giro] dos enfeites que bloqueiam (móveis, barris, troncos...); arbustos não
 var total_solidos := 0
 var casas: Array = [] # [{rect, nome, cor, pedra}] do gerador: cada casa com a sua cor
@@ -63,7 +67,7 @@ var ver_atraves := false # transparência desligada: a câmera sobe quando algo 
 
 ## Liga/desliga o efeito de ver através das paredes e atualiza onde o herói está.
 func seguir(pos: Vector3) -> void:
-	if is_instance_valid(_luz_farol):
+	if is_instance_valid(_luz_farol) and _luz_farol.visible:
 		_luz_farol.rotation.y = Time.get_ticks_msec() / 1000.0 * 0.7
 	if material:
 		material.set_shader_parameter("alvo", pos)
@@ -620,6 +624,8 @@ func _farol_tower(base: Vector3) -> void:
 	mat.emission = Color(1.0, 0.82, 0.4)
 	mat.emission_energy_multiplier = 2.5
 	lamp.material_override = mat
+	_lamp_mat = mat
+	_farol_base = base
 	lamp.position = Vector3(base.x, top + 1.6, base.z)
 	add_child(lamp)
 	_luz_farol = Node3D.new()
@@ -646,6 +652,150 @@ func _farol_tower(base: Vector3) -> void:
 	omni.light_energy = 2.0
 	omni.omni_range = 16.0
 	lamp.add_child(omni)
+	_lamp_omni = omni
+	_set_lanterna(false)
+
+## Lanterna do farol: apagada (vidro escuro, sem facho) ou acesa (brilho, facho girando e luz).
+func _set_lanterna(on: bool) -> void:
+	farol_aceso = on
+	if _lamp_mat:
+		_lamp_mat.albedo_color = Color(1.0, 0.9, 0.55) if on else Color(0.22, 0.26, 0.3)
+		_lamp_mat.emission_enabled = on
+	if is_instance_valid(_luz_farol):
+		_luz_farol.visible = on
+	if is_instance_valid(_lamp_omni):
+		_lamp_omni.visible = on
+
+## Puzzle do farol (Ato 1): a lanterna acende devagar, piscando, e — se pedido — o fantasma gigante sobe do mar.
+var _acendendo := false
+func acender_farol(com_fantasma: bool) -> void:
+	if farol_aceso or _acendendo:
+		return
+	if not com_fantasma:
+		_set_lanterna(true)
+		return
+	_acendendo = true
+	var tw := create_tween()
+	for k in 3: # pisca antes de pegar
+		tw.tween_callback(func(): _set_lanterna(true))
+		tw.tween_interval(0.12 + k * 0.05)
+		tw.tween_callback(func(): _set_lanterna(false))
+		tw.tween_interval(0.18)
+	tw.tween_callback(func():
+		_set_lanterna(true)
+		Som.play("chefe_aviso", null, 0.7, 0.0))
+	tw.tween_interval(1.4)
+	tw.tween_callback(_fantasma_do_mar)
+
+## Onde o fantasma aparece: no mar, do lado de fora da ilha mais perto do farol.
+func ponto_fantasma() -> Vector3:
+	var fx := _farol_base.x
+	var fz := _farol_base.z
+	var w := float(str(rows[0]).length()) * CELL if rows.size() > 0 else fx
+	var h := float(rows.size()) * CELL
+	var opts := [[w - fx, Vector3(1, 0, 0)], [fx, Vector3(-1, 0, 0)], [fz, Vector3(0, 0, -1)], [h - fz, Vector3(0, 0, 1)]]
+	opts.sort_custom(func(a, b): return a[0] < b[0])
+	var d: Vector3 = opts[0][1]
+	return Vector3(fx, 0, fz) + d * (float(opts[0][0]) + 26.0)
+
+var fantasma: Node3D
+## Easter egg: um fantasma gigante (uns 30 m) sobe do mar, olha pra ilha, ergue os braços, geme e afunda de novo.
+func _fantasma_do_mar() -> void:
+	if is_instance_valid(fantasma):
+		return
+	var pos := ponto_fantasma()
+	fantasma = Node3D.new()
+	fantasma.name = "FantasmaDoMar"
+	add_child(fantasma)
+	fantasma.position = pos + Vector3(0, -34, 0)
+	var to := Vector3(_farol_base.x, 0, _farol_base.z) - pos
+	fantasma.rotation.y = lerp_angle(PI, atan2(-to.x, -to.z), 0.3) # de frente pra câmera, virado um pouco pro farol
+	var corpo := StandardMaterial3D.new()
+	corpo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	corpo.albedo_color = Color(0.78, 0.95, 1.0, 0.0)
+	corpo.emission_enabled = true
+	corpo.emission = Color(0.45, 0.85, 1.0)
+	corpo.emission_energy_multiplier = 0.9
+	corpo.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var escuro := StandardMaterial3D.new()
+	escuro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	escuro.albedo_color = Color(0.02, 0.05, 0.1, 0.0)
+	escuro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var olho := StandardMaterial3D.new()
+	olho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	olho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	olho.albedo_color = Color(0.6, 1.0, 1.0, 0.0)
+	var peca := func(pai: Node3D, tam: Vector3, at: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = tam
+		mi.mesh = bm
+		mi.material_override = m
+		mi.position = at
+		mi.rotation = rot
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pai.add_child(mi)
+		return mi
+	# cauda ondulada saindo da água, corpo largando em cima, cabeça grande
+	for k in 6:
+		var larg := 4.0 + k * 1.6
+		peca.call(fantasma, Vector3(larg, 3.2, larg * 0.7), Vector3(sin(k * 1.3) * 0.8, 1.6 + k * 3.0, 0), corpo)
+	peca.call(fantasma, Vector3(13.0, 6.0, 9.0), Vector3(0, 21.0, 0), corpo)
+	var cab := Node3D.new()
+	cab.position = Vector3(0, 24.0, 0)
+	fantasma.add_child(cab)
+	peca.call(cab, Vector3(11.0, 10.0, 10.0), Vector3(0, 5.0, 0), corpo)
+	for sx in [-2.6, 2.6]:
+		peca.call(cab, Vector3(3.0, 3.6, 0.4), Vector3(sx, 6.0, -5.05), escuro) # olhos fundos
+		peca.call(cab, Vector3(1.0, 1.0, 0.3), Vector3(sx, 5.6, -5.3), olho) # brilho no fundo do olho
+	peca.call(cab, Vector3(4.2, 3.4, 0.4), Vector3(0, 1.8, -5.05), escuro) # boca aberta (gemendo)
+	var bracos := []
+	for sx in [-1.0, 1.0]:
+		var br := Node3D.new()
+		br.position = Vector3(sx * 6.8, 22.5, 0)
+		fantasma.add_child(br)
+		peca.call(br, Vector3(2.6, 11.0, 2.6), Vector3(0, -5.0, 0), corpo)
+		for d in 3: # dedos compridos
+			peca.call(br, Vector3(0.6, 3.0, 0.6), Vector3((d - 1) * 0.9, -11.6, 0), corpo)
+		br.rotation.z = sx * 0.25
+		bracos.append(br)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(0.5, 0.9, 1.0)
+	luz.light_energy = 3.0
+	luz.omni_range = 40.0
+	luz.position = Vector3(0, 22, -4)
+	fantasma.add_child(luz)
+	var alpha := func(a: float) -> void:
+		corpo.albedo_color.a = 0.55 * a
+		escuro.albedo_color.a = 0.9 * a
+		olho.albedo_color.a = a
+		luz.light_energy = 3.0 * a
+	alpha.call(0.0)
+	if world and world.has_method("cine"):
+		world.cine(pos + Vector3(0, 0, 0), 15.0)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(fantasma, "position:y", pos.y - 6.0, 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(alpha, 0.0, 1.0, 3.0)
+	tw.chain().tween_callback(func():
+		Som.play("grito_lamentadora", null, 1.0, 0.0)
+		Som.play("lamentadora_grito", null, 0.7, 0.0)
+		if world:
+			world.shake(0.25, pos)
+			world.fx_text(pos + Vector3(0, 40, 0), "...", Color(0.6, 0.95, 1.0)))
+	tw.chain().set_parallel(true)
+	for k in bracos.size(): # ergue os braços devagar e balança
+		var br: Node3D = bracos[k]
+		var sx := -1.0 if k == 0 else 1.0
+		tw.tween_property(br, "rotation:z", sx * 2.4, 2.2).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(br, "rotation:x", 0.5, 2.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(cab, "rotation:x", -0.25, 2.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(fantasma, "position:y", pos.y - 3.0, 4.0).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_interval(4.5)
+	tw.chain().set_parallel(true)
+	tw.tween_property(fantasma, "position:y", pos.y - 40.0, 4.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_method(alpha, 1.0, 0.0, 4.0)
+	tw.chain().tween_callback(fantasma.queue_free)
 
 func _rock(p: Vector3, x: int, y: int) -> void:
 	var hn := _nz(x * 1.7, y * 1.7)

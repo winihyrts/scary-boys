@@ -481,7 +481,7 @@ func _pull_lever(id: String) -> void:
 		return
 	var o: Dictionary = objs[id]
 	var to: float
-	if str(o["tipo"]) == "alavanca_atalho":
+	if str(o["tipo"]) in ["alavanca_atalho", "farol"]:
 		to = 0.6
 	else:
 		_lever_side[id] = not _lever_side.get(id, false)
@@ -519,7 +519,7 @@ func _next_trail(grupo: String) -> String:
 func _allowed(id: String) -> bool:
 	var o: Dictionary = objs[id]
 	var tipo := str(o["tipo"])
-	if tipo in ["registro", "deco_texto", "alavanca_atalho", "fogueira", "bau"]:
+	if tipo in ["registro", "deco_texto", "alavanca_atalho", "fogueira", "bau", "farol"]:
 		return true
 	if not etapa_de.has(id):
 		return false
@@ -536,6 +536,7 @@ func _interactable(id: String) -> bool:
 		"bau": return not feito.has(id)
 		"fogueira": return false
 		"alavanca_atalho": return not abertos.has(str(o["portao"]))
+		"farol": return not feito.has(id)
 		"investigar", "coletar", "morador", "usar":
 			return not feito.has(id)
 		"rastro":
@@ -564,7 +565,7 @@ func nearest(pos: Vector3) -> String:
 # ---------- Interação ----------
 
 const VERBO := {"registro": "Ler", "deco_texto": "Ler", "investigar": "Investigar", "coletar": "Pegar", "morador": "Falar com",
-	"rastro": "Examinar", "usar": "Usar", "lampiao": "Acender", "sino": "Tocar", "espantalho": "Girar", "alavanca": "Puxar", "alavanca_atalho": "Puxar", "bau": "Abrir"}
+	"rastro": "Examinar", "usar": "Usar", "lampiao": "Acender", "sino": "Tocar", "espantalho": "Girar", "alavanca": "Puxar", "alavanca_atalho": "Puxar", "farol": "Puxar", "bau": "Abrir"}
 
 func interact() -> void:
 	if _reader and _reader.visible:
@@ -650,6 +651,9 @@ func _request(id: String) -> void:
 		"alavanca_atalho":
 			abertos[str(o["portao"])] = true
 			_gates_ver += 1
+			msg = str(o.get("texto", ""))
+		"farol":
+			feito[id] = true # easter egg: acende a lanterna e o fantasma gigante sobe do mar
 			msg = str(o.get("texto", ""))
 		"espantalho":
 			if etapa_de[id] != step:
@@ -771,8 +775,10 @@ func _sync(s: int, f: Dictionary, l: Dictionary, a: Dictionary, sq: Array, fg: S
 	seq = sq
 	fogo = fg
 	fim = fm
-	if objs.has(id) and str(objs[id]["tipo"]) in ["alavanca", "alavanca_atalho"]:
+	if objs.has(id) and str(objs[id]["tipo"]) in ["alavanca", "alavanca_atalho", "farol"]:
 		_pull_lever(id)
+	if objs.has(id) and str(objs[id]["tipo"]) == "farol" and world.terreno_node and world.terreno_node.has_method("acender_farol"):
+		world.terreno_node.acender_farol(true)
 	var ato_agora := ato_de(step)
 	if not fim and ato_agora > 1 and ato_agora != _act_shown:
 		show_act(ato_agora) # o ato mudou (ou recomeçou no ato salvo): título grande
@@ -1204,7 +1210,7 @@ func _build_obj(o: Dictionary) -> void:
 			_cube(rot, Vector3(0.1, 0.1, 0.05), Vector3(-0.12, 2.25, -0.26), Color.BLACK) # olhos (frente = -z)
 			_cube(rot, Vector3(0.1, 0.1, 0.05), Vector3(0.12, 2.25, -0.26), Color.BLACK)
 			_cube(rot, Vector3(0.12, 0.12, 0.9), Vector3(0, 1.6, -0.5), Color(0.42, 0.28, 0.16)) # braço apontando
-		"alavanca", "alavanca_atalho":
+		"alavanca", "alavanca_atalho", "farol":
 			_cube(n, Vector3(0.7, 0.35, 0.5), Vector3(0, 0.18, 0), Color(0.3, 0.3, 0.32))
 			var stick := Node3D.new()
 			stick.name = "Haste"
@@ -1238,7 +1244,7 @@ func _build_obj(o: Dictionary) -> void:
 			_lights[id] = fl
 	# física: placas, sinos, espantalhos, lampiões, mecanismos e alavancas não se atravessam
 	var col := {"deco_texto": Vector3(0.4, 1.6, 0.4), "bau": Vector3(1.1, 0.9, 0.75), "registro": Vector3(1.7, 0.9, 1.15), "investigar": Vector3(1.7, 0.9, 1.15), "sino": Vector3(2.0, 2.6, 0.4), "espantalho": Vector3(1.4, 2.4, 1.4),
-		"lampiao": Vector3(0.35, 2.4, 0.35), "alavanca": Vector3(0.8, 1.0, 0.6), "alavanca_atalho": Vector3(0.8, 1.0, 0.6)}
+		"lampiao": Vector3(0.35, 2.4, 0.35), "alavanca": Vector3(0.8, 1.0, 0.6), "alavanca_atalho": Vector3(0.8, 1.0, 0.6), "farol": Vector3(0.8, 1.0, 0.6)}
 	if tipo == "usar" and not id in ["moinho", "comporta"]:
 		_solid(n, Vector3(1.0, 1.2, 1.0))
 	elif col.has(tipo):
@@ -1488,6 +1494,12 @@ func _apply_visuals() -> void:
 				var stick := n.get_node_or_null("Haste") as Node3D
 				if stick and not _lever_busy.has(id):
 					stick.rotation.x = 0.6 if abertos.has(str(o["portao"])) else -0.6
+			"farol":
+				var stick2 := n.get_node_or_null("Haste") as Node3D
+				if stick2 and not _lever_busy.has(id):
+					stick2.rotation.x = 0.6 if feito.has(id) else -0.6
+				if feito.has(id) and world.terreno_node and not world.terreno_node.farol_aceso and not _lever_busy.has(id):
+					world.terreno_node.acender_farol(false) # quem entrou depois (ou recarregou) já vê aceso
 			"usar":
 				if id == "comporta":
 					var tabua := n.get_node_or_null("Tabua") as Node3D

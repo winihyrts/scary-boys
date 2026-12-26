@@ -1270,7 +1270,17 @@
 							176
 						],
 						"nome": "Porta do farol",
-						"texto": "A porta de ferro está trancada por dentro. Não há um arranhão, nem uma mordida, nem uma gota de gosma: é a única construção da ilha que o Clone não tocou. E a luz lá em cima continua girando... quem acende?"
+						"texto": "A porta de ferro está trancada por dentro. Não há um arranhão, nem uma mordida, nem uma gota de gosma: é a única construção da ilha que o Clone não tocou. Lá em cima, a lanterna está apagada... e ao lado da porta tem uma alavanca enferrujada."
+					},
+					{
+						"tipo": "farol",
+						"id": "farol_lanterna",
+						"cel": [
+							201,
+							176
+						],
+						"nome": "Alavanca da lanterna",
+						"texto": "A lanterna do farol pisca, pega e começa a girar. O facho varre o mar... e ilumina alguma coisa enorme subindo das ondas."
 					},
 					{
 						"tipo": "deco_texto",

@@ -1200,8 +1200,22 @@ func toggle_map() -> void:
 	mapa_cheio.toggle()
 	minimapa.visible = not mapa_cheio.visible
 
+var _cine_t := 0.0
+var _cine_pos := Vector3.ZERO
+## Câmera de cinema: por um tempo enquadra um ponto (o fantasma do farol), bem mais de longe.
+func cine(pos: Vector3, dur: float) -> void:
+	_cine_pos = pos
+	_cine_t = dur
+
 func _update_camera(delta: float) -> void:
 	if not is_instance_valid(local_player):
+		return
+	if _cine_t > 0.0:
+		_cine_t -= delta
+		var fc := local_player.position.lerp(Vector3(_cine_pos.x, local_player.position.y, _cine_pos.z), 0.55)
+		_cam_off = _cam_off.lerp(Vector3(0, 24, 60), clamp(delta * 1.2, 0, 1))
+		camera.position = camera.position.lerp(fc + _cam_off, clamp(delta * 2.0, 0, 1))
+		camera.look_at(camera.position - _cam_off + Vector3(0, 13, 0))
 		return
 	# no mapa aberto: dentro de cômodos, atrás de paredes e na borda do penhasco a câmera sobe e fica mais de cima,
 	# enquadrando o cômodo inteiro (as paredes não tapam a visão)

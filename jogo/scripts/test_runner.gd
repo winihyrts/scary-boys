@@ -45,6 +45,7 @@ func _ready() -> void:
 		"ato1": _run_ato1()
 		"fotos_ato1": _run_ato1_photos()
 		"foto_tamanho": _run_size_photo()
+		"foto_farol": _run_farol_photo()
 		"foto_mobs_ato2": _run_act2_mobs_photo()
 		"video_mobs_ato1": _run_mobs_ato1_video()
 		"fotos_atraves": _run_see_through_photos()
@@ -4602,6 +4603,46 @@ func _use_obj(w: Node3D, id: String) -> void:
 	await frames(1)
 	if m.reading():
 		m._reader.visible = false
+
+## Puzzle do farol: lanterna apagada, puxa a alavanca, acende e o fantasma gigante sobe do mar.
+func _run_farol_photo() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1"]
+	Data.tutorial = false
+	Data.atos = {}
+	var w: Node3D = await _photo_game("devorador", _ci("ilha1_ato1"))
+	var p: Node3D = w.local_player
+	var m: Node3D = w.missao
+	w._story_panel.visible = false
+	w._mob_spots.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	p._invuln = 9999.0
+	var t: Node3D = w.terreno_node
+	check(m.objs.has("farol_lanterna") and not t.farol_aceso and not t._luz_farol.visible, "farol começa com a lanterna apagada")
+	p.position = m.cell_pos(m.objs["farol_lanterna"]) + Vector3(0.6, 0, 1.6)
+	p.position.y = w.ground_y(p.position)
+	await get_tree().create_timer(1.5).timeout
+	check(m.nearest(p.position) == "farol_lanterna" and m._allowed("farol_lanterna"), "alavanca da lanterna dá pra puxar logo no começo (opcional)")
+	await _shot(dir + "/farol_1_apagado.png")
+	await _use_obj(w, "farol_lanterna")
+	await get_tree().create_timer(2.6).timeout
+	check(t.farol_aceso and t._luz_farol.visible, "puxou: a lanterna acende e o facho gira")
+	await get_tree().create_timer(1.0).timeout
+	check(is_instance_valid(t.fantasma), "o fantasma gigante aparece no mar")
+	var gp: Vector3 = t.ponto_fantasma()
+	check(w._cell_at(floori(gp.x / 2.0), floori(gp.z / 2.0)) in ["~", "#", ""] or floori(gp.x / 2.0) >= str(w._rows[0]).length(), "ele fica no mar, fora da ilha")
+	await get_tree().create_timer(2.5).timeout
+	await _shot(dir + "/farol_2_fantasma.png")
+	await get_tree().create_timer(3.0).timeout
+	await _shot(dir + "/farol_3_bracos.png")
+	check(not m._interactable("farol_lanterna"), "depois de aceso, não puxa de novo")
+	await get_tree().create_timer(10.0).timeout
+	check(not is_instance_valid(t.fantasma) and t.farol_aceso, "o fantasma afunda e some; o farol continua aceso")
+	await _shot(dir + "/farol_4_aceso.png")
+	_finish()
 
 func _run_ato1() -> void:
 	Itens.reset_for_tests()
