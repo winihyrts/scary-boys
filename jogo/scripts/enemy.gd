@@ -2903,6 +2903,11 @@ func _clone_visual(f: int) -> void:
 	if world and world.has_method("arena_tingida") and multiplayer.is_server():
 		Net.call_all(world, "arena_tingida", [f == 3])
 
+## A barrigada do Clone: o mesmo som da Barrigada do Devorador, bem mais grave (ele é gigante).
+@rpc("authority", "reliable")
+func _som_barrigada() -> void:
+	Som.play("barrigada", position, 1.4, 0.03, 0.7)
+
 ## Roubo de Provisões: duas provisões aparecem na arena na fase 2 (pegue antes dele!).
 func _spawn_provisoes() -> void:
 	for i in 2:
@@ -3107,6 +3112,7 @@ func _clone_attack(nome: String) -> void:
 			position = Vector3(_leap_to.x, world.ground_y(_leap_to), _leap_to.z)
 			Net.call_all(world, "lob_fx", [de + Vector3.UP * 3.0, position, 0.35, "poof", Color(0.6, 0.4, 0.3)])
 			_burst(position, 3.2, 5.0, 0.0)
+			Net.call_all(self, "_som_barrigada", [])
 			_stun = 1.5
 			Net.call_all(world, "fx_text", [position + Vector3.UP * 6.0, "VULNERÁVEL!", Color(1, 0.9, 0.3)])
 		"vortice":

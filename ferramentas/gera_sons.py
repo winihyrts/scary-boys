@@ -50,7 +50,7 @@ save('subir_nivel', mix(*[at((tone(f,0.3,'tri')*0.6+tone(f*2,0.3)*0.3)*env(int(S
 save('item', mix(*[at(tone(f,0.18)*env(int(SR*.18),0.002,curve=2),i*0.05) for i,f in enumerate([1318,1568,2093,2637])]), vol=0.45)
 save('bau_abrir', mix(lpf(noise(0.2),700)*env(int(SR*.2),0.01,curve=2)*0.8, at(mix(*[at(tone(f,0.3)*env(int(SR*.3),0.004,curve=2),i*0.06) for i,f in enumerate([784,988,1175,1568])]),0.15)), vol=0.55)
 # --- poderes ---
-save('barrigada', mix(lpf(noise(0.3),600)*np.sin(np.linspace(0,np.pi,int(SR*.3))), at(tone(70,0.2)*env(int(SR*.2),0.001,curve=3),0.25)), vol=0.7)
+# barrigada: agora tem script próprio (ferramentas/som_barrigada.py), com grunhido, tapa de barriga, baque e a pança balançando
 boom=mix(lpf(noise(0.9),300)*env(int(SR*.9),0.002,curve=2.5), sweep(90,35,0.9)*env(int(SR*.9),0.001,curve=2)*1.2)
 save('rodizio_tremor', boom, vol=0.9)
 save('tatame_queda', mix(lpf(noise(0.4),450)*env(int(SR*.4),0.002,curve=3), sweep(120,45,0.4)*env(int(SR*.4),0.001,curve=2)), vol=0.8)

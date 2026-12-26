@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["ATO 3 da Ilha da Fome: O Coliseu do Banquete! Saia pela ponte leste da Grande Arena", "7 monstros novos do coliseu: Sentinela, Escudeiro, Arremessador de Brasa, Garçom, Carrasco, Vigia e o Campeão do Coliseu",
-	"Chefe final: o Clone do Devorador, gigante e gordo (7 m), com 3 fases e uma ultimate por fase", "Registros secretos 12 a 15 escondidos no coliseu (agora são 15 no total)"]
+const NOVIDADES := ["Som novo da Barrigada do Devorador: grunhido, TAPA de barriga, baque no chão e a pança balançando", "O Clone do Devorador usa a mesma barrigada, bem mais grave",
+	"ATO 3 da Ilha da Fome: O Coliseu do Banquete, com 7 monstros novos", "Chefe final: o Clone do Devorador, gigante e gordo (7 m), com 3 fases"]
 
 var main: Node
 var message := ""
