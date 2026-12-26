@@ -712,6 +712,7 @@ ILHA = dict(A2.ILHA)
 ILHA.update({
     'descricao': 'A Ilha da Fome, tomada pelo Clone do Devorador. Ato 1: o porto, a vila, os campos, o mercado e o Grande Celeiro. Ato 2: a Floresta da Competição, ao norte. Ato 3: o Coliseu do Banquete, do outro lado do mar.',
     'guardiao': 'Mestre da Despensa (Ato 1), Mestre das Competições (Ato 2) e o Clone do Devorador (boss final)',
+    'chefe': 'clone_devorador',   # boss final: aparece girando no card do capítulo e no mapa do mundo
     'duracao': '2h10–2h40 (Atos 1, 2 e 3, com monstros)',
     'atos': A2.ILHA['atos'] + [
         {'n': 3, 'titulo': 'O Coliseu do Banquete', 'primeira_etapa': ETAPAS3[0]['id'], 'volta': [LX0 + 8, 21]},

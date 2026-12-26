@@ -56,7 +56,7 @@
 			"nome_curto": "Ilha da Fome",
 			"descricao": "A Ilha da Fome, tomada pelo Clone do Devorador. Ato 1: o porto, a vila, os campos, o mercado e o Grande Celeiro. Ato 2: a Floresta da Competição, ao norte. Ato 3: o Coliseu do Banquete, do outro lado do mar.",
 			"objetivo": "Retome a ilha: siga os objetivos de cada ato.",
-			"chefe": "",
+			"chefe": "clone_devorador",
 			"guardiao": "Mestre da Despensa (Ato 1), Mestre das Competições (Ato 2) e o Clone do Devorador (boss final)",
 			"dificuldade": 1.0,
 			"vida_chefes": 1.8,

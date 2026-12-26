@@ -2980,6 +2980,12 @@ func _run_menu_photos() -> void:
 	await frames(30)
 	await _shot(dir + "/84_mapa_trancado.png")
 	main._map.pick(0)
+	# card "Próximo capítulo": a Ilha da Fome com o boss final (Clone do Devorador) girando
+	Data.completed = ["cap1"]
+	main.show_title()
+	await frames(40)
+	await _shot(dir + "/79_menu_proximo_capitulo.png")
+	Data.completed = ["cap1", "cap2", "cap3"]
 	Data.tutorial = true
 	Net.choose_character("devorador")
 	Net.start_game(0)
@@ -3039,7 +3045,7 @@ func _run_menu_tests() -> void:
 	Data.completed = ["cap1"]
 	map.pick(1)
 	await frames(2)
-	check(Net.chapter_index == 1 and map._title.text.contains("Ilha da Fome") and map._boss_name.text.contains("Mestre da Despensa"), "capítulo liberado: anfitrião escolhe a Ilha da Fome (%s · %s)" % [map._title.text, map._boss_name.text])
+	check(Net.chapter_index == 1 and map._title.text.contains("Ilha da Fome") and map._boss_name.text.contains("Clone do Devorador"), "capítulo liberado: anfitrião escolhe a Ilha da Fome (%s · %s)" % [map._title.text, map._boss_name.text])
 	check(map._number.text == "CAPÍTULO 1", "mapa mostra CAPÍTULO 1 na Ilha da Fome (%s)" % map._number.text)
 	map._tutorial.button_pressed = false
 	check(not Data.tutorial, "desligar o tutorial")
