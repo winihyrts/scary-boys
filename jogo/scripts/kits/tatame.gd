@@ -56,9 +56,11 @@ func custom_attack(damage: float, flags: Dictionary) -> bool:
 		fx("tatame_raspagem", p.position + p.aim_dir * 1.4, 1.2, Color(1, 1, 1, 0.8), 0.3)
 	var e := soco(damage * SOCO_UMA_MAO * (2.0 if duas else 1.0) / p.BASE_DAMAGE, 7.0 if duas else 3.0, flags)
 	if duas and e:
+		var alvo: WeakRef = weakref(e) # o monstro pode morrer antes do efeito
 		later(0.12, func():
-			if is_instance_valid(e):
-				fx("tatame_soco_impacto", e.position + Vector3.UP * 0.8, 1.0, Color(1, 1, 1, 0.85), 0.3))
+			var e2 = alvo.get_ref()
+			if is_instance_valid(e2):
+				fx("tatame_soco_impacto", e2.position + Vector3.UP * 0.8, 1.0, Color(1, 1, 1, 0.85), 0.3))
 	return true
 
 func damage_mult() -> float:

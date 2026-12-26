@@ -2079,6 +2079,8 @@ func _die() -> void:
 	Net.call_all(self, "_corpse_fx", [])
 	if stats.get("clone", false):
 		Net.call_all(world, "arena_tingida", [false])
+	if world.boss == self:
+		world.boss = null # ninguém fica apontando pro chefe morto
 	if stats.has("explode") and not _exploded:
 		# estourou de vez: só fica a poça
 		Net.call_all(world, "add_zone", ["pus", position, PUS_RAIO, PUS_TIME, 1.0])

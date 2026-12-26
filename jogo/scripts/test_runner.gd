@@ -4965,6 +4965,10 @@ func _run_ato1() -> void:
 				check(m._act_shown == 3 and m._act_big.text == "ATO 3" and m._act_sub.text == "O Coliseu do Banquete", "aparece ATO 3 grande na tela (%s)" % m._act_big.text)
 				check(Data.ato_salvo("ilha1_ato1") == 3, "o Ato 3 fica salvo")
 				await get_tree().create_timer(6.5).timeout # o Mestre some
+				# bug do bot: com o chefe morto, se todos caíssem ninguém voltava (world.boss apontava pra um objeto liberado)
+				p._go_down()
+				await get_tree().create_timer(3.8).timeout
+				check(not p.downed and not w._ended and p.position.distance_to(m.checkpoint_pos()) < 3.0, "depois de um chefe morto, todos caídos ainda voltam de pé na fogueira")
 			"chefe" when str(st["id"]) == "z2":
 				await get_tree().create_timer(0.5).timeout
 				var cl: Node3D = w.boss
@@ -5049,9 +5053,11 @@ func _run_ato1() -> void:
 		if not gname in ["beco", "atalho_porto"]:
 			check(m.abertos.has(gname), "portão %s aberto no fim" % gname)
 	check(m.lidos.is_empty(), "dá pra terminar o ato sem ler nenhum registro")
+	check(m.objective_text() == "Ilha concluída!", "no fim aparece Ilha concluída! (%s)" % m.objective_text())
 	await get_tree().create_timer(6.5).timeout # tempo pro chefe sumir
 	check(w._ended and "ilha1_ato1" in Data.completed, "derrotar o Clone do Devorador conclui a Ilha da Fome")
 	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")
+	await _test_mobs_dormem(w, p)
 	await _test_mobs_ato1()
 	await _test_golpes_no_alto()
 	_finish()
@@ -5120,7 +5126,7 @@ func _test_mobs_ato1() -> void:
 	await frames(2)
 	var b: Node3D = w.spawn_enemy("dono_despensa", base + Vector3(0, 0, -3.0), 1.0)
 	await frames(3)
-	check(b.is_boss() and is_equal_approx(b.max_hp, 300.0) and is_equal_approx(float(b.stats["damage"]), 4.0) and is_equal_approx(float(b.stats["defesa"]), 0.18),
+	check(b.is_boss() and is_equal_approx(b.max_hp, 300.0 * float(w.chapter.get("vida_chefes", 1.0))) and is_equal_approx(float(b.stats["damage"]), 4.0) and is_equal_approx(float(b.stats["defesa"]), 0.18),
 		"Mestre da Despensa: ficha do guia (vida 300, dano 4, defesa 18%%)")
 	check(b._slot.has_model() and str(b._slot.model.scene_file_path).contains("mestre_despensa"), "Mestre com modelo próprio")
 	for st in ["pancada", "pancada_prep", "escudo", "escudo_prep", "chuva", "invocar", "morrer"]:
@@ -5243,7 +5249,7 @@ func _test_mobs_ato1() -> void:
 	p.hp = 100.0
 	var mc: Node3D = w.spawn_enemy("mestre_competicoes", base + Vector3(0, 0, -3.0), 1.0)
 	await frames(2)
-	check(mc.is_boss() and absf(mc.max_hp - 450.0 * vida_k) < 0.01 and is_equal_approx(float(mc.stats["damage"]), 6.0) and is_equal_approx(float(mc.stats["defesa"]), 0.2)
+	check(mc.is_boss() and absf(mc.max_hp - 450.0 * vida_k * float(w.chapter.get("vida_chefes", 1.0))) < 0.01 and is_equal_approx(float(mc.stats["damage"]), 6.0) and is_equal_approx(float(mc.stats["defesa"]), 0.2)
 		and absf(float(mc.stats["speed"]) - 3.2) < 0.01, "Mestre das Competições: ficha do guia (vida 450, dano 6, defesa 20%, vel 5)")
 	var alt_mc: float = mc._slot.model.scale.y * 2.94
 	check(alt_mc > 4.5 and alt_mc < 5.5, "Mestre das Competições maior que o Mestre da Despensa (%.1f m)" % alt_mc)
@@ -5334,6 +5340,37 @@ func _test_mobs_ato1() -> void:
 	await frames(2)
 	await _test_mobs_ato3(w, p, base, vida_k, un)
 
+## Mapa leve: monstros de um ponto acordam perto e voltam a dormir quando todo mundo vai pra longe (só os vivos voltam).
+func _test_mobs_dormem(w: Node, p: Node3D) -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(2)
+	var c0 := Vector2i(floori(p.position.x / w.CELL), floori(p.position.z / w.CELL))
+	var spot := {"tipo": "faminto", "cel": [c0.x, c0.y], "area": 0, "bando": 3}
+	w._mob_spots.clear()
+	w._mob_spots.append(spot)
+	w._wake_mob_spots()
+	await frames(2)
+	var vivos: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.has_meta("spot"))
+	check(vivos.size() >= 1 and w._mob_spots.is_empty(), "o ponto acorda perto do herói (%d monstros)" % vivos.size())
+	var n := vivos.size()
+	vivos[0]._apply_damage(vivos[0].hp + 99.0, Color.WHITE) # um morre
+	await frames(2)
+	var casa: Vector3 = p.position
+	p.position += Vector3(0, 0, 160.0) # vai pra longe
+	w._wake_mob_spots()
+	await frames(2)
+	check(get_tree().get_nodes_in_group("enemies").filter(func(e): return e.has_meta("spot") and not e.is_queued_for_deletion()).is_empty(), "longe de todo mundo, os monstros voltam a dormir")
+	check(w._mob_spots.size() == 1 and int(w._mob_spots[0].get("fixo", -1)) == n - 1, "o ponto volta só com os vivos (%s de %d)" % [w._mob_spots[0].get("fixo", -1) if w._mob_spots.size() > 0 else "-", n - 1])
+	p.position = casa
+	w._wake_mob_spots()
+	await frames(2)
+	check(get_tree().get_nodes_in_group("enemies").filter(func(e): return e.has_meta("spot")).size() == n - 1, "voltando, acordam de novo os mesmos (sem renascer o que morreu)")
+	w._mob_spots.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(2)
+
 ## Ato 3: fichas, modelos e habilidades dos 7 monstros do coliseu e do Clone do Devorador (3 fases).
 func _test_mobs_ato3(w: Node, p: Node3D, base: Vector3, vida_k: float, un: float) -> void:
 	var a3 := {"sentinela": [50, 3, 0.14, 6], "escudeiro": [65, 3, 0.22, 3], "arremessador": [40, 3, 0.10, 5], "garcom": [35, 1, 0.08, 8],
@@ -5409,7 +5446,7 @@ func _test_mobs_ato3(w: Node, p: Node3D, base: Vector3, vida_k: float, un: float
 	p._invuln = 0.0
 	var cl: Node3D = w.spawn_enemy("clone_devorador", base + Vector3(0, 0, -4.0), 1.0)
 	await frames(2)
-	check(cl.is_boss() and absf(cl.max_hp - 600.0 * vida_k) < 0.01 and is_equal_approx(float(cl.stats["damage"]), 8.0) and is_equal_approx(float(cl.stats["defesa"]), 0.22)
+	check(cl.is_boss() and absf(cl.max_hp - 600.0 * vida_k * float(w.chapter.get("vida_chefes", 1.0))) < 0.01 and is_equal_approx(float(cl.stats["damage"]), 8.0) and is_equal_approx(float(cl.stats["defesa"]), 0.22)
 		and absf(float(cl.stats["speed"]) - 3.2) < 0.01, "Clone do Devorador: ficha do guia (vida 600, dano 8, defesa 22%, vel 5)")
 	var alt: float = cl._slot.model.scale.y * 3.19
 	check(alt > 6.5 and alt < 7.6, "Clone do Devorador GIGANTE: %.1f m, bem maior que o Mestre das Competições" % alt)

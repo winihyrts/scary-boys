@@ -848,7 +848,7 @@ for (hx, hy, hw, hh, *_r) in HOUSES:
 _obj2 = {tuple(o['cel']) for o in OBJ}
 _gate2 = {tuple(c) for cs in GATES.values() for c in cs}
 def _mob2_ok(x, y, a):
-    if not inside(x, y) or rows[y][x] not in '._,=-:' or area2_of(x, y) != a or (x, y) in _gate2 or (x, y) in _casa2:
+    if not inside(x, y) or rows[y][x] not in '._,=-' or area2_of(x, y) != a or (x, y) in _gate2 or (x, y) in _casa2:
         return False
     if y >= HN - 2:   # nada no quintal dos fundos do celeiro (onde o Ato 2 começa)
         return False

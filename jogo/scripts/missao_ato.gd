@@ -907,7 +907,7 @@ func checkpoint_pos() -> Vector3:
 
 func _respawn_all() -> void:
 	var base := checkpoint_pos()
-	var b: Node3D = world.boss
+	var b = world.boss # pode já ter sido liberado (chefe morto): não tipar
 	if is_instance_valid(b) and b.is_alive() and str(current().get("tipo", "")) == "chefe":
 		# o guardião se recompõe e volta pro meio da arena
 		var c: Array = current()["cel"]
@@ -974,7 +974,7 @@ func _guide(p: Node3D, _delta: float) -> void:
 
 func objective_text() -> String:
 	if fim:
-		return "Ato 1 concluído!"
+		return "Ilha concluída!" if world.chapter.get("atos", []).size() > 1 else "Ato concluído!"
 	var cur: Dictionary = current()
 	if cur.is_empty():
 		return ""

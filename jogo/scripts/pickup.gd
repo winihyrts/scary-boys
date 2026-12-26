@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	for p in get_tree().get_nodes_in_group("players"):
-		if p.downed or p.position.distance_to(position) > PICK_RADIUS:
+		if p.downed or Vector2(p.position.x - position.x, p.position.z - position.z).length() > PICK_RADIUS or absf(p.position.y - position.y) > 3.0:
 			continue
 		if kind == "vida":
 			Net.call_peer(p, p.peer_id, "heal", [VIDA_CURA])

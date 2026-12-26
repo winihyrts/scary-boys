@@ -589,6 +589,8 @@ func spawn_enemy(kind: String, pos: Vector3, hp_scale: float, extra := {}) -> No
 	var boss: bool = EnemyScript.TYPES.get(kind, {}).get("chefe", false)
 	if kind != "boneco":
 		hp_scale *= float(dif["chefe_vida" if boss else "vida"])
+		if boss:
+			hp_scale *= float(chapter.get("vida_chefes", 1.0)) # capítulo pode deixar os chefes mais resistentes
 	var data := {"k": "enemy", "name": _new_name("E"), "tipo": kind, "p": pos, "hp_scale": hp_scale,
 		"dano": float(dif["chefe_dano" if boss else "dano"]) * float(chapter.get("dano_monstros", 1.0)) if kind != "boneco" else 1.0, "dif": dificuldade}
 	data.merge(extra)
@@ -596,19 +598,55 @@ func spawn_enemy(kind: String, pos: Vector3, hp_scale: float, extra := {}) -> No
 
 ## Mapa aberto: o bando do ponto nasce quando algum jogador chega perto (mantém pouca coisa viva por vez).
 func _wake_mob_spots() -> void:
+	var players := get_tree().get_nodes_in_group("players")
+	_sleep_far_mobs(players)
 	if _mob_spots.is_empty():
 		return
-	var players := get_tree().get_nodes_in_group("players")
 	for spot in _mob_spots.duplicate():
 		var pos := _cell_center(Vector2i(int(spot["cel"][0]), int(spot["cel"][1])))
 		for p in players:
 			if Vector3(p.position.x, 0, p.position.z).distance_to(Vector3(pos.x, 0, pos.z)) <= MOB_WAKE:
 				_mob_spots.erase(spot)
-				var n := maxi(1, _how_many(int(spot.get("bando", 1))))
+				var n: int = int(spot["fixo"]) if spot.has("fixo") else maxi(1, _how_many(int(spot.get("bando", 1))))
+				spot.erase("fixo")
+				spot["_dormindo"] = 0
 				for k in n:
 					var jitter := Vector3.ZERO if k == 0 else Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
-					spawn_enemy(str(spot["tipo"]), pos + jitter, _hp_scale)
+					var e = spawn_enemy(str(spot["tipo"]), pos + jitter, _hp_scale)
+					if e:
+						e.set_meta("spot", spot)
 				break
+
+## Monstros de um ponto que ficaram longe de todo mundo (sem estar brigando) voltam a dormir:
+## somem e o ponto volta pra lista, só com os que estavam vivos. Mantém o mapa leve.
+const MOB_SLEEP := 70.0 # metros (bem mais longe que MOB_WAKE, pra não ficar piscando)
+func _sleep_far_mobs(players: Array) -> void:
+	if players.is_empty():
+		return
+	var voltam := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.has_meta("spot") or not e.is_alive() or e.is_boss() or e.is_queued_for_deletion():
+			continue
+		var perto := false
+		for p in players:
+			if Vector3(p.position.x, 0, p.position.z).distance_to(Vector3(e.position.x, 0, e.position.z)) <= MOB_SLEEP:
+				perto = true
+				break
+		if perto:
+			continue
+		var spot: Dictionary = e.get_meta("spot")
+		spot["_dormindo"] = int(spot.get("_dormindo", 0)) + 1
+		e.queue_free()
+		if not spot in voltam:
+			voltam.append(spot)
+	for spot in voltam:
+		var acordados := 0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.has_meta("spot") and e.get_meta("spot") == spot and not e.is_queued_for_deletion() and e.is_alive():
+				acordados += 1
+		if acordados == 0 and not spot in _mob_spots:
+			spot["fixo"] = int(spot["_dormindo"])
+			_mob_spots.append(spot)
 
 ## Guardião do ato (etapa "chefe" da missão): nasce no meio da arena.
 func spawn_mission_boss(kind: String, cell: Vector2i) -> void:
@@ -804,7 +842,7 @@ func pull_food(center: Vector3, radius: float, to: Vector3, time: float) -> void
 	for f in get_tree().get_nodes_in_group("food"):
 		if f.position.distance_to(center) <= radius:
 			var tw: Tween = f.create_tween()
-			tw.tween_property(f, "position", Vector3(to.x, 0, to.z), clampf(time, 0.05, 2.0)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_property(f, "position", Vector3(to.x, ground_y(to), to.z), clampf(time, 0.05, 2.0)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 ## Copiar e Colar: duplica o rascunho mais novo do jogador (a cópia herda o tempo que falta).
 @rpc("any_peer", "reliable")

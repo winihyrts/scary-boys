@@ -970,7 +970,7 @@ for (x0, y0, x1, y1) in [(99, 19, 101, 19), (114, 28, 116, 28), (102, 25, 103, 2
 # ---------------------------------------------------------------- monstros (guia: quem aparece em cada área)
 # [área, tipo, pontos, tamanho do bando]. O motor cria os monstros quando alguém chega perto do ponto.
 MOB_PLANO = [   # bem mais monstros: bandos maiores e mais pontos por área
-    (0, 'catador', 8, 2), (0, 'faminto', 8, 3),
+    (0, 'catador', 8, 2), (0, 'faminto', 8, 2),   # porto: começo mais justo pro herói no nível 1
     (1, 'faminto', 8, 3), (1, 'ladrao', 7, 2), (1, 'catador', 4, 2), (1, 'mimico', 2, 1),
     (2, 'catador', 9, 2), (2, 'faminto', 9, 4), (2, 'padeiro', 8, 2), (2, 'ladrao', 4, 2),
     (3, 'cozinheiro', 7, 2), (3, 'ladrao', 8, 2), (3, 'faminto', 5, 3), (3, 'mimico', 2, 1),
@@ -987,11 +987,12 @@ _obj_cel = {tuple(o['cel']) for o in OBJ}
 _gate_cel = {tuple(c) for cs in GATES.values() for c in cs}
 _start = [(x, y) for y in range(H) for x in range(W) if g[y][x] == 'S'][0]
 def _mob_ok(x, y, a, tipo):
-    if not inside(x, y) or g[y][x] not in '._,=-:' or _area_of(x, y) != a or (x, y) in _gate_cel:
+    # fora das plantações cercadas (':'): de lá o padeiro atirava de onde não dava pra chegar
+    if not inside(x, y) or g[y][x] not in '._,=-' or _area_of(x, y) != a or (x, y) in _gate_cel:
         return False
     if (x, y) in _casa and tipo != 'mimico':
         return False
-    if abs(x - _start[0]) + abs(y - _start[1]) < 22:
+    if abs(x - _start[0]) + abs(y - _start[1]) < 30:   # nada colado no desembarque
         return False
     if any(abs(x - ox) + abs(y - oy) < 3 for (ox, oy) in _obj_cel):
         return False
@@ -1280,6 +1281,7 @@ ATO1 = {
     'chefe': '',
     'guardiao': 'Mestre da Despensa',
     'dificuldade': 1.0,  # vida e dano dos monstros = fichas do guia
+    'vida_chefes': 1.8,    # os guardiões chegavam fracos pro nível do herói (teste do bot: 20–33 s cada)
     'dano_monstros': 3.0,  # pedido: monstros (e o guardião) batem 3× mais que a ficha
     'tema': 'ilha',
     'terreno': 'ilha',
