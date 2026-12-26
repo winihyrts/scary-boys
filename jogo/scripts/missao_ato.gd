@@ -752,7 +752,7 @@ func _advance() -> void:
 			fim = true
 		elif str(etapas[step]["tipo"]) == "chefe" and Net.is_host():
 			var c: Array = etapas[step]["cel"]
-			world.spawn_mission_boss(str(data.get("chefe", "dono_despensa")), Vector2i(int(c[0]), int(c[1])))
+			world.spawn_mission_boss(str(etapas[step].get("chefe", data.get("chefe", "dono_despensa"))), Vector2i(int(c[0]), int(c[1]))) # cada ato tem o seu guardião
 
 func _broadcast(id := "", msg := "", reader := false, who := 0) -> void:
 	Net.call_all(self, "_sync", [step, feito, lidos, abertos, seq, fogo, fim, id, msg, reader, who])

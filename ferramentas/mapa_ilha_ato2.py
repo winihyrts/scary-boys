@@ -599,6 +599,7 @@ ETAPAS2 = [
     {'id': 'e1', 'area': A0 + 5, 'tipo': 'coletar', 'grupo': 'medalhas', 'n': 3, 'texto': 'Encontre as 3 medalhas dos campeões'},
     {'id': 'e2', 'area': A0 + 5, 'tipo': 'usar', 'alvo': 'portao_honra_mec', 'abre': ['portao_honra'], 'texto': 'Encaixe as medalhas no portão de honra'},
     {'id': 'g1', 'area': A0 + 6, 'tipo': 'chegar', 'rect': [AR3[0] - 18, AR3[1] - 9, AR3[0] + 18, AR3[1] + 9], 'texto': 'Entre na Grande Arena da Floresta'},
+    {'id': 'g2', 'area': A0 + 6, 'tipo': 'chefe', 'chefe': 'mestre_competicoes', 'cel': [AR3[0], AR3[1] - 3], 'texto': 'Derrote o Mestre das Competições'},
 ]
 for e in ETAPAS2:
     e['ato'] = 2
@@ -930,7 +931,7 @@ ILHA.update({
          'volta': [107, HN - 12]},   # quem já venceu o Ato 1 recomeça no quintal dos fundos do celeiro
     ],
     'final': [
-        'O portão da Grande Arena da Floresta range atrás de você.',
+        'O Mestre das Competições cai no meio da Grande Arena. A coroa gasta rola pela areia.',
         'Mais ao norte, a estrada das fortalezas sobe até o Coliseu do Banquete...',
     ],
     'missao': {'areas': AREAS, 'objetos': ALLOBJ, 'etapas': ETAPAS, 'portoes': GATES, 'inimigos': INIM1 + INIM2, 'chefe': 'dono_despensa'},

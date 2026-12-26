@@ -2524,6 +2524,28 @@ func _run_size_photo() -> void:
 	await frames(30)
 	await _shot(dir + "/tamanho_mestre.png")
 	check(b._slot.model.scale.x > 1.4 and b._slot.model.scale.x < 1.6, "Mestre da Despensa maior que os mobs (escala %.2f)" % b._slot.model.scale.x)
+	# os dois guardiões lado a lado, com um mob comum e o herói
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != b:
+			e.queue_free()
+	var mc: Node3D = w.spawn_enemy("mestre_competicoes", c + Vector3(0, 0, -40), 1.0)
+	var g: Node3D = w.spawn_enemy("gladiador", c + Vector3(0, 0, -44), 1.0)
+	await frames(5)
+	_freeze_all()
+	for e2 in [b, mc, g]:
+		e2.set_physics_process(false)
+		e2.rotation.y = PI # de frente pra câmera
+	b.position = c + Vector3(-3.4, 0, 1.0)
+	mc.position = c + Vector3(3.2, 0, 1.0)
+	g.position = c + Vector3(-0.1, 0, 2.2)
+	p.position = c + Vector3(-1.2, 0, 3.6)
+	await frames(30)
+	await _shot(dir + "/tamanho_guardioes.png")
+	mc._slot.play_once("grito")
+	b._slot.play_once("pancada")
+	await get_tree().create_timer(0.3).timeout
+	await _shot(dir + "/tamanho_guardioes_golpe.png")
+	check(mc._slot.model.scale.y > b._slot.model.scale.y, "Mestre das Competições maior que o da Despensa")
 	_finish()
 
 ## Os 7 mobs do Ato 2 lado a lado (e de novo no meio da habilidade de cada um).
@@ -4616,7 +4638,7 @@ func _run_ato1() -> void:
 		if not int(st["area"]) in areas:
 			areas.append(int(st["area"]))
 	check(areas == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "objetivos seguem a ordem do guia: Ato 1 (porto ... celeiro) e Ato 2 (pomar ... Grande Arena) %s" % [areas])
-	check(m.etapas.filter(func(e): return int(e.get("ato", 1)) == 2).size() >= 15 and str(m.etapas[m.etapas.size() - 1]["id"]) == "g1", "Ato 2 continua no mesmo mapa, depois do celeiro")
+	check(m.etapas.filter(func(e): return int(e.get("ato", 1)) == 2).size() >= 15 and str(m.etapas[m.etapas.size() - 1]["id"]) == "g2", "Ato 2 continua no mesmo mapa, depois do celeiro")
 	var regs := 0
 	for id in m.objs:
 		if str(m.objs[id]["tipo"]) == "registro":
@@ -4805,6 +4827,17 @@ func _run_ato1() -> void:
 					var hinge: Node3D = m._gate_nodes[gname]["vis"].get_node("Dobradica")
 					deitada = deitada and absf(absf(hinge.rotation.x) + absf(hinge.rotation.z) - PI / 2.0) < 0.05
 				check(deitada, "as pontes dos portões desceram e ficaram deitadas")
+			"chefe" when str(st["id"]) == "g2":
+				await get_tree().create_timer(0.5).timeout
+				var b2: Node3D = w.boss
+				check(is_instance_valid(b2) and b2.kind == "mestre_competicoes" and str(b2.stats["nome"]) == "O Mestre das Competições", "entrar na Grande Arena chama o Mestre das Competições")
+				check(is_instance_valid(b2) and b2._slot.has_model() and str(b2._slot.model.scene_file_path).ends_with("mestre_competicoes.tscn"), "Mestre das Competições com modelo próprio")
+				check(not m.fim and not w._ended, "o Ato 2 só termina quando o guardião cai")
+				check(w._objective.text.contains("Mestre das Competições"), "objetivo: derrotar o Mestre das Competições (%s)" % w._objective.text)
+				if is_instance_valid(b2):
+					b2._apply_damage(b2.hp + 10.0, Color.WHITE)
+				await frames(3)
+				check(m.fim, "o Mestre das Competições cai: fim do Ato 2")
 			"chefe":
 				await get_tree().create_timer(0.5).timeout
 				var b: Node3D = w.boss
@@ -4869,8 +4902,8 @@ func _run_ato1() -> void:
 		if not gname in ["beco", "atalho_porto"]:
 			check(m.abertos.has(gname), "portão %s aberto no fim" % gname)
 	check(m.lidos.is_empty(), "dá pra terminar o ato sem ler nenhum registro")
-	await get_tree().create_timer(2.0).timeout
-	check(w._ended and "ilha1_ato1" in Data.completed, "chegar na Grande Arena conclui a Ilha da Fome (por enquanto)")
+	await get_tree().create_timer(6.5).timeout # tempo pro chefe sumir
+	check(w._ended and "ilha1_ato1" in Data.completed, "derrotar o Mestre das Competições conclui os Atos 1 e 2 da Ilha da Fome")
 	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")
 	await _test_mobs_ato1()
 	await _test_golpes_no_alto()
@@ -4880,6 +4913,7 @@ func _run_ato1() -> void:
 const FICHAS_ATO1 := {"catador": [20, 1, 0.03], "faminto": [25, 2, 0.05], "ladrao": [22, 1, 0.04], "cozinheiro": [30, 2, 0.08],
 	"guardiao_despensa": [45, 2, 0.18], "padeiro": [22, 2, 0.05], "mimico": [35, 3, 0.10]}
 
+const SEQ_REF := 2.0
 func _test_mobs_ato1() -> void:
 	Net.return_to_lobby()
 	await frames(3)
@@ -5054,6 +5088,93 @@ func _test_mobs_ato1() -> void:
 	check(not longe.aggro, "quem está longe (60 m) não é chamado")
 	for e4 in bando + [longe]:
 		e4.queue_free()
+	await frames(2)
+	# ---- Mestre das Competições (guardião do Ato 2)
+	p.position = base
+	p.hp = 100.0
+	var mc: Node3D = w.spawn_enemy("mestre_competicoes", base + Vector3(0, 0, -3.0), 1.0)
+	await frames(2)
+	check(mc.is_boss() and absf(mc.max_hp - 450.0 * vida_k) < 0.01 and is_equal_approx(float(mc.stats["damage"]), 6.0) and is_equal_approx(float(mc.stats["defesa"]), 0.2)
+		and absf(float(mc.stats["speed"]) - 3.2) < 0.01, "Mestre das Competições: ficha do guia (vida 450, dano 6, defesa 20%, vel 5)")
+	var alt_mc: float = mc._slot.model.scale.y * 2.94
+	check(alt_mc > 4.5 and alt_mc < 5.5, "Mestre das Competições maior que o Mestre da Despensa (%.1f m)" % alt_mc)
+	for st2 in ["sequencia", "golpe_gladiador", "armadilha_arena", "grito", "desafio_mestre", "morrer"]:
+		check(mc._slot.has_state(st2), "Mestre das Competições tem a animação %s" % st2)
+	mc.set_physics_process(false)
+	var to_p2: Vector3 = p.position - mc.position
+	mc.rotation.y = atan2(-to_p2.x, -to_p2.z)
+	# dano de 1 do Mestre depois das defesas do herói (referência)
+	p._poison_left = 0 # o veneno do atirador do teste anterior não conta
+	p._invuln = 0.0
+	mc._hurt(p, 1.0)
+	await frames(1)
+	var un: float = 100.0 - p.hp
+	p.hp = 100.0
+	p._invuln = 0.0
+	# Sequência do Campeão: três golpes de 2
+	var hp0: float = p.hp
+	mc._target = p
+	mc.attack_name = "sequencia"
+	mc._attack()
+	await get_tree().create_timer(1.5).timeout
+	check(un > 0 and absf((hp0 - p.hp) - 3.0 * SEQ_REF * un) < 0.05, "Sequência do Campeão: 3 golpes de 2 (un %.2f) = %.1f" % [un, hp0 - p.hp])
+	# Golpe do Gladiador: 6 e fica exposto
+	p.position = base
+	p.velocity = Vector3.ZERO
+	p.hp = 100.0
+	p._invuln = 0.0
+	mc.attack_name = "golpe_gladiador"
+	mc._attack()
+	await frames(1)
+	check(absf((100.0 - p.hp) - 6.0 * un) < 0.05 and mc._stun > 0.5, "Golpe do Gladiador: 6 de dano e fica exposto (%.1f)" % (100.0 - p.hp))
+	mc._stun = 0.0
+	# Armadilha da Arena: chão marcado, 3 por ativação
+	p.hp = 100.0
+	p._invuln = 0.0
+	mc._armadilha_cd = 0.0
+	mc._reforco_cd = 99.0
+	mc._desafio_cd = 99.0
+	p._poison_left = 0
+	var hp_a: float = p.hp
+	await get_tree().create_timer(1.5).timeout
+	var vaza: float = hp_a - p.hp # o que tira sem armadilha nenhuma (pra achar a causa)
+	p.hp = 100.0
+	p._invuln = 0.0
+	p.position = base
+	p.velocity = Vector3.ZERO
+	check(mc._competicoes_special(6.0, Vector3.FORWARD) and mc.attack_name == "armadilha_arena" and mc._marks.size() >= 2, "Armadilha da Arena marca o chão (%d marcas)" % mc._marks.size())
+	mc.state = mc.State.IDLE
+	var na := 0
+	for mk in mc._marks:
+		if Vector2(p.position.x - mk[0].x, p.position.z - mk[0].z).length() <= float(mk[2]) + 0.3:
+			na += 1
+	for i in 20: # (a física do Mestre está parada no teste: o relógio das marcas anda aqui)
+		mc._island_tick(0.1)
+		await get_tree().create_timer(0.1).timeout
+	check(na >= 1 and absf((100.0 - p.hp) - 3.0 * un * na) < 0.05 and vaza < 0.01, "Armadilha da Arena: 3 por marca em cima do herói (%d × 3 = %.1f)" % [na, 100.0 - p.hp])
+	# Grito de Incentivo: no máximo 2 vivos
+	mc._reforco_cd = 0.0
+	mc.attack_name = "grito"
+	mc._attack()
+	await frames(2)
+	check(mc._helpers.size() == 2, "Grito de Incentivo chama 2 monstros (%d)" % mc._helpers.size())
+	mc._reforco_cd = 0.0
+	mc._island_tick(0.1)
+	check(not mc._competicoes_special(2.0, Vector3.FORWARD) or mc.attack_name != "grito", "com 2 vivos não chama mais")
+	mc.state = mc.State.IDLE
+	for h in mc._helpers:
+		h.queue_free()
+	# Desafio do Mestre: mais rápido por um tempo, depois pausa
+	mc.attack_name = "desafio_mestre"
+	mc._attack()
+	check(mc._rush_t > 0 and mc._island_speed() > 1.2, "Desafio do Mestre: ataca mais rápido por um tempo")
+	mc._island_tick(mc._rush_t + 0.05)
+	check(mc._rush_t <= 0 and mc._stun >= 1.0, "e depois faz uma pausa (hora de bater)")
+	# Competição Final abaixo de 30%
+	mc.enraged = false
+	mc._apply_damage(mc.hp - mc.max_hp * 0.29, Color.WHITE)
+	check(mc.enraged, "Competição Final abaixo de 30% da vida")
+	mc.queue_free()
 	await frames(2)
 
 ## No alto da colina (y ~ 6 m): marretada no chão, poça de cerveja e bolinha acertam e aparecem no chão certo.

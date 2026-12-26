@@ -139,6 +139,12 @@ const TYPES := {
 	"campeao_arena": {"nome": "Campeão da Arena", "hp": 80.0, "speed": 3.56, "damage": 3.0, "defesa": 0.20, "range": 2.4, "windup": 0.6,
 		"cooldown": 1.6, "radius": 0.8, "scale": 1.6, "color": Color(0.72, 0.5, 0.26), "detail": Color(0.58, 0.08, 0.1),
 		"pesado": true, "elite": true, "arco": 3.0},
+	# Guardião do Ato 2: Sequência do Campeão, Armadilha da Arena, Golpe do Gladiador, Grito de Incentivo,
+	# Desafio do Mestre e Competição Final (abaixo de 30%: tudo em intervalos menores, mantendo os avisos).
+	"mestre_competicoes": {"nome": "O Mestre das Competições", "hp": 450.0, "speed": 3.2, "damage": 6.0, "defesa": 0.20, "range": 3.4, "windup": 0.7,
+		"cooldown": 1.8, "radius": 1.4, "scale": 2.2, "color": Color(0.26, 0.12, 0.36), "detail": Color(0.95, 0.75, 0.25),
+		"chefe": true, "competicoes": true, "escala_modelo": 1.65, # ~4,85 m: maior que o Mestre da Despensa (4,3 m); o chefe do Coliseu será maior
+		"furia_em": 0.30, "furia_texto": "COMPETIÇÃO FINAL! O Mestre usa tudo mais rápido... os avisos continuam!"},
 	"campeao": {"nome": "O Campeão da Arena", "hp": 900.0, "speed": 2.8, "damage": 9.0, "range": 2.8, "windup": 0.68,
 		"cooldown": 1.8, "radius": 1.1, "scale": 2.2, "color": Color(0.75, 0.2, 0.2), "detail": Color(1.0, 0.8, 0.2),
 		"chefe": true, "arco": 3.6, "escala_modelo": 1.45,
@@ -227,6 +233,20 @@ const PANCADA_DANO := 5.0
 const PANCADA_EXPOSTO := 1.1 # parado depois da pancada (na Fúria do Celeiro fica mais)
 const ESCUDO_TEMPO := 2.6
 const BANQUETE_PRATOS := 3 # por personagem, por sequência (no máximo 3 de dano cada)
+# Mestre das Competições
+const SEQ_DANO := 2.0 # Sequência do Campeão: três golpes de 2 (até 6)
+const ARENA_DANO := 3.0 # Armadilha da Arena: 3 por ativação, chão marcado
+const ARENA_RAIO := 1.7
+const GLADIADOR_DANO := 6.0 # Golpe do Gladiador: lento e sinalizado
+const GLADIADOR_RAIO := 3.6
+const DESAFIO_MESTRE := 4.0 # s atacando mais rápido; depois pausa
+const DESAFIO_PAUSA := 1.6
+const GRITO_TIPOS := ["corredor", "desafiador", "apoiador", "atirador", "corredor", "gladiador"]
+const GRITO_TOTAL := 8
+var _armadilha_cd := 3.0
+var _golpe_cd := 2.0
+var _desafio_cd := 10.0
+var _rush_t := 0.0
 const REFORCO_VIVOS := 2 # no máximo 2 monstros comuns chamados vivos ao mesmo tempo
 const REFORCO_TOTAL := 6
 const REFORCO_TIPOS := ["faminto", "catador", "cozinheiro", "padeiro", "faminto", "ladrao"]
@@ -1178,7 +1198,7 @@ func _try_special(dist: float, dir: Vector3) -> bool:
 	return false
 
 func _attack() -> void:
-	_attack_cd = stats["cooldown"] * (0.7 if enraged else 1.0) * (0.6 if _frenzy() else 1.0)
+	_attack_cd = stats["cooldown"] * (0.7 if enraged else 1.0) * (0.6 if _frenzy() else 1.0) * (0.45 if _rush_t > 0 else 1.0)
 	if _island_attack():
 		return
 	match attack_name:
@@ -2158,7 +2178,7 @@ func _frenzy_visible() -> bool:
 # =====================================================================
 
 const ISLAND_KINDS := ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico",
-	"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao", "campeao_arena", "dono_despensa"]
+	"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao", "campeao_arena", "dono_despensa", "mestre_competicoes"]
 
 ## Multiplicador de dano: Faminto que comeu, matilha, Incentivo do Apoiador e duelo do Desafiador.
 func _power_vs(t: Node3D) -> float:
@@ -2185,12 +2205,27 @@ func _island_speed() -> float:
 		mult *= 1.25
 	if _duel_time > 0:
 		mult *= 1.25
+	if _rush_t > 0:
+		mult *= 1.35
 	if _sack != "":
 		mult *= 1.15
 	return mult
 
 ## Timers, marcas no chão (pratos, pães), guarda, armadilhas e duelo.
 func _island_tick(delta: float) -> void:
+	if stats.get("competicoes", false):
+		var k := 1.6 if enraged else 1.0 # Competição Final: tudo volta mais rápido
+		_armadilha_cd -= delta * k
+		_golpe_cd -= delta * k
+		_desafio_cd -= delta * k
+		_reforco_cd -= delta * k
+		_helpers = _helpers.filter(func(h): return is_instance_valid(h) and h.is_alive())
+		if _rush_t > 0:
+			_rush_t -= delta
+			if _rush_t <= 0:
+				_stun = max(_stun, DESAFIO_PAUSA) # Desafio do Mestre acabou: para pra respirar (hora de bater!)
+				state = State.IDLE
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 4.6, "PAUSA!", Color(1, 0.9, 0.3)])
 	if stats.get("mestre", false):
 		_escudo_cd -= delta
 		_chuva_cd -= delta
@@ -2380,6 +2415,8 @@ func _island_special(dist: float, dir: Vector3) -> bool:
 				return true
 		"dono_despensa":
 			return _mestre_special(dist, dir)
+		"mestre_competicoes":
+			return _competicoes_special(dist, dir)
 		"guardiao_despensa":
 			if _guard_broken <= 0 and dist > 3.0 and dist < 7.5 and randf() < (0.3 if is_boss() else 0.04):
 				_dash_dir = dir
@@ -2504,6 +2541,53 @@ func _island_attack() -> bool:
 			_reforcos += n
 			_reforco_cd = 13.0 if not enraged else 10.0
 			Net.call_all(world, "fx_text", [position + Vector3.UP * 3.4, "REFORÇO DA COZINHA!", Color(1, 0.75, 0.35)])
+			return true
+		"sequencia":
+			_arc_hit(stats["range"], SEQ_DANO)
+			Net.call_all(world, "fx_named", ["campeao_supremo", position - global_transform.basis.z * 1.6, 1.6, Color(0.8, 0.5, 1.0, 0.8), 0.25])
+			for i in [1, 2]:
+				get_tree().create_timer(0.62 * i).timeout.connect(func(): # depois da invencibilidade do herói (0,5 s)
+					if is_alive() and is_inside_tree() and _stun <= 0:
+						if is_instance_valid(_target): # avança atrás do herói empurrado pelo golpe
+							var to_t: Vector3 = _target.position - position
+							to_t.y = 0
+							if to_t.length() > 1.6:
+								rotation.y = atan2(-to_t.x, -to_t.z)
+								position += to_t.normalized() * minf(1.2, to_t.length() - 1.4)
+						_arc_hit(stats["range"], SEQ_DANO)
+						Net.call_all(world, "fx_named", ["campeao_supremo", position - global_transform.basis.z * 1.6, 1.6, Color(0.8, 0.5, 1.0, 0.8), 0.25]))
+			return true
+		"armadilha_arena":
+			return true # as marcas já foram postas no aviso; explodem sozinhas
+		"golpe_gladiador":
+			_arc_hit(GLADIADOR_RAIO, GLADIADOR_DANO)
+			Net.call_all(world, "fx_named", ["mestre_pancada", position - global_transform.basis.z * 2.0, GLADIADOR_RAIO, Color(0.85, 0.5, 1.0, 0.95), 0.55])
+			Net.call_all(world, "shake", [0.45, position])
+			_stun = 0.9 * (0.7 if enraged else 1.0) # a espada fica cravada: hora de bater
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 4.6, "EXPOSTO!", Color(1, 0.9, 0.3)])
+			return true
+		"grito":
+			var n := mini(REFORCO_VIVOS - _helpers.size(), GRITO_TOTAL - _reforcos)
+			for i in n:
+				var tipo: String = GRITO_TIPOS[(_reforcos + i) % GRITO_TIPOS.size()]
+				var spot := position + Vector3.FORWARD.rotated(Vector3.UP, rotation.y + PI * 0.5 + PI * i) * (radius + 2.4)
+				var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
+				if "#WPT|X~".contains(world._cell_at(cell.x, cell.y)):
+					spot = position - global_transform.basis.z * (radius + 1.5)
+				var child = world.spawn_enemy(tipo, spot, 1.0, {"surge": true})
+				if child:
+					child.aggro = true
+					_helpers.append(child)
+					Net.call_all(world, "fx_named", ["apoiador_incentivo", spot, 1.4, Color(0.75, 0.35, 1, 0.8), 0.5])
+			_reforcos += n
+			_reforco_cd = 14.0
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 4.8, "GRITO DE INCENTIVO!", Color(0.85, 0.55, 1.0)])
+			return true
+		"desafio_mestre":
+			_rush_t = DESAFIO_MESTRE
+			_attack_cd = 0.2
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 4.8, "DESAFIO DO MESTRE!", Color(1, 0.8, 0.3)])
+			Net.call_all(world, "fx_named", ["desafio_inicio", position, 3.0, Color(1, 0.8, 0.2, 0.8), 0.6])
 			return true
 		"armadilha":
 			_traps.append([_leap_to, ARMADILHA_TEMPO])
@@ -2636,6 +2720,44 @@ func _mestre_special(dist: float, dir: Vector3) -> bool:
 		_chuva_cd = 6.5 if not enraged else 4.5
 		_start_windup("chuva", 0.8)
 		Net.call_all(world, "fx_named", ["cozinheiro_chuva", position, 2.4, Color(1, 0.9, 0.8, 0.7), _windup])
+		return true
+	return false
+
+## Mestre das Competições: Grito de Incentivo, Desafio, Armadilha da Arena, Golpe do Gladiador ou a Sequência do Campeão.
+func _competicoes_special(dist: float, dir: Vector3) -> bool:
+	if _rush_t > 0:
+		if dist <= stats["range"] + 0.6:
+			_start_windup("sequencia", 0.35) # no desafio: sequência atrás de sequência
+			return true
+		return false
+	if _reforco_cd <= 0 and _reforcos < GRITO_TOTAL and _helpers.size() < REFORCO_VIVOS:
+		_start_windup("grito", 0.9)
+		Net.call_all(world, "fx_named", ["apoiador_incentivo_aviso", position, 3.0, Color(0.75, 0.35, 1, 0.5), _windup])
+		return true
+	if _desafio_cd <= 0 and dist <= 10.0:
+		_desafio_cd = 15.0
+		_start_windup("desafio_mestre", 0.8)
+		Net.call_all(world, "fx_named", ["desafio_inicio", position, 2.0, Color(1, 0.8, 0.2, 0.8), _windup])
+		return true
+	if _armadilha_cd <= 0 and dist > 3.0:
+		_armadilha_cd = 7.0
+		_start_windup("armadilha_arena", 0.7)
+		for p in get_tree().get_nodes_in_group("players"):
+			if p.downed or p.position.distance_to(position) > 22.0:
+				continue
+			var base := Vector3(p.position.x, 0, p.position.z)
+			_add_mark(base, 1.3, ARENA_RAIO, ARENA_DANO, "armadilha_aviso", "armadilha_dispara", Color(0.85, 0.45, 1.0))
+			for i in (2 if enraged else 1):
+				_add_mark(base + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), 1.6 + 0.3 * i, ARENA_RAIO, ARENA_DANO, "armadilha_aviso", "armadilha_dispara", Color(0.85, 0.45, 1.0))
+		return true
+	if _golpe_cd <= 0 and dist <= GLADIADOR_RAIO + 0.5:
+		_golpe_cd = 6.0
+		_start_windup("golpe_gladiador", 1.25) # lento e bem avisado
+		Net.call_all(world, "fx_named", ["chefe_aviso", position + dir * 2.0, GLADIADOR_RAIO, Color(1, 0.15, 0.1, 0.55), _windup])
+		Net.call_all(world, "fx_text", [position + Vector3.UP * 4.6, "GOLPE DO GLADIADOR!", Color(1, 0.5, 0.4)])
+		return true
+	if dist <= stats["range"] + 0.4:
+		_start_windup("sequencia", stats["windup"])
 		return true
 	return false
 

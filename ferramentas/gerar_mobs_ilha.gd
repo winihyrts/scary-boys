@@ -20,7 +20,7 @@ var lib: AnimationLibrary
 func _initialize() -> void:
 	var so := OS.get_environment("SO")
 	for id in ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico", "mestre_despensa",
-			"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao_arena"]:
+			"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao_arena", "mestre_competicoes"]:
 		if so != "" and not id in so.split(","):
 			continue
 		_begin(id)
@@ -85,6 +85,9 @@ const PALETA := {
 	"bronze": [Color(0.72, 0.5, 0.26), 0.06, "metal"], "bronze_esc": [Color(0.48, 0.32, 0.16), 0.05, "metal"],
 	"capa_vermelha": [Color(0.58, 0.08, 0.1), 0.05, "trama"], "louro": [Color(0.55, 0.72, 0.2), 0.05, "liso"],
 	"lamina": [Color(0.86, 0.88, 0.92), 0.04, "metal"],
+	"armadura_escura": [Color(0.2, 0.17, 0.26), 0.05, "metal"], "armadura_roxa": [Color(0.38, 0.18, 0.5), 0.05, "metal"],
+	"ouro_gasto": [Color(0.74, 0.58, 0.24), 0.08, "metal"], "capa_roxa": [Color(0.3, 0.1, 0.4), 0.05, "trama"],
+	"lamina_larga": [Color(0.66, 0.68, 0.74), 0.05, "metal"],
 }
 
 func _mat(nome: String) -> StandardMaterial3D:
@@ -1289,3 +1292,110 @@ func _m_campeao_arena() -> void:
 			"JoelhoD": Vector3(0.9, 0, 0), "Capa": Vector3(-1.1, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}],
 		[0.4, {"BracoD": Vector3(1.4, 0, 0.1), "BracoE": Vector3(1.4, 0, -0.1), "Tronco": Vector3(-0.5, 0, 0), "PernaD": Vector3(-0.8, 0, 0), "PernaE": Vector3(0.6, 0, 0),
 			"JoelhoE": Vector3(0.9, 0, 0), "Capa": Vector3(-1.0, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}]])
+
+# ======================================================================
+# 15. O Mestre das Competições (guardião do Ato 2) — armadura escura e roxa, coroa desgastada, espada larga
+#     e escudo com o emblema da arena; capa roxa comprida. Bem maior que todo mundo (o modelo × 1,45 no jogo).
+# ======================================================================
+
+func _m_mestre_competicoes() -> void:
+	humanoide({"quadril": 1.12, "coxa": 0.52, "canela": 0.55, "perna_l": 0.3, "tronco": Vector3(0.96, 0.86, 0.58), "curva": 0.0,
+		"braco": 0.5, "antebraco": 0.46, "braco_l": 0.28, "mao": 0.25, "roupa": "armadura_escura", "calca": "capa_roxa", "canela_mat": "armadura_escura",
+		"pe": "armadura_roxa", "manga": "armadura_roxa", "antebraco_mat": "armadura_escura", "pele": "pele_palida", "mao_mat": "armadura_roxa", "braco_abre": 0.22})
+	# peitoral com placas roxas e frisos dourados gastos, emblema da arena (louros e duas espadas)
+	bx("Tronco", Vector3(1.0, 0.56, 0.62), Vector3(0, 0.52, 0), "armadura_escura")
+	for k in 3:
+		bx("Tronco", Vector3(0.7 - k * 0.1, 0.07, 0.03), Vector3(0, 0.16 + k * 0.1, -0.3), "armadura_roxa")
+	bx("Tronco", Vector3(1.02, 0.05, 0.64), Vector3(0, 0.8, 0), "ouro_gasto")
+	bx("Tronco", Vector3(0.3, 0.3, 0.03), Vector3(0, 0.54, -0.32), "armadura_roxa")
+	bx("Tronco", Vector3(0.04, 0.32, 0.03), Vector3(-0.06, 0.54, -0.335), "ouro_gasto", Vector3(0, 0, 0.6))
+	bx("Tronco", Vector3(0.04, 0.32, 0.03), Vector3(0.06, 0.54, -0.335), "ouro_gasto", Vector3(0, 0, -0.6))
+	for k in 5:
+		bx("Tronco", Vector3(0.06, 0.05, 0.03), Vector3(0.16 * cos(k * 0.6 + 0.3), 0.46 + 0.16 * sin(k * 0.6 + 0.3) * 0.6, -0.335), "louro")
+		bx("Tronco", Vector3(0.06, 0.05, 0.03), Vector3(-0.16 * cos(k * 0.6 + 0.3), 0.46 + 0.16 * sin(k * 0.6 + 0.3) * 0.6, -0.335), "louro")
+	bx("Tronco", Vector3(1.02, 0.12, 0.66), Vector3(0, 0.02, 0), "couro_esc")
+	bx("Tronco", Vector3(0.2, 0.16, 0.04), Vector3(0, 0.02, -0.34), "ouro_gasto")
+	for k in 6:
+		bx("Quadril", Vector3(0.15, 0.4, 0.07), Vector3(-0.38 + k * 0.152, -0.2, -0.3), "armadura_roxa" if k % 2 == 0 else "armadura_escura")
+	# ombreiras enormes em camadas, com espetos
+	for lado in ["D", "E"]:
+		var sx := 1.0 if lado == "D" else -1.0
+		bx("Braco" + lado, Vector3(0.5, 0.22, 0.56), Vector3(sx * 0.05, 0.06, 0), "armadura_escura")
+		bx("Braco" + lado, Vector3(0.46, 0.14, 0.52), Vector3(sx * 0.08, -0.08, 0), "armadura_roxa")
+		bx("Braco" + lado, Vector3(0.52, 0.04, 0.58), Vector3(sx * 0.05, 0.18, 0), "ouro_gasto")
+		for k in 3:
+			bx("Braco" + lado, Vector3(0.06, 0.2, 0.06), Vector3(sx * 0.1, 0.28, -0.16 + k * 0.16), "armadura_escura")
+	par("JoelhoD", Vector3(0.36, 0.14, 0.36), Vector3(0, 0.0, -0.02), "armadura_roxa")
+	par("CotoveloD", Vector3(0.32, 0.12, 0.32), Vector3(0, -0.04, 0), "ouro_gasto")
+	# capa roxa comprida
+	pv("Capa", "Tronco", Vector3(0, 0.82, 0.3))
+	bx("Capa", Vector3(1.0, 1.75, 0.05), Vector3(0, -0.85, 0.03), "capa_roxa")
+	bx("Capa", Vector3(1.02, 0.08, 0.06), Vector3(0, -1.7, 0.03), "ouro_gasto")
+	bx("Capa", Vector3(0.24, 0.24, 0.02), Vector3(0, -0.6, 0.065), "ouro_gasto")
+	bx("Pescoco", Vector3(0.34, 0.12, 0.34), Vector3(0, 0.05, 0), "armadura_escura")
+	# elmo fechado escuro, olhos violeta e coroa desgastada (pontas quebradas)
+	bx("Cabeca", Vector3(0.52, 0.5, 0.5), Vector3(0, 0.25, 0), "armadura_escura")
+	bx("Cabeca", Vector3(0.44, 0.07, 0.02), Vector3(0, 0.3, -0.255), "preto")
+	_olhos("Cabeca", 0.1, 0.3, -0.26, "orbe", 0.1, 0.045)
+	bx("Cabeca", Vector3(0.06, 0.26, 0.03), Vector3(0, 0.12, -0.255), "armadura_roxa")
+	for k in 4:
+		bx("Cabeca", Vector3(0.03, 0.1, 0.02), Vector3(-0.15 + k * 0.1, 0.14, -0.255), "preto")
+	par("Cabeca", Vector3(0.04, 0.3, 0.3), Vector3(0.27, 0.22, 0.0), "armadura_roxa")
+	pv("Coroa", "Cabeca", Vector3(0, 0.52, 0), Vector3(0.05, 0, -0.1))
+	bx("Coroa", Vector3(0.56, 0.1, 0.54), Vector3(0, 0.0, 0), "ouro_gasto")
+	var pontas := [0.2, 0.12, 0.22, 0.06, 0.18] # algumas quebradas
+	for k in 5:
+		var a := -0.24 + k * 0.12
+		bx("Coroa", Vector3(0.07, pontas[k], 0.06), Vector3(a, 0.05 + pontas[k] / 2, -0.25), "ouro_gasto")
+		bx("Coroa", Vector3(0.07, pontas[4 - k], 0.06), Vector3(a, 0.05 + pontas[4 - k] / 2, 0.25), "ouro_gasto")
+	bx("Coroa", Vector3(0.08, 0.08, 0.03), Vector3(0, 0.02, -0.275), "orbe")
+	# espada larga (direita) e escudo com o emblema da arena (esquerda)
+	pv("Espada", "MaoD", Vector3(0, -0.14, 0), Vector3(PI / 2, 0, 0))
+	bx("Espada", Vector3(0.09, 0.26, 0.09), Vector3(0, 0.06, 0), "couro_esc")
+	bx("Espada", Vector3(0.14, 0.1, 0.14), Vector3(0, 0.22, 0), "ouro_gasto")
+	bx("Espada", Vector3(0.5, 0.08, 0.12), Vector3(0, -0.1, 0), "ouro_gasto")
+	bx("Espada", Vector3(0.26, 1.4, 0.05), Vector3(0, -0.84, 0), "lamina_larga")
+	bx("Espada", Vector3(0.05, 1.3, 0.06), Vector3(0, -0.8, 0), "armadura_roxa")
+	bx("Espada", Vector3(0.18, 0.18, 0.05), Vector3(0, -1.58, 0), "lamina_larga", Vector3(0, 0, PI / 4))
+	pv("Escudo", "CotoveloE", Vector3(-0.1, -0.3, -0.2), Vector3(0, -PI / 2, 0))
+	bx("Escudo", Vector3(0.1, 1.2, 0.9), Vector3(0, 0, 0), "armadura_escura")
+	for y in [-0.56, 0.56]:
+		bx("Escudo", Vector3(0.12, 0.07, 0.92), Vector3(0, y, 0), "ouro_gasto")
+	for z in [-0.42, 0.42]:
+		bx("Escudo", Vector3(0.12, 1.2, 0.07), Vector3(0, 0, z), "ouro_gasto")
+	bx("Escudo", Vector3(0.12, 0.5, 0.5), Vector3(-0.01, 0.05, 0), "armadura_roxa")
+	bx("Escudo", Vector3(0.13, 0.42, 0.05), Vector3(-0.015, 0.05, 0), "ouro_gasto", Vector3(0.6, 0, 0))
+	bx("Escudo", Vector3(0.13, 0.42, 0.05), Vector3(-0.015, 0.05, 0), "ouro_gasto", Vector3(-0.6, 0, 0))
+	bx("Escudo", Vector3(0.13, 0.1, 0.1), Vector3(-0.02, 0.05, 0), "orbe")
+	anims_humanoide(1.5, 0.3, 0.2)
+	var guarda := {"BracoD": Vector3(0.5, 0, 0.2), "CotoveloD": Vector3(0.6, 0, 0), "BracoE": Vector3(0.7, 0, -0.1), "CotoveloE": Vector3(0.9, 0, 0)}
+	an("parado", 2.4, true, [[0.0, guarda, {"Quadril": Vector3.ZERO}], [1.2, guarda.merged({"Tronco": Vector3(-0.05, 0.08, 0), "Capa": Vector3(-0.08, 0, 0), "Cabeca": Vector3(0.05, 0.25, 0)}), {"Quadril": Vector3(0, -0.03, 0)}],
+		[2.4, guarda, {"Quadril": Vector3.ZERO}]])
+	var alto := {"BracoD": Vector3(2.7, 0, 0.3), "CotoveloD": Vector3(0.5, 0, 0), "BracoE": Vector3(0.9, 0, -0.1), "CotoveloE": Vector3(0.9, 0, 0), "Tronco": Vector3(0.15, 0.35, 0)}
+	an("preparar", 0.7, true, [[0.0, alto, {"Quadril": Vector3(0, -0.06, 0)}], [0.35, alto.merged({"Tronco": Vector3(0.2, 0.4, 0)}, true), {"Quadril": Vector3(0, -0.08, 0)}], [0.7, alto, {"Quadril": Vector3(0, -0.06, 0)}]])
+	an("atacar", 0.5, false, [[0.0, alto], [0.16, {"BracoD": Vector3(0.9, 0, -0.3), "CotoveloD": Vector3(0.1, 0, 0), "BracoE": Vector3(0.9, 0, -0.1), "CotoveloE": Vector3(0.9, 0, 0),
+		"Tronco": Vector3(-0.35, -0.3, 0), "Capa": Vector3(-0.4, 0, 0)}, {"Quadril": Vector3(0, -0.14, 0)}], [0.5, guarda]])
+	# Sequência do Campeão: direita, esquerda, de cima (três golpes em 0,9 s)
+	an("sequencia", 1.55, false, [[0.0, guarda],
+		[0.12, {"BracoD": Vector3(1.3, 0, -0.9), "CotoveloD": Vector3(0.2, 0, 0), "Tronco": Vector3(-0.2, -0.5, 0), "BracoE": Vector3(0.9, 0, -0.1), "CotoveloE": Vector3(0.9, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}],
+		[0.74, {"BracoD": Vector3(1.3, 0, 0.9), "CotoveloD": Vector3(0.2, 0, 0), "Tronco": Vector3(-0.2, 0.5, 0), "BracoE": Vector3(0.9, 0, -0.1), "CotoveloE": Vector3(0.9, 0, 0)}, {"Quadril": Vector3(0, -0.1, 0)}],
+		[1.12, {"BracoD": Vector3(2.9, 0, 0.1), "CotoveloD": Vector3(0.3, 0, 0), "Tronco": Vector3(0.15, 0, 0)}, {"Quadril": Vector3(0, -0.04, 0)}],
+		[1.36, {"BracoD": Vector3(0.8, 0, 0.0), "CotoveloD": Vector3(0.0, 0, 0), "Tronco": Vector3(-0.4, 0, 0), "Capa": Vector3(-0.5, 0, 0)}, {"Quadril": Vector3(0, -0.16, 0)}], [1.55, guarda]])
+	# Golpe do Gladiador: a espada sobe devagar com as duas mãos e desce cravando no chão
+	var sobe := {"BracoD": Vector3(3.0, 0, 0.2), "CotoveloD": Vector3(0.3, 0, 0), "BracoE": Vector3(3.0, 0, -0.2), "CotoveloE": Vector3(0.3, 0, 0), "Tronco": Vector3(0.25, 0, 0), "Capa": Vector3(0.2, 0, 0)}
+	an("golpe_gladiador", 0.8, false, [[0.0, sobe, {"Quadril": Vector3(0, 0.04, 0)}],
+		[0.18, {"BracoD": Vector3(0.6, 0, 0.1), "CotoveloD": Vector3(0.0, 0, 0), "BracoE": Vector3(0.6, 0, -0.1), "CotoveloE": Vector3(0.0, 0, 0), "Tronco": Vector3(-0.6, 0, 0),
+			"PernaD": Vector3(-0.4, 0, 0), "PernaE": Vector3(0.6, 0, 0), "JoelhoE": Vector3(0.6, 0, 0), "Capa": Vector3(-0.7, 0, 0)}, {"Quadril": Vector3(0, -0.28, 0)}],
+		[0.6, {"BracoD": Vector3(0.6, 0, 0.1), "CotoveloD": Vector3(0.0, 0, 0), "BracoE": Vector3(0.6, 0, -0.1), "CotoveloE": Vector3(0.0, 0, 0), "Tronco": Vector3(-0.6, 0, 0),
+			"PernaD": Vector3(-0.4, 0, 0), "PernaE": Vector3(0.6, 0, 0), "JoelhoE": Vector3(0.6, 0, 0)}, {"Quadril": Vector3(0, -0.28, 0)}], [0.8, guarda]])
+	# Armadilha da Arena: bate a espada no escudo e aponta pro chão
+	an("armadilha_arena", 0.7, false, [[0.0, guarda], [0.25, {"BracoD": Vector3(1.6, 0, -0.8), "CotoveloD": Vector3(1.0, 0, 0), "BracoE": Vector3(1.3, 0, 0.3), "CotoveloE": Vector3(0.5, 0, 0)}],
+		[0.45, {"BracoD": Vector3(0.8, 0, 0.3), "CotoveloD": Vector3(0.0, 0, 0), "Tronco": Vector3(-0.3, 0, 0), "Cabeca": Vector3(0.3, 0, 0)}], [0.7, guarda]])
+	# Grito de Incentivo: ergue a espada e o escudo e ruge
+	an("grito", 0.9, false, [[0.0, guarda], [0.3, {"BracoD": Vector3(3.0, 0, 0.4), "CotoveloD": Vector3(0.0, 0, 0), "BracoE": Vector3(2.6, 0, -0.5), "CotoveloE": Vector3(0.2, 0, 0),
+		"Cabeca": Vector3(-0.45, 0, 0), "Tronco": Vector3(0.2, 0, 0), "Capa": Vector3(0.3, 0, 0)}, {"Quadril": Vector3(0, 0.05, 0)}],
+		[0.65, {"BracoD": Vector3(2.9, 0, 0.5), "CotoveloD": Vector3(0.0, 0, 0), "BracoE": Vector3(2.5, 0, -0.6), "CotoveloE": Vector3(0.2, 0, 0), "Cabeca": Vector3(-0.4, 0, 0), "Tronco": Vector3(0.2, 0, 0)}], [0.9, guarda]])
+	# Desafio do Mestre: aponta a espada pro herói, bate no peito
+	an("desafio_mestre", 0.8, false, [[0.0, guarda], [0.3, {"BracoD": Vector3(1.6, 0, 0.0), "CotoveloD": Vector3(0.0, 0, 0), "BracoE": Vector3(1.2, 0, 0.6), "CotoveloE": Vector3(1.8, 0, 0), "Tronco": Vector3(0.1, 0, 0)}],
+		[0.55, {"BracoD": Vector3(1.6, 0, 0.0), "CotoveloD": Vector3(0.0, 0, 0), "BracoE": Vector3(1.0, 0, 0.8), "CotoveloE": Vector3(2.0, 0, 0), "Tronco": Vector3(0.15, 0, 0), "Cabeca": Vector3(-0.2, 0, 0)}], [0.8, guarda]])
+	lib.add_animation("investida", lib.get_animation("correr").duplicate())

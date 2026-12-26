@@ -82,7 +82,7 @@
 				"Agora o Clone do Devorador domina a ilha. Você desembarca no porto abandonado para retomá-la."
 			],
 			"final": [
-				"O portão da Grande Arena da Floresta range atrás de você.",
+				"O Mestre das Competições cai no meio da Grande Arena. A coroa gasta rola pela areia.",
 				"Mais ao norte, a estrada das fortalezas sobe até o Coliseu do Banquete..."
 			],
 			"legenda": "~ água · , areia · . grama · = estrada · - calçamento · _ tábuas · : plantação · + portão · # rocha · W madeira · P pedra · T árvore · | cerca · X caixotes · S início",
@@ -3351,6 +3351,18 @@
 							30
 						],
 						"texto": "Entre na Grande Arena da Floresta",
+						"ato": 2
+					},
+					{
+						"id": "g2",
+						"area": 12,
+						"tipo": "chefe",
+						"chefe": "mestre_competicoes",
+						"cel": [
+							162,
+							18
+						],
+						"texto": "Derrote o Mestre das Competições",
 						"ato": 2
 					}
 				],
