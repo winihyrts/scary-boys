@@ -137,7 +137,7 @@ func _run_solo() -> void:
 	var p: Node3D = w.local_player
 	check(p != null, "jogador local apareceu")
 	var enemies := get_tree().get_nodes_in_group("enemies")
-	check(enemies.size() == 24, "24 monstros (11 + 4 rastejantes + 3 bandos de morcegos) no capítulo 1 (veio %d)" % enemies.size())
+	check(enemies.size() >= 28 and enemies.size() <= 44, "uns 36 monstros no capítulo 1 (24 de base ×1,5 do v58, com sorteio) (veio %d)" % enemies.size())
 	check(get_tree().get_nodes_in_group("players").size() == 1, "1 jogador")
 	check(w._story_panel.visible, "história do capítulo aparece")
 
@@ -477,7 +477,7 @@ func _run_host() -> void:
 	check(get_tree().get_nodes_in_group("players").size() == 2, "dois jogadores na partida")
 	var count := get_tree().get_nodes_in_group("enemies").size()
 	check(is_equal_approx(_world().mult_jogadores(), 1.5), "2 jogadores: ×1,5 monstros (%.2f)" % _world().mult_jogadores())
-	check(count >= 30 and count <= 42, "mais monstros com 2 jogadores: uns 36 no capítulo 1 em vez de 24 (veio %d)" % count)
+	check(count >= 46 and count <= 62, "mais monstros com 2 jogadores: uns 54 no capítulo 1 (×1,5 do v58 × 1,5 por jogador) (veio %d)" % count)
 	# Espera o cliente atacar e verificar.
 	waited = 0
 	while Net.players.size() == 2 and waited < 900:
@@ -505,7 +505,7 @@ func _run_client() -> void:
 	await frames(20)
 	check(get_tree().get_nodes_in_group("players").size() == 2, "cliente vê os 2 jogadores")
 	var ne := get_tree().get_nodes_in_group("enemies").size()
-	check(ne >= 30 and ne <= 42, "cliente vê os monstros (mais com 2 jogadores: %d)" % ne)
+	check(ne >= 46 and ne <= 62, "cliente vê os monstros (mais com 2 jogadores: %d)" % ne)
 	var p: Node3D = w.local_player
 	check(p != null and p.is_multiplayer_authority() and p.character_id == "palito", "cliente controla o próprio Palito")
 	var enemy: Node3D = null
@@ -2245,7 +2245,7 @@ func _run_island() -> void:
 	for k in ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico"]:
 		var list := _kind(k)
 		check(list.size() > 0 and list[0]._slot.has_model(), "%s no mapa com o modelo do ChatGPT (%d)" % [k, list.size()])
-	check(_kind("faminto").size() == 14, "Faminto anda em dupla (%d)" % _kind("faminto").size())
+	check(_kind("faminto").size() == 21, "Faminto anda em bando (7 pontos × dupla ×1,5 = 21) (%d)" % _kind("faminto").size())
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.set_physics_process(false)
 	var p: Node3D = w.local_player

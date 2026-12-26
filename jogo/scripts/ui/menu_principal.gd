@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Música nova: tema do menu, exploração tranquila, combate quando os monstros chegam perto e um tema épico pro chefe (troca suave)", "Partículas em tudo: arzinho e poeira na rolada, faíscas nos golpes, migalhas nas mortes, brasas na fogueira, brilho nos itens",
-	"Som próprio para as habilidades que eram mudas (sons gravados CC0 da Kenney + síntese); os sons antigos não mudaram", "Clone do Devorador refeito: igualzinho ao Devorador, gigante e gordo, e vai se revelando cópia a cada fase"]
+const NOVIDADES := ["Mais monstros: +50% em todos os mapas (masmorras e Ilha da Fome)", "Continua valendo: cada jogador a mais na partida traz mais 50% de monstros",
+	"v57: música nova dinâmica, partículas em tudo, sons novos nas habilidades e Clone do Devorador refeito"]
 
 var main: Node
 var message := ""

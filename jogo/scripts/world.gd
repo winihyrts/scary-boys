@@ -585,8 +585,9 @@ func mult_jogadores() -> float:
 	var n: int = maxi(get_tree().get_nodes_in_group("players").size(), Net.players.size())
 	return 1.0 + MONSTROS_POR_JOGADOR * maxi(0, n - 1)
 
+const MAIS_MONSTROS := 1.5 # v58: +50% de monstros em todo bando (masmorras e Ilha da Fome)
 func _how_many(base: int) -> int:
-	var want: float = base * float(Data.dificuldade(dificuldade)["monstros"]) * mult_jogadores()
+	var want: float = base * MAIS_MONSTROS * float(Data.dificuldade(dificuldade)["monstros"]) * mult_jogadores()
 	return int(want) + (1 if randf() < want - int(want) else 0)
 
 func spawn_enemy(kind: String, pos: Vector3, hp_scale: float, extra := {}) -> Node:
