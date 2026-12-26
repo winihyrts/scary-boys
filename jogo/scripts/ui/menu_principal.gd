@@ -27,8 +27,8 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Chefe do Ato 2: o Mestre das Competições espera na Grande Arena da Floresta (6 ataques e a Competição Final)", "O Mestre das Competições é o maior guardião até agora: maior que o Mestre da Despensa",
-	"Segredo no farol do Ato 1: a lanterna está apagada... puxe a alavanca e olhe pro mar", "Ataques do chefe sempre avisados no chão: dá pra desviar rolando"]
+const NOVIDADES := ["ATO 3 da Ilha da Fome: O Coliseu do Banquete! Saia pela ponte leste da Grande Arena", "7 monstros novos do coliseu: Sentinela, Escudeiro, Arremessador de Brasa, Garçom, Carrasco, Vigia e o Campeão do Coliseu",
+	"Chefe final: o Clone do Devorador, gigante e gordo (7 m), com 3 fases e uma ultimate por fase", "Registros secretos 12 a 15 escondidos no coliseu (agora são 15 no total)"]
 
 var main: Node
 var message := ""

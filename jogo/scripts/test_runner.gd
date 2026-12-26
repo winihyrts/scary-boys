@@ -47,6 +47,7 @@ func _ready() -> void:
 		"foto_tamanho": _run_size_photo()
 		"foto_farol": _run_farol_photo()
 		"foto_mobs_ato2": _run_act2_mobs_photo()
+		"foto_ato3": _run_act3_photo()
 		"video_mobs_ato1": _run_mobs_ato1_video()
 		"fotos_atraves": _run_see_through_photos()
 		"fotos_ceo": _run_ceo_photos()
@@ -2596,6 +2597,81 @@ func _run_act2_mobs_photo() -> void:
 	await _shot(dir + "/mobs_ato2_habilidades.png")
 	_finish()
 
+## Ato 3: os 7 mobs do coliseu e o Clone do Devorador (gigante e gordo) nas 3 fases, ao lado do Mestre das Competições.
+func _run_act3_photo() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Net.choose_character("tatame")
+	var w: Node3D = await _photo_game("tatame", _old_cap7())
+	var p: Node3D = w.local_player
+	await frames(20)
+	_freeze_all()
+	p._invuln = 999.0
+	var c: Vector3 = w._cell_center(Vector2i(40, 22))
+	var kinds := ["sentinela", "escudeiro", "arremessador", "garcom", "carrasco", "vigia", "campeao_coliseu"]
+	var hab := ["estocada", "escudo", "panela", "cura", "corte", "disparo", "investida"]
+	for k in kinds:
+		w.spawn_enemy(k, c + Vector3(0, 0, -40), 1.0)
+	await frames(5)
+	_freeze_all()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.kind in kinds:
+			e.queue_free()
+	await frames(2)
+	_line_up(kinds, c, 2.3)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.rotation.y = PI
+		if e._bar:
+			e._bar.visible = false
+	p.position = c + Vector3(0, 0, 30)
+	var cam := Camera3D.new()
+	w.add_child(cam)
+	cam.fov = 40.0
+	cam.global_position = c + Vector3(0, 4.2, 15.0)
+	cam.look_at(c + Vector3(0, 1.2, 0))
+	cam.make_current()
+	await frames(30)
+	await _shot(dir + "/mobs_ato3.png")
+	for i in kinds.size():
+		var e: Node3D = _kind(kinds[i])[0]
+		e._slot.play_once(hab[i] if e._slot.has_state(hab[i]) else "atacar")
+	await get_tree().create_timer(0.25).timeout
+	await _shot(dir + "/mobs_ato3_habilidades.png")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(2)
+	# o Clone (fase 1) ao lado do Mestre das Competições e do herói
+	var cl: Node3D = w.spawn_enemy("clone_devorador", c + Vector3(0, 0, -40), 1.0)
+	var mc: Node3D = w.spawn_enemy("mestre_competicoes", c + Vector3(0, 0, -50), 1.0)
+	await frames(5)
+	_freeze_all()
+	for e2 in [cl, mc]:
+		e2.set_physics_process(false)
+		e2.rotation.y = PI
+		if e2._bar:
+			e2._bar.visible = false
+	cl.position = c + Vector3(2.5, 0, -1.0)
+	mc.position = c + Vector3(-4.5, 0, 0.5)
+	p.position = c + Vector3(-1.5, 0, 3.0)
+	p.rotation.y = 0.0
+	cam.fov = 45.0
+	cam.global_position = c + Vector3(0, 5.0, 19.0)
+	cam.look_at(c + Vector3(0, 3.0, 0))
+	await frames(30)
+	await _shot(dir + "/clone_fase1.png")
+	cl._clone_visual(2)
+	cl._slot.play_once("marca_rival")
+	await get_tree().create_timer(0.5).timeout
+	await _shot(dir + "/clone_fase2.png")
+	cl._clone_visual(3)
+	w.arena_tingida(true)
+	cl._slot.play_once("digestao")
+	await get_tree().create_timer(1.6).timeout
+	await _shot(dir + "/clone_fase3.png")
+	check(cl._slot.model.scale.y * 3.19 > 6.5, "Clone gigante na foto")
+	_finish()
+
 func _line_up(kinds: Array, center: Vector3, gap: float) -> void:
 	for i in kinds.size():
 		var list := _kind(kinds[i])
@@ -4659,7 +4735,7 @@ func _run_ato1() -> void:
 	Data.completed = ["cap1"]
 	check(Data.chapter_unlocked(1) and not Data.chapter_unlocked(2), "vencer o tutorial libera a Ilha da Fome (e só ela)")
 	var fm: Array = Fichas.monstros(Data.chapter(1))
-	check(fm.size() == 14, "a ficha da Ilha da Fome lista os 7 monstros do Ato 1 e os 7 do Ato 2 (%d)" % fm.size())
+	check(fm.size() == 21, "a ficha da Ilha da Fome lista os 7 monstros de cada ato (%d)" % fm.size())
 	Net.choose_character("devorador")
 	Net.start_game(1)
 	await frames(15)
@@ -4678,13 +4754,14 @@ func _run_ato1() -> void:
 	for st in m.etapas:
 		if not int(st["area"]) in areas:
 			areas.append(int(st["area"]))
-	check(areas == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "objetivos seguem a ordem do guia: Ato 1 (porto ... celeiro) e Ato 2 (pomar ... Grande Arena) %s" % [areas])
-	check(m.etapas.filter(func(e): return int(e.get("ato", 1)) == 2).size() >= 15 and str(m.etapas[m.etapas.size() - 1]["id"]) == "g2", "Ato 2 continua no mesmo mapa, depois do celeiro")
+	check(areas == range(20), "objetivos seguem a ordem do guia: Ato 1 (porto ... celeiro), Ato 2 (pomar ... Grande Arena) e Ato 3 (fortalezas ... arena final) %s" % [areas])
+	check(m.etapas.filter(func(e): return int(e.get("ato", 1)) == 2).size() >= 15, "Ato 2 continua no mesmo mapa, depois do celeiro")
+	check(m.etapas.filter(func(e): return int(e.get("ato", 1)) == 3).size() >= 15 and str(m.etapas[m.etapas.size() - 1]["id"]) == "z2", "Ato 3 continua no mesmo mapa, depois da Grande Arena, e termina no Clone")
 	var regs := 0
 	for id in m.objs:
 		if str(m.objs[id]["tipo"]) == "registro":
 			regs += 1
-	check(regs == 11, "11 registros dos moradores no mapa (6 do Ato 1, 5 do Ato 2)")
+	check(regs == 15, "15 registros dos moradores no mapa (6 do Ato 1, 5 do Ato 2, 4 do Ato 3)")
 	check(not m.etapas.any(func(e): return str(e["tipo"]) == "ler" or str(e.get("alvo", "")).begins_with("registro")), "registros são segredo: nenhum objetivo manda ler")
 	check(not m._counter.text.contains("Registros"), "contador não revela os registros antes de achar o primeiro (%s)" % m._counter.text)
 	check(w._objective.text.contains("Porto abandonado"), "objetivo no topo (%s)" % w._objective.text)
@@ -4726,7 +4803,7 @@ func _run_ato1() -> void:
 			baus.append(str(o["id"]))
 			if dentro:
 				baus_dentro += 1
-		if str(o["tipo"]) in ["registro", "investigar"] and not dentro and not str(o["id"]) in ["arvore_marcada"]:
+		if str(o["tipo"]) in ["registro", "investigar"] and not dentro and not str(o["id"]) in ["arvore_marcada", "mural_portoes", "registro_15"]: # árvore, brasão no portão e o convite pregado no portão da arena
 			livros_ok = false
 			print("[ato1] livro fora de casa: ", o["id"])
 	check(casas.size() > 30 and placas >= casas.size() - 2, "placa na frente das casas (%d casas, %d placas)" % [casas.size(), placas])
@@ -4864,10 +4941,15 @@ func _run_ato1() -> void:
 					sumiu = sumiu and not (m._nodes[lv] as Node3D).visible
 				check(sumiu, "resolvido o puzzle, as alavancas fazem a animação final e somem")
 				var deitada := true
+				var tem_ponte := false
 				for gname in st["portoes"]:
-					var hinge: Node3D = m._gate_nodes[gname]["vis"].get_node("Dobradica")
+					var hinge: Node3D = m._gate_nodes[gname]["vis"].get_node_or_null("Dobradica")
+					if hinge == null:
+						deitada = deitada and m.abertos.has(gname) # grade (Ato 3): só abre
+						continue
+					tem_ponte = true
 					deitada = deitada and absf(absf(hinge.rotation.x) + absf(hinge.rotation.z) - PI / 2.0) < 0.05
-				check(deitada, "as pontes dos portões desceram e ficaram deitadas")
+				check(deitada, "as pontes dos portões desceram e ficaram deitadas" if tem_ponte else "as grades dos depósitos abriram")
 			"chefe" when str(st["id"]) == "g2":
 				await get_tree().create_timer(0.5).timeout
 				var b2: Node3D = w.boss
@@ -4878,7 +4960,31 @@ func _run_ato1() -> void:
 				if is_instance_valid(b2):
 					b2._apply_damage(b2.hp + 10.0, Color.WHITE)
 				await frames(3)
-				check(m.fim, "o Mestre das Competições cai: fim do Ato 2")
+				check(not m.fim and not w._ended, "o Mestre das Competições cai mas o capítulo continua: o Ato 3 é no mesmo mapa")
+				check(m.abertos.has("saida_arena"), "a saída leste da Grande Arena abre (ponte pro coliseu)")
+				check(m._act_shown == 3 and m._act_big.text == "ATO 3" and m._act_sub.text == "O Coliseu do Banquete", "aparece ATO 3 grande na tela (%s)" % m._act_big.text)
+				check(Data.ato_salvo("ilha1_ato1") == 3, "o Ato 3 fica salvo")
+				await get_tree().create_timer(6.5).timeout # o Mestre some
+			"chefe" when str(st["id"]) == "z2":
+				await get_tree().create_timer(0.5).timeout
+				var cl: Node3D = w.boss
+				check(is_instance_valid(cl) and cl.kind == "clone_devorador" and str(cl.stats["nome"]) == "O Clone do Devorador", "entrar na arena final chama o Clone do Devorador")
+				check(is_instance_valid(cl) and cl._slot.has_model() and str(cl._slot.model.scene_file_path).ends_with("clone_devorador.tscn"), "Clone com modelo próprio")
+				check(w._objective.text.contains("Clone"), "objetivo: derrotar o Clone (%s)" % w._objective.text)
+				if is_instance_valid(cl):
+					cl._apply_damage(cl.hp + 10.0, Color.WHITE)
+					await frames(3)
+					check(cl.is_alive() and cl.fase == 2 and absf(cl.hp - cl.max_hp * 0.65) < 0.5, "um golpe enorme não pula a fase: trava em 390 e entra na fase 2 (%.0f, fase %d)" % [cl.hp, cl.fase])
+					cl._apply_damage(50.0, Color.WHITE)
+					check(absf(cl.hp - cl.max_hp * 0.65) < 0.5, "na transição ele não toma dano")
+					await get_tree().create_timer(3.3).timeout
+					cl._apply_damage(cl.hp + 10.0, Color.WHITE)
+					await frames(3)
+					check(cl.is_alive() and cl.fase == 3 and absf(cl.hp - cl.max_hp * 0.30) < 0.5, "trava em 180 e entra na fase 3")
+					await get_tree().create_timer(3.3).timeout
+					cl._apply_damage(cl.hp + 10.0, Color.WHITE)
+				await frames(3)
+				check(m.fim, "o Clone do Devorador cai: fim da ilha")
 			"chefe":
 				await get_tree().create_timer(0.5).timeout
 				var b: Node3D = w.boss
@@ -4915,7 +5021,7 @@ func _run_ato1() -> void:
 					if str(m.objs[id]["tipo"]) == "registro" and int(m.objs[id].get("numero", 0)) <= 6:
 						await _use_obj(w, id)
 				check(m.lidos.size() == 6 and Data.registros.size() == 6, "explorando acha os 6 registros secretos do Ato 1 e eles ficam no save")
-				check(m._counter.text.contains("Registros secretos 6/11"), "contador aparece depois de achar (%s)" % m._counter.text)
+				check(m._counter.text.contains("Registros secretos 6/15"), "contador aparece depois de achar (%s)" % m._counter.text)
 				m.lidos.clear()
 				var haste: Node3D = m._nodes["alavanca_beco"].get_node("Haste")
 				await _use_obj(w, "alavanca_beco")
@@ -4938,13 +5044,13 @@ func _run_ato1() -> void:
 			check(m.abertos.has("ponte") and w._cell_at(74, 142 + ILHA_DY) != "#", "ponte desce e libera a vila")
 		if str(st["id"]) == "c5":
 			check(m.abertos.has("porteira_mercado"), "moinho ligado abre a porteira do mercado")
-	check(m.fim, "Atos 1 e 2 concluídos do começo ao fim (%d passos)" % guard)
+	check(m.fim, "Atos 1, 2 e 3 concluídos do começo ao fim (%d passos)" % guard)
 	for gname in m.portoes:
 		if not gname in ["beco", "atalho_porto"]:
 			check(m.abertos.has(gname), "portão %s aberto no fim" % gname)
 	check(m.lidos.is_empty(), "dá pra terminar o ato sem ler nenhum registro")
 	await get_tree().create_timer(6.5).timeout # tempo pro chefe sumir
-	check(w._ended and "ilha1_ato1" in Data.completed, "derrotar o Mestre das Competições conclui os Atos 1 e 2 da Ilha da Fome")
+	check(w._ended and "ilha1_ato1" in Data.completed, "derrotar o Clone do Devorador conclui a Ilha da Fome")
 	check(Data.chapter_unlocked(2), "e libera o próximo capítulo")
 	await _test_mobs_ato1()
 	await _test_golpes_no_alto()
@@ -5090,6 +5196,8 @@ func _test_mobs_ato1() -> void:
 	var n2 := 0
 	var tipos2 := {}
 	for sp in spots:
+		if int(sp["area"]) >= 13:
+			continue # Ato 3 tem teste próprio
 		if int(sp["area"]) >= 6:
 			n2 += int(sp["bando"])
 			tipos2[str(sp["tipo"])] = true
@@ -5186,9 +5294,16 @@ func _test_mobs_ato1() -> void:
 	check(mc._competicoes_special(6.0, Vector3.FORWARD) and mc.attack_name == "armadilha_arena" and mc._marks.size() >= 2, "Armadilha da Arena marca o chão (%d marcas)" % mc._marks.size())
 	mc.state = mc.State.IDLE
 	var na := 0
+	var tempos := []
 	for mk in mc._marks:
 		if Vector2(p.position.x - mk[0].x, p.position.z - mk[0].z).length() <= float(mk[2]) + 0.3:
+			tempos.append(float(mk[1]))
+	tempos.sort()
+	var ultimo := -9.0
+	for t in tempos: # duas marcas a menos de 0,5 s uma da outra: a invulnerabilidade curta do herói segura a segunda
+		if t - ultimo >= 0.5:
 			na += 1
+			ultimo = t
 	for i in 20: # (a física do Mestre está parada no teste: o relógio das marcas anda aqui)
 		mc._island_tick(0.1)
 		await get_tree().create_timer(0.1).timeout
@@ -5217,6 +5332,165 @@ func _test_mobs_ato1() -> void:
 	check(mc.enraged, "Competição Final abaixo de 30% da vida")
 	mc.queue_free()
 	await frames(2)
+	await _test_mobs_ato3(w, p, base, vida_k, un)
+
+## Ato 3: fichas, modelos e habilidades dos 7 monstros do coliseu e do Clone do Devorador (3 fases).
+func _test_mobs_ato3(w: Node, p: Node3D, base: Vector3, vida_k: float, un: float) -> void:
+	var a3 := {"sentinela": [50, 3, 0.14, 6], "escudeiro": [65, 3, 0.22, 3], "arremessador": [40, 3, 0.10, 5], "garcom": [35, 1, 0.08, 8],
+		"carrasco": [75, 4, 0.18, 3], "vigia": [40, 3, 0.08, 5], "campeao_coliseu": [110, 4, 0.23, 6]}
+	var n3 := 0
+	var tipos3 := {}
+	for sp in w.chapter["missao"]["inimigos"]:
+		if a3.has(str(sp["tipo"])):
+			n3 += int(sp["bando"])
+			tipos3[str(sp["tipo"])] = true
+	check(tipos3.size() == 7 and n3 >= 250, "os 7 monstros do guia estão no Ato 3 (%d monstros)" % n3)
+	check(not w.chapter["missao"]["inimigos"].any(func(sp): return int(sp["area"]) == 19), "arena final sem monstros comuns (fica pro Clone)")
+	for k in a3:
+		var f: Array = a3[k]
+		var e: Node3D = w.spawn_enemy(k, base + Vector3(0, 0, -30), 1.0)
+		await frames(1)
+		check(absf(e.max_hp - float(f[0]) * vida_k) < 0.01 and is_equal_approx(float(e.stats["damage"]), float(f[1])) and is_equal_approx(float(e.stats["defesa"]), float(f[2]))
+			and absf(float(e.stats["speed"]) - (1.4 + 0.36 * float(f[3]))) < 0.01, "%s: ficha do guia (vida %d, dano %d, defesa %d%%, vel %d)" % [k, f[0], f[1], int(f[2] * 100), f[3]])
+		check(e._slot.has_model() and str(e._slot.model.scene_file_path).ends_with("/%s.tscn" % k), "%s com o modelo novo em blocos" % k)
+		e.queue_free()
+	await frames(2)
+	# Garçom cura 10% de um aliado, e apanhar interrompe
+	p.position = base + Vector3(0, 0, 25)
+	var g: Node3D = w.spawn_enemy("garcom", base + Vector3(0, 0, -3), 1.0)
+	var ferido: Node3D = w.spawn_enemy("escudeiro", base + Vector3(2, 0, -3), 1.0)
+	await frames(1)
+	g.set_physics_process(false)
+	ferido.set_physics_process(false)
+	ferido.hp = ferido.max_hp * 0.5
+	g._heal_target = ferido
+	g.attack_name = "cura"
+	g._attack()
+	check(absf(ferido.hp - ferido.max_hp * 0.6) < 0.05, "Garçom cura 10%% da vida de um aliado (%.1f de %.1f)" % [ferido.hp, ferido.max_hp])
+	g._start_windup("cura", 1.2)
+	g.take_hit(3.0, Vector3.FORWARD, 0.0, 0, {})
+	check(g.state != g.State.WINDUP, "bater no Garçom enquanto serve interrompe a cura")
+	# Escudeiro: Muralha segura a frente
+	ferido.hp = ferido.max_hp
+	ferido.rotation.y = 0.0 # olha pra -z
+	ferido._start_windup("escudo", 3.0)
+	var hp_f: float = ferido.hp
+	ferido.take_hit(10.0, Vector3(0, 0, 1), 0.0, 0, {}) # golpe vindo da frente
+	var frente: float = hp_f - ferido.hp
+	ferido.hp = hp_f
+	ferido.take_hit(10.0, Vector3(1, 0, 0), 0.0, 0, {}) # pelo lado
+	var lado: float = hp_f - ferido.hp
+	check(frente < lado * 0.4, "Muralha do Escudeiro: de frente quase não entra (%.1f), pelo lado entra (%.1f)" % [frente, lado])
+	g.queue_free()
+	ferido.queue_free()
+	# Carrasco: Corte Pesado 5, ataque lento
+	p.position = base
+	p.hp = 100.0
+	p._invuln = 0.0
+	var c: Node3D = w.spawn_enemy("carrasco", base + Vector3(0, 0, -2.0), 1.0)
+	await frames(1)
+	c.set_physics_process(false)
+	var to_c: Vector3 = p.position - c.position
+	c.rotation.y = atan2(-to_c.x, -to_c.z)
+	c._hurt(p, 1.0)
+	await frames(1)
+	var uc: float = 100.0 - p.hp
+	p.hp = 100.0
+	p._invuln = 0.0
+	c.attack_name = "corte"
+	c._attack()
+	await frames(1)
+	check(float(c.stats["windup"]) >= 1.0 and absf((100.0 - p.hp) - 5.0 * uc) < 0.05, "Carrasco: Corte Pesado de 5, bem lento (%.1f)" % (100.0 - p.hp))
+	c.queue_free()
+	await frames(2)
+	# ---- Clone do Devorador
+	p.position = base
+	p.hp = 100.0
+	p._invuln = 0.0
+	var cl: Node3D = w.spawn_enemy("clone_devorador", base + Vector3(0, 0, -4.0), 1.0)
+	await frames(2)
+	check(cl.is_boss() and absf(cl.max_hp - 600.0 * vida_k) < 0.01 and is_equal_approx(float(cl.stats["damage"]), 8.0) and is_equal_approx(float(cl.stats["defesa"]), 0.22)
+		and absf(float(cl.stats["speed"]) - 3.2) < 0.01, "Clone do Devorador: ficha do guia (vida 600, dano 8, defesa 22%, vel 5)")
+	var alt: float = cl._slot.model.scale.y * 3.19
+	check(alt > 6.5 and alt < 7.6, "Clone do Devorador GIGANTE: %.1f m, bem maior que o Mestre das Competições" % alt)
+	var larg: float = cl._slot.model.scale.x * 3.47
+	check(larg > 6.5, "e GORDO: %.1f m de largura" % larg)
+	var m3: Node3D = cl._slot.model
+	check(m3.find_child("Coroa", true, false).visible and m3.find_child("Oculos", true, false).visible and not m3.find_child("BarrigaBrilho", true, false).visible,
+		"fase 1: disfarçado de campeão, com coroa e óculos escuros")
+	for st3 in ["barrigada", "investida", "vortice", "mandibula", "digestao", "fome_final", "morrer"]:
+		check(cl._slot.has_state(st3), "Clone tem a animação %s" % st3)
+	cl.set_physics_process(false)
+	cl.rotation.y = atan2(-(p.position - cl.position).x, -(p.position - cl.position).z)
+	# Barrigada Sísmica: 5 na área e fica vulnerável
+	cl._leap_to = p.position
+	cl.attack_name = "barrigada"
+	cl._attack()
+	await frames(1)
+	check(absf((100.0 - p.hp) - 5.0 * un) < 0.3 and cl._stun >= 1.4, "Barrigada Sísmica: 5 de dano e fica vulnerável 1,5 s (%.1f)" % (100.0 - p.hp))
+	cl._stun = 0.0
+	# ultimate só uma vez por fase
+	cl._fase_t = 99.0
+	cl.hp = cl.max_hp * 0.7
+	check(cl._clone_special(3.0, Vector3.FORWARD) and cl.attack_name == "fome_absoluta", "Fome Absoluta (ultimate) com aviso longo (%.1f s)" % cl._windup)
+	check(cl._windup >= 2.9 and cl._seguros.size() == 3, "e três círculos seguros marcados")
+	cl.state = cl.State.IDLE
+	cl._cd.clear()
+	cl._clone_special(3.0, Vector3.FORWARD)
+	check(cl.attack_name != "fome_absoluta", "só uma ultimate por fase")
+	cl.state = cl.State.IDLE
+	# fase 2: tira a armadura
+	cl._apply_damage(cl.hp, Color.WHITE)
+	await frames(2)
+	check(cl.fase == 2 and cl._trans_t > 0 and not m3.find_child("Coroa", true, false).visible and not m3.find_child("Oculos", true, false).visible and not m3.find_child("Armadura", true, false).visible, "fase 2: perde a coroa e a armadura (é o Clone!)")
+	check(not cl._clone_special(3.0, Vector3.FORWARD), "na transição ele não ataca")
+	check(get_tree().get_nodes_in_group("food").size() >= 2, "aparecem provisões na arena (Roubo de Provisões)")
+	cl._island_tick(3.2)
+	# Marca do Rival: marca 4 s
+	cl._target = p
+	cl.attack_name = "marca_rival"
+	cl._attack()
+	check(cl._marca_t >= 3.9 and cl._marca_alvo == p and cl._marca_golpe, "Marca do Rival: marca um herói por 4 s")
+	cl._marca_t = 0.0
+	cl._marca_golpe = false
+	# Chuva de Troféus: no máximo 6 por personagem
+	p.hp = 100.0
+	p._invuln = 0.0
+	p.position = base
+	cl._marks.clear()
+	cl.attack_name = "chuva_trofeus"
+	cl._attack()
+	check(cl._marks.size() == 3 and cl._marks.all(func(mk): return mk.size() > 8 and int(mk[8]) == 2), "Chuva de Troféus: círculos marcados, até 2 de 3 por personagem (máx. 6)")
+	cl._marks.clear()
+	# fase 3
+	cl._apply_damage(cl.hp, Color.WHITE)
+	await frames(2)
+	check(cl.fase == 3 and m3.find_child("BarrigaBrilho", true, false).visible, "fase 3: O Glutão Absoluto, a barriga brilha")
+	await get_tree().create_timer(1.7).timeout
+	check(w._sun.light_color.r > w._sun.light_color.b, "e a arena fica avermelhada")
+	cl._island_tick(3.2)
+	# Digestão Explosiva: 7 em volta e fica parado
+	p.position = cl.position + Vector3(0, 0, 3.0)
+	p.hp = 100.0
+	p._invuln = 0.0
+	cl.attack_name = "digestao"
+	cl._attack()
+	await frames(1)
+	check(absf((100.0 - p.hp) - 7.0 * un) < 0.3 and cl._stun >= 1.9, "Digestão Explosiva: 7 em volta e fica parado 2 s (%.1f)" % (100.0 - p.hp))
+	# Forma Final: duas ondas de 5 (fique longe da 1ª, perto da 2ª: no máximo 10)
+	cl._stun = 0.0
+	p.position = cl.position + Vector3(0, 0, 3.0)
+	p.hp = 100.0
+	p._invuln = 0.0
+	cl.attack_name = "fome_final"
+	cl._attack()
+	for i in 25:
+		cl._island_tick(0.1)
+		await get_tree().create_timer(0.1).timeout
+	check(absf((100.0 - p.hp) - 5.0 * un) < 0.3 and cl._stun > 3.0, "Forma Final: duas ondas separadas (parado perto: só a 1ª pega, %.1f) e fica vulnerável" % (100.0 - p.hp))
+	cl.queue_free()
+	await frames(3)
+	w.arena_tingida(false)
 
 ## No alto da colina (y ~ 6 m): marretada no chão, poça de cerveja e bolinha acertam e aparecem no chão certo.
 func _test_golpes_no_alto() -> void:

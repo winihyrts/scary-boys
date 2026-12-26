@@ -139,6 +139,31 @@ const TYPES := {
 	"campeao_arena": {"nome": "Campeão da Arena", "hp": 80.0, "speed": 3.56, "damage": 3.0, "defesa": 0.20, "range": 2.4, "windup": 0.6,
 		"cooldown": 1.6, "radius": 0.8, "scale": 1.6, "color": Color(0.72, 0.5, 0.26), "detail": Color(0.58, 0.08, 0.1),
 		"pesado": true, "elite": true, "arco": 3.0},
+	# ----- Ato 3: O Coliseu do Banquete (fichas do guia; vel = 1,4 + 0,36 × vel do guia)
+	"sentinela": {"nome": "Sentinela do Coliseu", "hp": 50.0, "speed": 3.56, "damage": 3.0, "defesa": 0.14, "range": 2.0, "windup": 0.5,
+		"cooldown": 1.5, "radius": 0.5, "scale": 1.15, "color": Color(0.55, 0.12, 0.12), "detail": Color(0.85, 0.7, 0.3)},
+	"escudeiro": {"nome": "Escudeiro do Banquete", "hp": 65.0, "speed": 2.48, "damage": 3.0, "defesa": 0.22, "range": 1.8, "windup": 0.6,
+		"cooldown": 1.8, "radius": 0.7, "scale": 1.3, "color": Color(0.45, 0.42, 0.4), "detail": Color(0.8, 0.6, 0.2),
+		"pesado": true, "escudo_frontal": 0.2, "escudo_temporario": true},
+	"arremessador": {"nome": "Arremessador de Brasa", "hp": 40.0, "speed": 3.2, "damage": 3.0, "defesa": 0.10, "range": 10.0, "windup": 0.7,
+		"cooldown": 2.6, "radius": 0.5, "scale": 1.1, "color": Color(0.35, 0.22, 0.18), "detail": Color(1.0, 0.45, 0.1),
+		"keep_distance": 6.0, "golpe_nome": "panela"},
+	"garcom": {"nome": "Garçom do Banquete", "hp": 35.0, "speed": 4.28, "damage": 1.0, "defesa": 0.08, "range": 1.5, "windup": 0.4,
+		"cooldown": 1.2, "radius": 0.42, "scale": 1.0, "color": Color(0.92, 0.92, 0.9), "detail": Color(0.1, 0.1, 0.12),
+		"keep_distance": 3.5},
+	"carrasco": {"nome": "Carrasco da Cozinha", "hp": 75.0, "speed": 2.48, "damage": 4.0, "defesa": 0.18, "range": 2.6, "windup": 1.1,
+		"cooldown": 2.4, "radius": 0.8, "scale": 1.45, "color": Color(0.3, 0.26, 0.24), "detail": Color(0.75, 0.1, 0.1),
+		"pesado": true, "arco": 3.0, "golpe_nome": "corte"},
+	"vigia": {"nome": "Vigia das Arquibancadas", "hp": 40.0, "speed": 3.2, "damage": 3.0, "defesa": 0.08, "range": 13.0, "windup": 0.6,
+		"cooldown": 2.6, "radius": 0.45, "scale": 1.05, "color": Color(0.25, 0.25, 0.35), "detail": Color(1.0, 0.25, 0.2),
+		"keep_distance": 7.0, "golpe_nome": "disparo"},
+	"campeao_coliseu": {"nome": "Campeão do Coliseu", "hp": 110.0, "speed": 3.56, "damage": 4.0, "defesa": 0.23, "range": 2.6, "windup": 0.6,
+		"cooldown": 1.7, "radius": 0.85, "scale": 1.7, "color": Color(0.6, 0.12, 0.1), "detail": Color(0.95, 0.8, 0.3),
+		"pesado": true, "elite": true, "arco": 3.0, "escudo_frontal": 0.25, "escudo_temporario": true},
+	# Boss final: o Clone do Devorador. Uma barra só (600), três fases; nas transições a vida trava no limite e ele não bate.
+	"clone_devorador": {"nome": "O Clone do Devorador", "hp": 600.0, "speed": 3.2, "damage": 8.0, "defesa": 0.22, "range": 4.2, "windup": 0.9,
+		"cooldown": 2.2, "radius": 2.4, "scale": 2.6, "color": Color(0.3, 0.12, 0.35), "detail": Color(0.95, 0.75, 0.2),
+		"chefe": true, "clone": true, "escala_modelo": 2.2, "arco": 4.6, "furia_em": -1.0, "furia_texto": ""},
 	# Guardião do Ato 2: Sequência do Campeão, Armadilha da Arena, Golpe do Gladiador, Grito de Incentivo,
 	# Desafio do Mestre e Competição Final (abaixo de 30%: tudo em intervalos menores, mantendo os avisos).
 	"mestre_competicoes": {"nome": "O Mestre das Competições", "hp": 450.0, "speed": 3.2, "damage": 6.0, "defesa": 0.20, "range": 3.4, "windup": 0.7,
@@ -233,6 +258,28 @@ const PANCADA_DANO := 5.0
 const PANCADA_EXPOSTO := 1.1 # parado depois da pancada (na Fúria do Celeiro fica mais)
 const ESCUDO_TEMPO := 2.6
 const BANQUETE_PRATOS := 3 # por personagem, por sequência (no máximo 3 de dano cada)
+# Ato 3
+const ESTOCADA_DANO := 4.0
+const MURALHA_TEMPO := 3.0
+const CORTE_DANO := 5.0
+const DISPARO_DANO := 4.0
+const GARCOM_CURA := 0.10
+const CAMPEAO_COLISEU_INVESTIDA := 6.0
+# Clone do Devorador (fases: 1 até 65%, 2 até 30%, 3 até o fim)
+const CLONE_FASES := [0.65, 0.30]
+const CLONE_TRANSICAO := 3.0
+var fase := 1
+var _trans_t := 0.0
+var _cd := {} # recarga de cada habilidade do clone
+var _ult_usada := false
+var _fase_t := 0.0
+var _marca_t := 0.0 # Desafio do Campeão / Marca do Rival
+var _marca_alvo: Node3D
+var _marca_golpe := false
+var _vortex: Array = [] # [pos, tempo, raio, dano_por_s, tick, dano_feito{}]
+var _roubos := 0
+var _finta_dir := Vector3.ZERO
+var _ondas: Array = [] # ultimate final: [tempo, raio_min, raio_max, dano, centro]
 # Mestre das Competições
 const SEQ_DANO := 2.0 # Sequência do Campeão: três golpes de 2 (até 6)
 const ARENA_DANO := 3.0 # Armadilha da Arena: 3 por ativação, chão marcado
@@ -480,6 +527,10 @@ func _build_body() -> void:
 		_placeholder.visible = false
 		if not own:
 			_slot.model.scale *= float(stats.get("escala_modelo", 1.0))
+		if stats.get("clone", false):
+			var brilho := _slot.model.find_child("BarrigaBrilho", true, false) as Node3D
+			if brilho:
+				brilho.visible = false # só acende na fase 3
 		_overlay = StandardMaterial3D.new()
 		_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_overlay.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -1492,7 +1543,7 @@ func _wounded_ally() -> Node3D:
 func _heal_ally() -> void:
 	if not is_instance_valid(_heal_target) or not _heal_target.is_alive():
 		return
-	var amount: float = _heal_target.max_hp * (0.04 if _heal_target.is_boss() else 0.3)
+	var amount: float = _heal_target.max_hp * (0.04 if _heal_target.is_boss() else (GARCOM_CURA if kind == "garcom" else 0.3))
 	_heal_target.hp = min(_heal_target.max_hp, _heal_target.hp + amount)
 	Net.call_all(world, "fx_text", [_heal_target.position + Vector3.UP * 2.0, "+%d" % int(amount), Color(0.75, 0.4, 1.0)])
 	Net.call_all(world, "fx_named", ["cultista_cura", _heal_target.position, 1.6, Color(0.75, 0.35, 1, 0.8), 0.5])
@@ -1726,7 +1777,7 @@ func _dash_tick(delta: float) -> void:
 		_dash_time = 0
 		charging = false
 		state = State.CHASE
-		if kind in ["chefe", "coveiro", "dono_despensa", "campeao"]:
+		if kind in ["chefe", "coveiro", "dono_despensa", "campeao", "campeao_coliseu", "clone_devorador"]:
 			_stun = BOSS_CHARGE_STUN * (1.5 if hit_wall else 1.0) # bateu na parede: fica tonto mais tempo
 			Net.call_all(world, "fx_named", ["chefe_investida_impacto", position + _dash_dir * radius, 1.5, Color(0.9, 0.8, 0.6), 0.5])
 			if hit_wall:
@@ -1813,6 +1864,11 @@ func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, f
 		if hitter:
 			alert_pack(hitter)
 	aggro = true
+	if kind == "garcom" and state == State.WINDUP and attack_name == "cura" and damage > 0.5:
+		state = State.CHASE # apanhou servindo: a cura é interrompida
+		_heal_target = null
+		_attack_cd = 1.5
+		Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "INTERROMPIDO!", Color(1, 0.9, 0.3)])
 	if disguised:
 		_reveal(null) # bateu no "baú": era o Mímico!
 	# Armadura Assombrada: de frente, o escudo segura quase tudo (ataque pelos lados ou costas!)
@@ -1980,6 +2036,8 @@ func _apply_damage(amount: float, color: Color) -> void:
 			Net.call_all(world, "fx_named", ["monstro_morte", position, radius, stats["color"], 0.45])
 			Net.call_all(world, "fx_text", [position + Vector3.UP * 1.2, "DERRUBADO!", Color(1, 0.85, 0.4)])
 		return
+	if stats.get("clone", false):
+		amount = _clone_limita(amount)
 	if _rec_t > 0:
 		_rec += amount
 	hp = max(0.0, hp - amount)
@@ -2019,6 +2077,8 @@ func _die() -> void:
 		Net.call_all(world, "fx_text", [position + Vector3.UP * 1.5, "Devolveu a comida!", Color(1, 0.8, 0.4)])
 		_sack = ""
 	Net.call_all(self, "_corpse_fx", [])
+	if stats.get("clone", false):
+		Net.call_all(world, "arena_tingida", [false])
 	if stats.has("explode") and not _exploded:
 		# estourou de vez: só fica a poça
 		Net.call_all(world, "add_zone", ["pus", position, PUS_RAIO, PUS_TIME, 1.0])
@@ -2178,7 +2238,8 @@ func _frenzy_visible() -> bool:
 # =====================================================================
 
 const ISLAND_KINDS := ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico",
-	"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao", "campeao_arena", "dono_despensa", "mestre_competicoes"]
+	"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao", "campeao_arena", "dono_despensa", "mestre_competicoes",
+	"sentinela", "escudeiro", "arremessador", "garcom", "carrasco", "vigia", "campeao_coliseu", "clone_devorador"]
 
 ## Multiplicador de dano: Faminto que comeu, matilha, Incentivo do Apoiador e duelo do Desafiador.
 func _power_vs(t: Node3D) -> float:
@@ -2213,6 +2274,8 @@ func _island_speed() -> float:
 
 ## Timers, marcas no chão (pratos, pães), guarda, armadilhas e duelo.
 func _island_tick(delta: float) -> void:
+	if stats.get("clone", false):
+		_clone_tick(delta)
 	if stats.get("competicoes", false):
 		var k := 1.6 if enraged else 1.0 # Competição Final: tudo volta mais rápido
 		_armadilha_cd -= delta * k
@@ -2245,8 +2308,8 @@ func _island_tick(delta: float) -> void:
 			for p in get_tree().get_nodes_in_group("players"):
 				if not p.downed and not p.rolling and Vector2(p.position.x - m[0].x, p.position.z - m[0].z).length() <= m[2] + 0.3 \
 						and absf(p.position.y - m[0].y) < 2.5:
-					if m.size() > 7: # prato do banquete: no máximo 3 por personagem na sequência
-						if int(_rain_hits.get(p.peer_id, 0)) >= BANQUETE_PRATOS:
+					if m.size() > 7: # prato do banquete: no máximo 3 por personagem na sequência (troféus/comida do clone: 2)
+						if int(_rain_hits.get(p.peer_id, 0)) >= (int(m[8]) if m.size() > 8 else BANQUETE_PRATOS):
 							continue
 						_rain_hits[p.peer_id] = int(_rain_hits.get(p.peer_id, 0)) + 1
 					_hurt(p, m[3])
@@ -2271,11 +2334,13 @@ func _island_tick(delta: float) -> void:
 	aura = 3 if _duel_time > 0 else (1 if _buffed > 0 else (2 if _fed > 0 else 0))
 
 ## Marca no chão que explode depois de um tempo (prato, pão).
-func _add_mark(pos: Vector3, delay: float, raio: float, dmg: float, warn: String, boom: String, color: Color, slow := 0.0, banquete := false) -> void:
+func _add_mark(pos: Vector3, delay: float, raio: float, dmg: float, warn: String, boom: String, color: Color, slow := 0.0, banquete := false, limite := 0) -> void:
 	pos.y = world.ground_y(pos) # no alto do morro a marca fica no chão do morro
 	var m := [pos, delay, raio, dmg, boom, color, slow]
 	if banquete:
 		m.append(true)
+		if limite > 0:
+			m.append(limite)
 	_marks.append(m)
 	Net.call_all(world, "fx_named", [warn, pos, raio, Color(color.r, color.g, color.b, 0.5), delay])
 
@@ -2417,6 +2482,31 @@ func _island_special(dist: float, dir: Vector3) -> bool:
 			return _mestre_special(dist, dir)
 		"mestre_competicoes":
 			return _competicoes_special(dist, dir)
+		"clone_devorador":
+			return _clone_special(dist, dir)
+		"sentinela":
+			if dist > 2.2 and dist < 5.5 and randf() < 0.05:
+				_dash_dir = dir
+				_start_windup("estocada", 0.7) # Estocada de Guarda, com aviso
+				Net.call_all(self, "_fx_dash_line", [dir, 12.0 * 0.28 + 1.2, 0.8, 0.7])
+				return true
+		"escudeiro", "campeao_coliseu":
+			if kind == "campeao_coliseu" and dist > 4.5 and dist < 11.0 and randf() < 0.05:
+				_dash_dir = dir
+				_start_windup("investida", 0.8)
+				Net.call_all(self, "_fx_dash_line", [dir, 12.0 * 0.6 + 1.5, 1.6, 0.8])
+				return true
+			if dist < 6.0 and randf() < (0.03 if kind == "escudeiro" else 0.02):
+				_start_windup("escudo", MURALHA_TEMPO) # Muralha: protege a frente por alguns segundos
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 2.6, "MURALHA! Ataque pelos lados!", Color(0.6, 0.9, 1.0)])
+				return true
+		"garcom":
+			var hurt := _wounded_ally()
+			if hurt and randf() < 0.08:
+				_heal_target = hurt
+				_start_windup("cura", 1.2) # interrompível: bata nele enquanto serve
+				Net.call_all(world, "fx_named", ["cultista_cura", hurt.position, 1.6, Color(0.5, 1.0, 0.6, 0.7), _windup])
+				return true
 		"guardiao_despensa":
 			if _guard_broken <= 0 and dist > 3.0 and dist < 7.5 and randf() < (0.3 if is_boss() else 0.04):
 				_dash_dir = dir
@@ -2490,6 +2580,10 @@ func _island_attack() -> bool:
 				_combo = 2 # depois da investida emenda golpes rápidos
 			elif kind == "campeao_arena":
 				_start_dash(11.0, 0.6, stats["damage"] * 2.0) # elite: investida mais curta que a do chefe antigo
+			elif kind == "campeao_coliseu":
+				_start_dash(12.0, 0.6, CAMPEAO_COLISEU_INVESTIDA)
+			elif kind == "clone_devorador":
+				_start_dash(15.0, 0.9, 5.0) # Investida Competitiva: 5 de dano; depois demora pra se virar
 			else:
 				_start_dash(BOSS_CHARGE_SPEED * (1.15 if enraged else 1.0), BOSS_CHARGE_TIME, BOSS_CHARGE_DAMAGE + 2.0)
 			return true
@@ -2541,6 +2635,33 @@ func _island_attack() -> bool:
 			_reforcos += n
 			_reforco_cd = 13.0 if not enraged else 10.0
 			Net.call_all(world, "fx_text", [position + Vector3.UP * 3.4, "REFORÇO DA COZINHA!", Color(1, 0.75, 0.35)])
+			return true
+		"barrigada", "vortice", "desafio_campeao", "fome_absoluta", "marca_rival", "roubo", "finta", "finta_real", "chuva_trofeus", \
+				"fome_evoluida", "mandibula", "ruptura", "banquete_explosivo", "digestao", "fome_final", "soco_clone":
+			_clone_attack(attack_name)
+			return true
+		"estocada":
+			_start_dash(12.0, 0.28, ESTOCADA_DANO)
+			return true
+		"corte":
+			_arc_hit(stats["arco"], CORTE_DANO)
+			Net.call_all(world, "shake", [0.2, position])
+			return true
+		"panela":
+			if is_instance_valid(_target):
+				var to: Vector3 = _target.position
+				_add_mark(to, 0.9, 1.5, 2.0, "pao_aviso", "pao_explosao", Color(1, 0.45, 0.1))
+				_add_mark(to, 1.9, 1.5, 1.0, "pao_aviso", "pao_explosao", Color(1, 0.35, 0.05)) # brasa: 1 por segundo, até 2 s
+				_add_mark(to, 2.9, 1.5, 1.0, "pao_aviso", "pao_explosao", Color(1, 0.35, 0.05))
+				Net.call_all(world, "lob_fx", [position + Vector3.UP * 1.6, to, 0.9, "lanterna", Color(1, 0.5, 0.15)])
+			return true
+		"disparo":
+			if is_instance_valid(_target):
+				_add_mark(_target.position, 1.0, 1.1, DISPARO_DANO, "desafio_marca", "pao_explosao", Color(1, 0.2, 0.15))
+				Net.call_all(world, "lob_fx", [position + Vector3.UP * 1.8, _target.position, 1.0, "flecha", Color(1, 0.3, 0.2)])
+			return true
+		"cura":
+			_heal_ally()
 			return true
 		"sequencia":
 			_arc_hit(stats["range"], SEQ_DANO)
@@ -2722,6 +2843,366 @@ func _mestre_special(dist: float, dir: Vector3) -> bool:
 		Net.call_all(world, "fx_named", ["cozinheiro_chuva", position, 2.4, Color(1, 0.9, 0.8, 0.7), _windup])
 		return true
 	return false
+
+# ======================================================================
+# Clone do Devorador — boss final (3 fases, uma barra só)
+# ======================================================================
+
+## Vida trava no limite da fase (um golpe não pula a fase); na transição ele não toma dano.
+func _clone_limita(amount: float) -> float:
+	if _trans_t > 0:
+		return 0.0
+	if fase <= CLONE_FASES.size():
+		var limite: float = max_hp * float(CLONE_FASES[fase - 1])
+		if hp - amount <= limite:
+			amount = maxf(0.0, hp - limite)
+			_clone_transicao.call_deferred()
+	return amount
+
+func _clone_transicao() -> void:
+	if _trans_t > 0 or fase > CLONE_FASES.size():
+		return
+	fase += 1
+	_trans_t = CLONE_TRANSICAO
+	_ult_usada = false
+	_fase_t = 0.0
+	_cd.clear()
+	_marca_t = 0.0
+	_vortex.clear()
+	_ondas.clear()
+	_marks.clear()
+	state = State.IDLE
+	charging = false
+	_dash_time = 0.0
+	_stun = CLONE_TRANSICAO
+	var txt := "O CAMPEÃO TIRA A COROA... É UMA CÓPIA DO DEVORADOR!" if fase == 2 else "O CLONE PERDE O CONTROLE: O GLUTÃO ABSOLUTO!"
+	Net.call_all(world, "show_toast", [txt, 3.5])
+	Net.call_all(self, "_clone_visual", [fase])
+	Net.call_all(world, "fx_named", ["chefe_furia", position, 5.0, Color(0.8, 0.2, 1.0, 0.8) if fase == 2 else Color(1, 0.15, 0.1, 0.8), 0.9])
+	Net.call_all(world, "shake", [0.6, position])
+	if fase == 2:
+		_spawn_provisoes()
+	enraged = fase == 3
+
+## Visual de cada fase: 1 armadura + coroa + óculos; 2 sem armadura (é o Devorador!); 3 a barriga brilha e ele cresce.
+@rpc("authority", "reliable")
+func _clone_visual(f: int) -> void:
+	fase = f
+	if _slot == null or not _slot.has_model():
+		return
+	var m: Node3D = _slot.model
+	for nome in ["Armadura", "Coroa", "Ombreiras", "Capa", "Oculos"]:
+		var n := m.find_child(nome, true, false) as Node3D
+		if n:
+			n.visible = f == 1
+	var brilho := m.find_child("BarrigaBrilho", true, false) as Node3D
+	if brilho:
+		brilho.visible = f == 3
+	if f == 3:
+		create_tween().tween_property(m, "scale", m.scale * 1.15, 1.2).set_trans(Tween.TRANS_ELASTIC)
+	if world and world.has_method("arena_tingida") and multiplayer.is_server():
+		Net.call_all(world, "arena_tingida", [f == 3])
+
+## Roubo de Provisões: duas provisões aparecem na arena na fase 2 (pegue antes dele!).
+func _spawn_provisoes() -> void:
+	for i in 2:
+		var p := position + Vector3.FORWARD.rotated(Vector3.UP, PI * i + 0.8) * 9.0
+		var cell := Vector2i(floori(p.x / world.CELL), floori(p.z / world.CELL))
+		if world._cell_at(cell.x, cell.y) in ["#", "P", "W"]:
+			p = position + Vector3(4.0 - 8.0 * i, 0, 3.0)
+		world.spawn_pickup("pizza", p)
+
+func _clone_tick(delta: float) -> void:
+	for k in _cd.keys():
+		_cd[k] = float(_cd[k]) - delta
+	if _trans_t > 0:
+		_trans_t -= delta
+		return
+	_fase_t += delta
+	# marca (Desafio do Campeão / Marca do Rival)
+	if _marca_t > 0:
+		_marca_t -= delta
+		if is_instance_valid(_marca_alvo):
+			_target = _marca_alvo
+			if int(_marca_t * 2.0) != int((_marca_t + delta) * 2.0):
+				Net.call_all(world, "fx_named", ["desafio_marca", _marca_alvo.position, 1.0, Color(1, 0.25, 0.2, 0.85), 0.5])
+		if _marca_t <= 0 and _marca_golpe and is_instance_valid(_marca_alvo) and not _marca_alvo.downed and _stun <= 0:
+			_marca_golpe = false # o golpe anunciado: salta no marcado (5 se acertar)
+			_leap_to = Vector3(_marca_alvo.position.x, 0, _marca_alvo.position.z)
+			_leap_to.y = world.ground_y(_leap_to)
+			_start_windup("barrigada", 0.8)
+			_cd["barrigada"] = maxf(float(_cd.get("barrigada", 0.0)), 4.0)
+			Net.call_all(world, "fx_named", ["chefe_aviso", _leap_to, 2.4, Color(1, 0.15, 0.1, 0.55), _windup])
+	# vórtices: puxam devagar e machucam quem fica (máx. 3 por personagem)
+	for v in _vortex:
+		v[1] -= delta
+		v[4] -= delta
+		var pux := 2.2 if v[3] > 0 else 3.4
+		for p in get_tree().get_nodes_in_group("players"):
+			if p.downed:
+				continue
+			var to: Vector3 = v[0] - p.position
+			to.y = 0
+			if to.length() <= v[2] and to.length() > 0.4 and int(v[1] * 8.0) != int((v[1] + delta) * 8.0):
+				Net.call_peer(p, p.peer_id, "vortex_pull", [v[0], pux])
+				if v[4] <= 0 and v[3] > 0 and int(v[5].get(p.peer_id, 0)) < 3:
+					v[5][p.peer_id] = int(v[5].get(p.peer_id, 0)) + 1
+					_hurt(p, v[3])
+		if v[4] <= 0:
+			v[4] = 1.0
+		if v[1] <= 0 and v.size() > 6: # Fome Absoluta Evoluída: depois de puxar, explode
+			_burst(v[0], v[6], 8.0, 0.0)
+			_stun = 3.0
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 6.0, "VULNERÁVEL!", Color(1, 0.9, 0.3)])
+	_vortex = _vortex.filter(func(v): return v[1] > 0)
+	# ondas da ultimate final
+	for o in _ondas:
+		o[0] -= delta
+		if o[0] <= 0:
+			for p in get_tree().get_nodes_in_group("players"):
+				var d: float = Vector2(p.position.x - o[4].x, p.position.z - o[4].z).length()
+				if not p.downed and not p.rolling and d >= o[1] and d <= o[2]:
+					_hurt(p, o[3])
+			Net.call_all(world, "fx_named", ["mestre_pancada", o[4], o[2], Color(1, 0.3, 0.6, 0.95), 0.6])
+			Net.call_all(world, "shake", [0.5, o[4]])
+	_ondas = _ondas.filter(func(o): return o[0] > 0)
+
+## Explosão em volta de um ponto (raio), com um furo no meio opcional.
+func _burst(c: Vector3, raio: float, dmg: float, furo: float) -> void:
+	for p in get_tree().get_nodes_in_group("players"):
+		var d: float = Vector2(p.position.x - c.x, p.position.z - c.z).length()
+		if not p.downed and not p.rolling and d <= raio + 0.3 and d >= furo:
+			_hurt(p, dmg)
+	for a in get_tree().get_nodes_in_group("allies"):
+		if a.targetable() and a.position.distance_to(c) <= raio:
+			a.take_damage_host(dmg)
+	Net.call_all(world, "fx_named", ["mestre_pancada", c, raio, Color(0.9, 0.3, 1.0, 0.95), 0.6])
+	Net.call_all(world, "shake", [0.5, c])
+
+func _pronto(k: String) -> bool:
+	return float(_cd.get(k, 0.0)) <= 0.0
+
+func _clone_special(dist: float, dir: Vector3) -> bool:
+	if _trans_t > 0 or _stun > 0:
+		return false
+	var alvo: Node3D = _target
+	match fase:
+		1:
+			if not _ult_usada and _fase_t > 14.0 and hp < max_hp * 0.8:
+				return _ult("fome_absoluta", 3.0)
+			if _pronto("desafio_campeao") and is_instance_valid(alvo) and not alvo.is_in_group("allies"):
+				_cd["desafio_campeao"] = 20.0
+				_start_windup("desafio_campeao", 0.6)
+				return true
+			if _pronto("barrigada") and dist <= 11.0 and is_instance_valid(alvo):
+				_cd["barrigada"] = 10.0
+				_leap_to = Vector3(alvo.position.x, 0, alvo.position.z)
+				_leap_to.y = world.ground_y(_leap_to)
+				_start_windup("barrigada", 1.2)
+				Net.call_all(world, "fx_named", ["chefe_aviso", _leap_to, 3.2, Color(1, 0.15, 0.1, 0.55), _windup])
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 6.0, "BARRIGADA SÍSMICA!", Color(1, 0.6, 0.3)])
+				return true
+			if _pronto("investida") and dist > 4.5:
+				_cd["investida"] = 12.0
+				_dash_dir = dir
+				_start_windup("investida", 1.0)
+				Net.call_all(self, "_fx_dash_line", [dir, 15.0 * 0.9 + 2.0, 3.0, _windup])
+				return true
+			if _pronto("vortice") and is_instance_valid(alvo):
+				_cd["vortice"] = 16.0
+				_leap_to = Vector3(alvo.position.x, 0, alvo.position.z)
+				_start_windup("vortice", 1.0)
+				Net.call_all(world, "fx_named", ["apoiador_incentivo_aviso", _leap_to, 3.5, Color(0.6, 0.2, 1.0, 0.55), _windup])
+				return true
+		2:
+			if not _ult_usada and _fase_t > 12.0:
+				return _ult("fome_evoluida", 1.2)
+			if _roubos < 2 and _pronto("roubo"):
+				var comida := _foods_near(30.0)
+				if comida:
+					_cd["roubo"] = 6.0
+					_food = comida
+					_start_windup("roubo", 0.8)
+					Net.call_all(world, "fx_text", [position + Vector3.UP * 6.0, "ROUBO DE PROVISÕES! Pegue antes dele!", Color(1, 0.8, 0.3)])
+					return true
+			if _pronto("marca_rival") and is_instance_valid(alvo) and not alvo.is_in_group("allies"):
+				_cd["marca_rival"] = 14.0
+				_start_windup("marca_rival", 0.5)
+				return true
+			if _pronto("finta") and dist <= 5.0:
+				_cd["finta"] = 12.0
+				_finta_dir = dir.rotated(Vector3.UP, PI / 2.0 * (1.0 if randf() < 0.5 else -1.0))
+				_start_windup("finta", 0.7)
+				Net.call_all(world, "fx_named", ["gladiador_golpe", position + _finta_dir * 2.0, 3.2, Color(1, 0.9, 0.2, 0.45), _windup])
+				return true
+			if _pronto("chuva_trofeus"):
+				_cd["chuva_trofeus"] = 15.0
+				_start_windup("chuva_trofeus", 0.8)
+				return true
+		3:
+			if not _ult_usada and _fase_t > 10.0:
+				return _ult("fome_final", 3.0)
+			if _pronto("digestao") and dist <= 6.0:
+				_cd["digestao"] = 16.0
+				_start_windup("digestao", 2.5) # a barriga brilha
+				Net.call_all(world, "fx_named", ["chefe_aviso", position, 5.5, Color(1, 0.2, 0.6, 0.55), _windup])
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 7.0, "DIGESTÃO EXPLOSIVA! Corra!", Color(1, 0.4, 0.6)])
+				return true
+			if _pronto("mandibula") and dist <= 5.0:
+				_cd["mandibula"] = 8.0
+				_start_windup("mandibula", 0.9)
+				Net.call_all(world, "fx_named", ["gladiador_golpe", position + dir * 2.0, 4.2, Color(1, 0.1, 0.1, 0.55), _windup])
+				return true
+			if _pronto("ruptura"):
+				_cd["ruptura"] = 12.0
+				_dash_dir = dir
+				_start_windup("ruptura", 1.1)
+				Net.call_all(self, "_fx_line", [dir, 16.0, 2.4, _windup, Color(1, 0.4, 0.1, 0.5), false])
+				return true
+			if _pronto("banquete_explosivo"):
+				_cd["banquete_explosivo"] = 13.0
+				_start_windup("banquete_explosivo", 0.7)
+				return true
+	if dist <= stats["range"] + 0.5:
+		_start_windup("soco_clone", stats["windup"])
+		Net.call_all(world, "fx_named", ["gladiador_golpe", position + dir * 1.5, stats["arco"], Color(1, 0.2, 0.1, 0.5), _windup])
+		return true
+	return false
+
+## Ultimates: no máximo uma por fase, sempre bem avisadas e com regiões seguras.
+func _ult(nome: String, aviso: float) -> bool:
+	_ult_usada = true
+	_start_windup(nome, aviso)
+	_windup = aviso # a fúria não encurta o aviso da ultimate
+	match nome:
+		"fome_absoluta":
+			# onda grande em volta; três círculos seguros marcados
+			_safe_spots()
+			Net.call_all(world, "fx_named", ["chefe_aviso", position, 11.0, Color(1, 0.1, 0.1, 0.4), aviso])
+			Net.call_all(world, "show_toast", ["FOME ABSOLUTA! Entre num círculo dourado!", 3.0])
+		"fome_evoluida":
+			Net.call_all(world, "show_toast", ["FOME ABSOLUTA EVOLUÍDA! Fuja do vórtice antes da explosão!", 3.0])
+		"fome_final":
+			Net.call_all(world, "show_toast", ["FOME ABSOLUTA — FORMA FINAL! Duas ondas: fique longe, depois chegue perto!", 3.5])
+			Net.call_all(world, "fx_named", ["chefe_aviso", position, 6.0, Color(1, 0.1, 0.4, 0.45), aviso])
+	return true
+
+var _seguros: Array = []
+func _safe_spots() -> void:
+	_seguros.clear()
+	for i in 3:
+		var p := position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0 + randf()) * 7.0
+		p.y = world.ground_y(p)
+		_seguros.append(p)
+		Net.call_all(world, "fx_named", ["apoiador_incentivo_aviso", p, 2.2, Color(1, 0.85, 0.2, 0.7), 3.0])
+
+func _clone_attack(nome: String) -> void:
+	match nome:
+		"soco_clone":
+			_arc_hit(stats["arco"], stats["damage"])
+			Net.call_all(world, "shake", [0.25, position])
+		"barrigada":
+			# salta e cai de barriga: 5 na área marcada, depois fica vulnerável
+			var de := position
+			position = Vector3(_leap_to.x, world.ground_y(_leap_to), _leap_to.z)
+			Net.call_all(world, "lob_fx", [de + Vector3.UP * 3.0, position, 0.35, "poof", Color(0.6, 0.4, 0.3)])
+			_burst(position, 3.2, 5.0, 0.0)
+			_stun = 1.5
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 6.0, "VULNERÁVEL!", Color(1, 0.9, 0.3)])
+		"vortice":
+			_vortex.append([_leap_to, 3.0, 3.5, 1.0, 1.0, {}])
+			Net.call_all(world, "fx_named", ["apoiador_incentivo", _leap_to, 3.5, Color(0.6, 0.2, 1.0, 0.8), 3.0])
+		"desafio_campeao", "marca_rival":
+			_marca_alvo = _target
+			_marca_t = 5.0 if nome == "desafio_campeao" else 4.0
+			_marca_golpe = nome == "marca_rival"
+			var solo := get_tree().get_nodes_in_group("players").size() <= 1
+			var txt := ("DESAFIO DO CAMPEÃO! " if nome == "desafio_campeao" else "MARCA DO RIVAL! ") + ("O próximo ataque vem em você!" if solo else "Ele escolheu um alvo!")
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 6.5, txt, Color(1, 0.3, 0.25)])
+		"fome_absoluta":
+			for p in get_tree().get_nodes_in_group("players"):
+				if p.downed or p.rolling or p.position.distance_to(position) > 11.3:
+					continue
+				var salvo := _seguros.any(func(sp): return Vector2(p.position.x - sp.x, p.position.z - sp.z).length() <= 2.5)
+				if not salvo:
+					_hurt(p, 7.0)
+			Net.call_all(world, "fx_named", ["mestre_pancada", position, 11.0, Color(1, 0.3, 0.2, 0.95), 0.7])
+			Net.call_all(world, "shake", [0.7, position])
+			_stun = 3.0
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 6.0, "VULNERÁVEL!", Color(1, 0.9, 0.3)])
+		"roubo":
+			if is_instance_valid(_food):
+				var dest: Vector3 = _food.position
+				Net.call_all(world, "lob_fx", [position + Vector3.UP * 3.0, dest, 0.4, "poof", Color(0.6, 0.4, 0.3)])
+				position = Vector3(dest.x, world.ground_y(dest), dest.z) + (position - dest).normalized() * 1.5
+				_food.queue_free()
+				_food = null
+				_roubos += 1
+				var cura := 6.0 * max_hp / 600.0
+				hp = minf(max_hp, hp + cura)
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 6.0, "+%d (comeu a provisão!)" % int(cura), Color(0.4, 1.0, 0.4)])
+		"finta":
+			# a direção falsa já foi mostrada: agora a real (pro herói)
+			var real := -global_transform.basis.z
+			if is_instance_valid(_target):
+				real = (_target.position - position)
+				real.y = 0
+				real = real.normalized()
+			_finta_dir = real
+			rotation.y = atan2(-real.x, -real.z)
+			_start_windup("finta_real", 0.6)
+			Net.call_all(world, "fx_named", ["gladiador_golpe", position + real * 2.0, 3.2, Color(1, 0.1, 0.1, 0.6), 0.6])
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 6.0, "FINTA!", Color(1, 0.5, 0.3)])
+		"finta_real":
+			_arc_hit(3.4, 5.0)
+			_stun = 1.0
+		"chuva_trofeus":
+			_rain_hits.clear()
+			for p in get_tree().get_nodes_in_group("players"):
+				if p.downed or p.position.distance_to(position) > 22.0:
+					continue
+				for i in 3:
+					var off := Vector3.ZERO if i == 0 else Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))
+					var t := Vector3(p.position.x, 0, p.position.z) + off
+					_add_mark(t, 1.0 + 0.35 * i, 1.3, 3.0, "prato_aviso", "prato_quebra", Color(1, 0.85, 0.3), 0.0, true, 2)
+					Net.call_all(world, "lob_fx", [position + Vector3.UP * 6.0, t, 1.0 + 0.35 * i, "prato", Color(1, 0.85, 0.3)])
+		"fome_evoluida":
+			_vortex.append([position, 2.0, 7.0, 0.0, 1.0, {}, 6.0]) # puxa 2 s (sem dano) e explode 8
+			Net.call_all(world, "fx_named", ["chefe_aviso", position, 6.0, Color(0.8, 0.1, 1.0, 0.5), 2.0])
+		"mandibula":
+			_arc_hit(4.2, 6.0)
+			_stun = 1.0
+		"ruptura":
+			var d := _dash_dir
+			for p in get_tree().get_nodes_in_group("players"):
+				var to: Vector3 = p.position - position
+				to.y = 0
+				var ao_longo := to.dot(d)
+				var lado := (to - d * ao_longo).length()
+				if not p.downed and not p.rolling and ao_longo > 0 and ao_longo < 16.0 and lado < 1.5:
+					_hurt(p, 6.0)
+			for i in 6:
+				Net.call_all(world, "fx_named", ["mestre_pancada", position + d * (2.0 + i * 2.6), 1.4, Color(1, 0.45, 0.1, 0.9), 0.5])
+			Net.call_all(world, "shake", [0.45, position])
+		"banquete_explosivo":
+			_rain_hits.clear()
+			for p in get_tree().get_nodes_in_group("players"):
+				if p.downed or p.position.distance_to(position) > 22.0:
+					continue
+				for i in 3:
+					var off := Vector3.ZERO if i == 0 else Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))
+					var t := Vector3(p.position.x, 0, p.position.z) + off
+					_add_mark(t, 1.1 + 0.3 * i, 1.5, 4.0, "pao_aviso", "pao_explosao", Color(1, 0.3, 0.6), 0.0, true, 2)
+					Net.call_all(world, "lob_fx", [position + Vector3.UP * 5.0, t, 1.1 + 0.3 * i, "pizza", Color(1, 0.5, 0.3)])
+		"digestao":
+			_burst(position, 5.5, 7.0, 0.0)
+			_stun = 2.0
+		"fome_final":
+			# duas ondas separadas: 1ª perto (fique longe), 2ª longe (chegue perto)
+			_ondas.append([0.1, 0.0, 6.0, 5.0, position])
+			_ondas.append([1.8, 6.0, 14.0, 5.0, position])
+			Net.call_all(world, "fx_named", ["chefe_aviso", position, 14.0, Color(1, 0.6, 0.1, 0.35), 1.8])
+			_stun = 4.0 + 1.8
 
 ## Mestre das Competições: Grito de Incentivo, Desafio, Armadilha da Arena, Golpe do Gladiador ou a Sequência do Campeão.
 func _competicoes_special(dist: float, dir: Vector3) -> bool:

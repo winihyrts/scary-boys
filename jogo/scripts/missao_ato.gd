@@ -582,7 +582,7 @@ func interact() -> void:
 		"registro":
 			var novo := not Data.tem_registro(id)
 			Data.marcar_registro(id)
-			_read(str(o["nome"]), "Registro secreto %d de 6 · %s%s" % [int(o.get("numero", 0)), str(o.get("local", "")), "  ·  NOVO!" if novo else ""], str(o["texto"]))
+			_read(str(o["nome"]), "Registro secreto %d de %d · %s%s" % [int(o.get("numero", 0)), objs.values().filter(func(r): return str(r["tipo"]) == "registro").size(), str(o.get("local", "")), "  ·  NOVO!" if novo else ""], str(o["texto"]))
 		"deco_texto":
 			_read(str(o["nome"]), "", str(o["texto"]))
 			return
@@ -657,7 +657,7 @@ func _request(id: String) -> void:
 			msg = str(o.get("texto", ""))
 		"espantalho":
 			if etapa_de[id] != step:
-				Net.call_peer(self, who, "_feedback", ["Um espantalho velho, virado de costas pro moinho...", "", false])
+				Net.call_peer(self, who, "_feedback", ["Uma estátua pesada. Ainda não dá pra saber pra onde ela deveria olhar..." if str(o.get("visual", "")) == "estatua" else "Um espantalho velho, virado de costas pro moinho...", "", false])
 				return
 			var d := (giro(id) + 1) % 4
 			feito["giro:" + id] = d
@@ -667,7 +667,7 @@ func _request(id: String) -> void:
 					certos += 1
 			msg = "O espantalho range e gira. (%d de %d olhando pro moinho)" % [certos, _objs_of_step(step).size()]
 			if certos == _objs_of_step(step).size():
-				msg = "Os três espantalhos encaram o moinho. Lá no alto, a trava do eixo solta com um estalo!"
+				msg = str(etapas[step].get("fim", "Os três espantalhos encaram o moinho. Lá no alto, a trava do eixo solta com um estalo!"))
 		"lampiao", "sino":
 			var st: Dictionary = etapas[etapa_de[id]]
 			var sino := tipo == "sino"
@@ -680,10 +680,10 @@ func _request(id: String) -> void:
 			var ordem: Array = st["ordem"]
 			if str(ordem[seq.size() - 1]) != id:
 				seq.clear()
-				msg = "O som se perde... essa não era a ordem certa." if sino else "Os lampiões se apagam... essa não era a ordem certa."
+				msg = str(st.get("erro", "O som se perde... essa não era a ordem certa." if sino else "Os lampiões se apagam... essa não era a ordem certa."))
 			elif seq.size() == ordem.size():
 				feito[str(st["id"])] = true
-				msg = "Os três sinos ecoam pela vila. A porta da adega destranca!" if sino else "Os quatro lampiões brilham juntos. Um mecanismo estala no portão dos fundos!"
+				msg = str(st.get("fim", "Os três sinos ecoam pela vila. A porta da adega destranca!" if sino else "Os quatro lampiões brilham juntos. Um mecanismo estala no portão dos fundos!"))
 			else:
 				msg = "%s: %s (%d/%d)." % [str(o["nome"]), "Blém!" if sino else "aceso", seq.size(), ordem.size()]
 			if sino:

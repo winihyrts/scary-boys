@@ -687,16 +687,25 @@ func acender_farol(com_fantasma: bool) -> void:
 	tw.tween_interval(1.4)
 	tw.tween_callback(_fantasma_do_mar)
 
-## Onde o fantasma aparece: no mar, do lado de fora da ilha mais perto do farol.
+## Onde o fantasma aparece: no mar aberto mais perto do farol (procura nas 4 direções o primeiro trecho largo de mar).
 func ponto_fantasma() -> Vector3:
-	var fx := _farol_base.x
-	var fz := _farol_base.z
-	var w := float(str(rows[0]).length()) * CELL if rows.size() > 0 else fx
-	var h := float(rows.size()) * CELL
-	var opts := [[w - fx, Vector3(1, 0, 0)], [fx, Vector3(-1, 0, 0)], [fz, Vector3(0, 0, -1)], [h - fz, Vector3(0, 0, 1)]]
-	opts.sort_custom(func(a, b): return a[0] < b[0])
-	var d: Vector3 = opts[0][1]
-	return Vector3(fx, 0, fz) + d * (float(opts[0][0]) + 26.0)
+	var fc := Vector2i(floori(_farol_base.x / CELL), floori(_farol_base.z / CELL))
+	var best := Vector3(_farol_base.x + 60.0, 0, _farol_base.z)
+	var best_d := 1e9
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		var c := fc
+		var run := 0
+		for i in 160:
+			c += d
+			var ch := _at(c.x, c.y)
+			run = run + 1 if (ch == "~" or ch == "") else 0
+			if run >= 8: # 8 células seguidas de mar aberto
+				var dist := float(i) * CELL
+				if dist < best_d:
+					best_d = dist
+					best = Vector3(_farol_base.x, 0, _farol_base.z) + Vector3(d.x, 0, d.y) * (dist + 14.0)
+				break
+	return best
 
 var fantasma: Node3D
 ## Easter egg: um fantasma gigante (uns 30 m) sobe do mar, olha pra ilha, ergue os braços, geme e afunda de novo.

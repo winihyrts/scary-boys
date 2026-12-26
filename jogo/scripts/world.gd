@@ -292,6 +292,19 @@ func _build_environment() -> void:
 	add_child(sun)
 	_sun = sun
 
+## Fase final do Clone do Devorador: a arena fica avermelhada e roxa (e volta ao normal quando ele cai).
+var _tinta_orig := {}
+@rpc("any_peer", "reliable")
+func arena_tingida(on: bool) -> void:
+	if _env_res == null or _sun == null:
+		return
+	if _tinta_orig.is_empty():
+		_tinta_orig = {"luz": _env_res.ambient_light_color, "sol": _sun.light_color, "neblina": _env_res.fog_light_color}
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_env_res, "ambient_light_color", Color(0.85, 0.35, 0.55) if on else _tinta_orig["luz"], 1.5)
+	tw.tween_property(_sun, "light_color", Color(1.0, 0.45, 0.5) if on else _tinta_orig["sol"], 1.5)
+	tw.tween_property(_env_res, "fog_light_color", Color(0.25, 0.04, 0.12) if on else _tinta_orig["neblina"], 1.5)
+
 func _build_level() -> void:
 	if terreno != "":
 		_build_terrain()

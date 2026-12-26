@@ -1107,6 +1107,16 @@ func apply_pull(center: Vector3, force: float) -> void:
 		_knock = to.normalized() * clampf(force, 0.0, 14.0)
 	toast("Puxado pras sombras! Role pra fugir do pisão!")
 
+## Vórtice da Fome (Clone do Devorador): puxa devagar enquanto estiver dentro (sem aviso na tela a cada tique).
+@rpc("any_peer", "reliable")
+func vortex_pull(center: Vector3, force: float) -> void:
+	if not is_multiplayer_authority() or Net.sender_id() != 1 or downed or rolling or _resist_t > 0:
+		return
+	var to := center - position
+	to.y = 0
+	if to.length() > 0.6:
+		_knock = to.normalized() * clampf(force, 0.0, 6.0)
+
 ## Teia da Matriarca: metade da velocidade por um tempo.
 @rpc("any_peer", "reliable")
 func apply_slow(duration: float) -> void:
