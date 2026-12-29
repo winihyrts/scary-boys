@@ -61,6 +61,7 @@ const MUNDO := {
 	"cap5": {"pos": Vector2(0.50, 0.40), "bioma": "Coração sombrio", "cor": Color("9a5ee0"), "icone": "nucleo", "nivel": 12},
 	"cap6": {"pos": Vector2(0.58, 0.14), "bioma": "Cemitério sem fim", "cor": Color("6f8a74"), "icone": "cemiterio", "nivel": 15},
 	"ilha1_ato1": {"pos": Vector2(0.20, 0.82), "bioma": "Ilha da Fome · porto, vila e campos", "cor": Color("e0b46a"), "icone": "praia", "nivel": 2},
+	"ilha2_ato1": {"pos": Vector2(0.66, 0.86), "bioma": "Ilha do Rascunho · vila, bosque e oficinas", "cor": Color("c99bd8"), "icone": "praia", "nivel": 4},
 	"cap8": {"pos": Vector2(0.88, 0.33), "bioma": "Floresta da competição", "cor": Color("4f9a4a"), "icone": "floresta", "nivel": 21},
 }
 

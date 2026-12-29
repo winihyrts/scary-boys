@@ -27,6 +27,11 @@ const FX_SONS := {
 	"ceo_marreta_tremor": "rodizio_tremor", "ceo_marreta_impacto": "",
 	# v57: Bomba Caseira e Chuva de Meteoros explodiam sem som
 	"bomba_explosao": "explosao", "meteoro_explosao": "explosao",
+	# Ilha do Rascunho (sons novos: mob_<monstro>_<ação>)
+	"moldura_revela": "mob_moldura_revela", "borracha_apaga": "mob_borracha_apagar", "copia_devolve": "mob_copia_torta_especial",
+	"apontador_tonto": "mob_apontador_tonto", "curador_interrompido": "mob_curador_interrompido", "pincelada": "mob_respingo_golpe",
+	"moldura_aviso": "", "respingo_aviso": "", "pincelada_aviso": "", "curador_restaura_aviso": "", "curador_exposicao_aviso": "chefe_aviso",
+	"curador_exposicao": "rastejante_surge", "moldura_fecha": "", "emoldurado": "", "respingo_pouso": "", "curador_restaura": "", "rascunho_apagado": "",
 }
 const MAX_PLAYERS := 16
 const SFX_BUS_DB := -4.0

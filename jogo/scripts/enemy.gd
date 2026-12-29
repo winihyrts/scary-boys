@@ -1817,6 +1817,8 @@ func _dash_tick(delta: float) -> void:
 		elif kind in ["apontador", "borracha"]:
 			_stun = (1.4 if kind == "apontador" else 0.7) * (1.4 if hit_wall else 1.0) # gastou o giro: hora de bater
 			Net.call_all(world, "fx_text", [position + Vector3.UP * 1.8, "TONTO!" if kind == "apontador" else "GASTOU!", Color(1, 0.9, 0.3)])
+			if kind == "apontador":
+				Net.call_all(world, "fx_named", ["apontador_tonto", position + Vector3.UP * 1.4, 0.8, Color(1, 0.9, 0.3, 0.8), 1.2])
 
 ## Linha no chão avisando o caminho da investida (roda em todos).
 @rpc("authority", "reliable")
@@ -2134,6 +2136,7 @@ func _corpse_fx() -> void:
 	if not is_inside_tree() or world == null or _corpsed:
 		return
 	_corpsed = true
+	_som_mob("morte", 1.1 if is_boss() else 0.9)
 	var body := Node3D.new()
 	world.add_child(body)
 	body.global_transform = global_transform
@@ -2192,6 +2195,7 @@ func _update_visuals() -> void:
 	var moved: float = (position - _last_pos).length() / max(delta, 0.0001)
 	_last_pos = position
 	_fx_passos(delta, moved)
+	_sons_mob(delta, moved)
 	if _slot.has_model():
 		if state == State.WINDUP:
 			var prep := attack_name + "_prep" # pose própria de preparo (escudo, pancada do Mestre)
@@ -2200,9 +2204,11 @@ func _update_visuals() -> void:
 			_slot.set_loop("disfarce")
 		else:
 			_slot.set_loop("andar" if moved > 0.5 else "parado")
-		if charging and _slot.has_state("correr"):
+		if charging and attack_name in ["rolar", "perfurar"] and _slot.has_state(attack_name):
+			_slot.set_loop(attack_name) # a Borracha rola e o Apontador gira a investida inteira
+		elif charging and _slot.has_state("correr"):
 			_slot.set_loop("correr")
-		if _last_state == State.WINDUP and state != State.WINDUP:
+		if _last_state == State.WINDUP and state != State.WINDUP and not (charging and attack_name in ["rolar", "perfurar"]):
 			# animação com o nome do ataque se o modelo tiver (investida, rajada, bote...), senão "atacar"
 			_slot.play_once(attack_name if attack_name != "" and _slot.has_state(attack_name) else "atacar")
 		if _last_hp >= 0 and hp < _last_hp:
@@ -2211,7 +2217,10 @@ func _update_visuals() -> void:
 	if aggro and not _growled:
 		_growled = true
 		var pitch: float = clampf(1.3 / stats.get("scale", 1.0), 0.5, 1.6)
-		Som.play("grito_lamentadora" if kind == "lamentadora" else ("guincho" if kind == "morcego" else "rosnado"), position, 0.55, 0.1, pitch)
+		if _tem_som("alerta"):
+			_som_mob("alerta", 0.8)
+		else:
+			Som.play("grito_lamentadora" if kind == "lamentadora" else ("guincho" if kind == "morcego" else "rosnado"), position, 0.55, 0.1, pitch)
 	if _flash > 0:
 		_flash = max(0.0, _flash - delta)
 	if _squash > 0:
@@ -3535,6 +3544,7 @@ func _rascunho_hit(damage: float, _attacker_id: int) -> void:
 			_stun = 1.2 # largou o pincel: hora de bater
 			_attack_cd = 1.0
 			Net.call_all(world, "fx_text", [position + Vector3.UP * 4.4, "RESTAURAÇÃO INTERROMPIDA!", Color(1, 0.9, 0.3)])
+			Net.call_all(world, "fx_named", ["curador_interrompido", position + Vector3.UP * 2.0, 2.0, Color(1, 0.9, 0.3, 0.8), 0.5])
 
 # ---------- O Curador (guardião do Ato 1) ----------
 
@@ -3596,3 +3606,53 @@ func _curador_attack(nome: String) -> void:
 			hp = minf(max_hp, hp + cura)
 			Net.call_all(world, "fx_text", [position + Vector3.UP * 4.4, "+%d" % int(cura), Color(0.5, 1, 0.6)])
 			Net.call_all(world, "fx_named", ["curador_restaura", position, 3.0, Color(0.5, 1.0, 0.7, 0.9), 0.6])
+
+
+# ---------- Sons próprios de cada ação (monstros novos: assets/sons/mob_<tipo>_<ação>.ogg) ----------
+# Roda em todos (é visual): passo, alerta, preparo, golpe/especial, dano e morte. Quem não tem arquivo não toca nada.
+const SOM_ESPECIAL := ["rolar", "perfurar", "salto", "emoldurar", "pinceladas", "exposicao", "restaurar"]
+var _sm_passo := 0.0
+var _sm_state := -1
+var _sm_hp := -1.0
+var _sm_aura := 0
+
+func _tem_som(acao: String) -> bool:
+	return Som._stream("sons", "mob_%s_%s" % [kind, acao]) != null
+
+func _som_mob(acao: String, vol := 0.8) -> void:
+	var nome := "mob_%s_%s" % [kind, acao]
+	if Som._stream("sons", nome) != null:
+		Som.play(nome, position, vol, 0.08, 1.0)
+
+func _sons_mob(delta: float, moved: float) -> void:
+	if not (kind in RASCUNHO_KINDS):
+		return
+	# passos no ritmo do andar (mais rápidos correndo)
+	if moved > 0.5 and not disguised and _stun <= 0:
+		_sm_passo -= delta * clampf(moved / 3.0, 0.6, 2.5)
+		if _sm_passo <= 0:
+			_sm_passo = 0.42 * stats.get("scale", 1.0)
+			_som_mob("passo", 0.45 if not is_boss() else 0.8)
+	var st := int(state)
+	if st != _sm_state:
+		if state == State.WINDUP:
+			_som_mob(attack_name if attack_name in SOM_ESPECIAL and _tem_som(attack_name + "_prep") else "prep", 0.7)
+		elif _sm_state == int(State.WINDUP):
+			if attack_name in SOM_ESPECIAL and _tem_som(attack_name):
+				_som_mob(attack_name, 0.95)
+			elif attack_name in SOM_ESPECIAL and _tem_som("especial"):
+				_som_mob("especial", 0.95)
+			else:
+				_som_mob("golpe", 0.85)
+		_sm_state = st
+	if _sm_hp >= 0 and hp < _sm_hp - 0.4 and hp > 0:
+		_som_mob("dano", 0.7)
+	_sm_hp = hp
+	# Cópia Torta guardou um golpe / Curador entrou em fúria
+	if aura != _sm_aura:
+		if kind == "copia_torta" and aura == 1:
+			_som_mob("copiou", 0.8)
+		_sm_aura = aura
+	if kind == "curador" and enraged and not has_meta("sm_furia"):
+		set_meta("sm_furia", true)
+		_som_mob("furia", 1.0)

@@ -21,7 +21,8 @@ func _initialize() -> void:
 	var so := OS.get_environment("SO")
 	for id in ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico", "mestre_despensa",
 			"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao_arena", "mestre_competicoes",
-			"sentinela", "escudeiro", "arremessador", "garcom", "carrasco", "vigia", "campeao_coliseu", "clone_devorador"]:
+			"sentinela", "escudeiro", "arremessador", "garcom", "carrasco", "vigia", "campeao_coliseu", "clone_devorador",
+			"rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador", "curador"]:
 		if so != "" and not id in so.split(","):
 			continue
 		_begin(id)
@@ -108,6 +109,24 @@ const PALETA := {
 	"dev_reflexo": [Color(0.75, 0.85, 1.0), 0.02, "brilho"], "dev_armacao": [Color(0.18, 0.18, 0.2), 0.03, "metal"],
 	"clone_pele": [Color(0.56, 0.5, 0.64), 0.07, "pele"], "clone_pele_esc": [Color(0.4, 0.34, 0.5), 0.06, "pele"],
 	"clone_costura": [Color(0.18, 0.08, 0.22), 0.03, "liso"], "clone_olho": [Color(1.0, 0.18, 0.2), 0.03, "brilho"],
+	# Ilha 2 · A Ilha do Rascunho
+	"papel": [Color(0.9, 0.89, 0.86), 0.04, "trama"], "papel_esc": [Color(0.72, 0.72, 0.72), 0.05, "trama"],
+	"grafite": [Color(0.22, 0.22, 0.25), 0.04, "listra"], "grafite_claro": [Color(0.48, 0.48, 0.52), 0.05, "listra"],
+	"borracha_rosa": [Color(0.95, 0.56, 0.62), 0.04, "pele"], "borracha_azul": [Color(0.3, 0.45, 0.85), 0.04, "pele"],
+	"cerdas": [Color(0.52, 0.52, 0.54), 0.1, "listra"], "cerdas_tinta": [Color(0.34, 0.34, 0.38), 0.06, "listra"],
+	"cabo_vermelho": [Color(0.72, 0.18, 0.16), 0.04, "liso"], "virola": [Color(0.75, 0.76, 0.8), 0.04, "metal"],
+	"moldura_ouro": [Color(0.86, 0.66, 0.26), 0.07, "listra"], "moldura_ouro_esc": [Color(0.6, 0.42, 0.16), 0.06, "listra"],
+	"tela": [Color(0.95, 0.94, 0.9), 0.03, "trama"], "tela_sombra": [Color(0.12, 0.1, 0.14), 0.02, "liso"],
+	"tinta_azul": [Color(0.25, 0.5, 0.95), 0.05, "liso"], "tinta_rosa": [Color(0.95, 0.3, 0.6), 0.05, "liso"],
+	"tinta_amarela": [Color(1.0, 0.82, 0.2), 0.05, "liso"], "tinta_verde": [Color(0.3, 0.8, 0.35), 0.05, "liso"],
+	"tinta_vermelha": [Color(0.9, 0.18, 0.15), 0.05, "liso"], "tinta_brilho": [Color(0.6, 0.85, 1.0), 0.03, "brilho"],
+	"copia_magenta": [Color(0.88, 0.28, 0.72), 0.05, "pele"], "copia_ciano": [Color(0.2, 0.82, 0.82), 0.05, "pele"],
+	"copia_roupa": [Color(0.5, 0.48, 0.55), 0.05, "trama"], "olho_rosa": [Color(1.0, 0.4, 0.85), 0.03, "brilho"],
+	"aco_apontador": [Color(0.5, 0.53, 0.6), 0.05, "metal"], "lamina_apont": [Color(0.86, 0.88, 0.92), 0.03, "metal"],
+	"lapis_amarelo": [Color(0.98, 0.78, 0.22), 0.05, "listra"], "madeira_lapis": [Color(0.9, 0.72, 0.5), 0.05, "listra"],
+	"terno_curador": [Color(0.26, 0.22, 0.34), 0.04, "trama"], "terno_curador_esc": [Color(0.16, 0.13, 0.22), 0.04, "trama"],
+	"colete_curador": [Color(0.5, 0.12, 0.2), 0.04, "listra"], "pele_cera": [Color(0.86, 0.82, 0.76), 0.03, "pele"],
+	"monoculo": [Color(0.7, 0.95, 1.0), 0.02, "brilho"], "olho_ouro2": [Color(1.0, 0.8, 0.3), 0.03, "brilho"],
 
 }
 
@@ -1789,3 +1808,373 @@ func _m_clone_devorador() -> void:
 		[0.22, {"Tronco": Vector3(-0.4, 0, 0), "BracoD": Vector3(0.8, 0, 0.6), "BracoE": Vector3(0.8, 0, -0.6), "PernaD": Vector3(0.5, 0, 0), "PernaE": Vector3(-0.6, 0, 0)}, {"Quadril": Vector3(0, 0.04, 0)}],
 		[0.45, {"Tronco": Vector3(-0.4, 0, 0), "BracoD": Vector3(0.8, 0, 0.6), "BracoE": Vector3(0.8, 0, -0.6), "PernaD": Vector3(-0.6, 0, 0), "PernaE": Vector3(0.5, 0, 0)}, {"Quadril": Vector3(0, -0.06, 0)}]])
 	an("roubo", 0.8, false, [[0.0, pose], [0.3, {"BracoD": Vector3(1.8, 0, 0.2), "BracoE": Vector3(1.8, 0, -0.2), "Tronco": Vector3(-0.3, 0, 0)}], [0.6, {"BracoD": Vector3(2.4, 0, -0.3), "Cabeca": Vector3(-0.3, 0, 0)}], [0.8, pose]])
+
+# ======================================================================
+# Ilha 2 · A Ilha do Rascunho · Ato 1
+# ======================================================================
+
+## Andar/correr genérico de bicho com 2 pernas curtas (pivôs PernaD/PernaE) e corpo saltitando.
+func _anda_simples(corpo: String, passo: float, t: float, bob: float) -> void:
+	for nome in ["andar", "correr"]:
+		var k := 1.0 if nome == "andar" else 1.5
+		var w := []
+		for i in 5:
+			var s := sin(i / 4.0 * TAU)
+			var c := cos(i / 4.0 * TAU)
+			w.append([t / k * i / 4.0, {"PernaD": Vector3(-s * passo * k, 0, 0), "PernaE": Vector3(s * passo * k, 0, 0), corpo: Vector3(-0.08 * k, 0, s * 0.06)},
+				{corpo: Vector3(0, absf(c) * bob * k, 0)}])
+		an(nome, t / k, true, w)
+
+# ---------- Rascunho: morador apagado, feito de traços de lápis ----------
+func _m_rascunho() -> void:
+	humanoide({"quadril": 0.74, "coxa": 0.36, "canela": 0.36, "perna_l": 0.12, "tronco": Vector3(0.38, 0.5, 0.22), "curva": -0.12,
+		"braco": 0.36, "antebraco": 0.34, "braco_l": 0.09, "mao": 0.12, "roupa": "papel", "calca": "papel_esc", "canela_mat": "papel",
+		"pe": "grafite", "manga": "papel", "pele": "papel", "braco_rx": 0.2, "braco_abre": 0.12})
+	# contorno de lápis: traços escuros nas bordas de cada peça (como um desenho inacabado)
+	for y in [0.05, 0.25, 0.47]:
+		bx("Tronco", Vector3(0.4, 0.02, 0.24), Vector3(0, y, 0), "grafite")
+	par("Tronco", Vector3(0.02, 0.5, 0.24), Vector3(0.195, 0.25, 0), "grafite")
+	bx("Tronco", Vector3(0.3, 0.02, 0.02), Vector3(0.02, 0.32, -0.12), "grafite_claro", Vector3(0, 0, 0.25)) # rabisco no peito
+	bx("Tronco", Vector3(0.22, 0.02, 0.02), Vector3(-0.03, 0.18, -0.12), "grafite_claro", Vector3(0, 0, -0.35))
+	for lado in ["D", "E"]:
+		bx("Perna" + lado, Vector3(0.13, 0.02, 0.13), Vector3(0, -0.2, 0), "grafite")
+		bx("Braco" + lado, Vector3(0.1, 0.02, 0.1), Vector3(0, -0.16, 0), "grafite")
+		bx("Mao" + lado, Vector3(0.13, 0.02, 0.13), Vector3(0, -0.12, 0), "grafite")
+	# cabeça redonda pela metade: o lado esquerdo foi "apagado" (só o contorno)
+	bx("Cabeca", Vector3(0.18, 0.32, 0.3), Vector3(0.08, 0.16, -0.03), "papel")
+	bx("Cabeca", Vector3(0.02, 0.32, 0.3), Vector3(-0.15, 0.16, -0.03), "grafite")
+	bx("Cabeca", Vector3(0.32, 0.02, 0.3), Vector3(0, 0.33, -0.03), "grafite")
+	bx("Cabeca", Vector3(0.32, 0.02, 0.3), Vector3(0, 0.0, -0.03), "grafite")
+	bx("Cabeca", Vector3(0.14, 0.3, 0.02), Vector3(-0.07, 0.16, -0.17), "papel_esc")
+	bx("Cabeca", Vector3(0.07, 0.07, 0.02), Vector3(0.09, 0.2, -0.185), "grafite") # o único olho
+	bx("Cabeca", Vector3(0.03, 0.03, 0.01), Vector3(0.1, 0.21, -0.196), "papel")
+	bx("Cabeca", Vector3(0.12, 0.02, 0.02), Vector3(0.04, 0.08, -0.185), "grafite", Vector3(0, 0, 0.2)) # boca torta
+	# o lápis que desenhou ele, enfiado na cabeça
+	bx("Cabeca", Vector3(0.05, 0.3, 0.05), Vector3(0.12, 0.44, 0.02), "lapis_amarelo", Vector3(0.3, 0, -0.35))
+	bx("Cabeca", Vector3(0.05, 0.05, 0.05), Vector3(0.18, 0.58, 0.07), "borracha_rosa", Vector3(0.3, 0, -0.35))
+	anims_humanoide(0.9, 0.42, 0.35)
+	an("preparar", 0.4, true, [[0.0, {"BracoD": Vector3(2.0, 0, 0.1), "CotoveloD": Vector3(0.6, 0, 0), "Tronco": Vector3(0.15, 0.25, 0)}],
+		[0.2, {"BracoD": Vector3(2.3, 0, 0.1), "CotoveloD": Vector3(0.7, 0, 0), "Tronco": Vector3(0.2, 0.3, 0)}],
+		[0.4, {"BracoD": Vector3(2.0, 0, 0.1), "CotoveloD": Vector3(0.6, 0, 0), "Tronco": Vector3(0.15, 0.25, 0)}]])
+	an("atacar", 0.35, false, [[0.0, {"BracoD": Vector3(2.3, 0, 0.1)}], [0.12, {"BracoD": Vector3(0.3, 0, -0.3), "Tronco": Vector3(-0.3, -0.35, 0)}], [0.35, {}]])
+	# apagado: encolhe e some num risco
+	an("morrer", 0.6, false, [[0.0, {}, {}], [0.3, {"Corpo": Vector3(0, 1.2, 0), "BracoD": Vector3(0, 0, 1.2), "BracoE": Vector3(0, 0, -1.2)}, {"Corpo": Vector3(0, 0.1, 0)}],
+		[0.6, {"Corpo": Vector3(-1.5, 2.4, 0)}, {"Corpo": Vector3(0, -0.2, 0)}]])
+	an_scale("morrer", "Corpo", [[0.0, Vector3.ONE], [0.3, Vector3(1.1, 0.9, 0.3)], [0.6, Vector3(0.6, 0.2, 0.1)]])
+
+# ---------- Borracha Rolante: borracha escolar gigante, metade rosa metade azul ----------
+func _m_borracha() -> void:
+	pv("Roda", "Corpo", Vector3(0, 0.55, 0))
+	bx("Roda", Vector3(0.95, 0.7, 0.62), Vector3(0, 0, 0.0), "borracha_rosa")
+	bx("Roda", Vector3(0.97, 0.72, 0.3), Vector3(0, 0, 0.32), "borracha_azul")
+	bx("Roda", Vector3(0.99, 0.08, 0.92), Vector3(0, 0.0, 0.16), "papel_esc") # cinta de papel
+	bx("Roda", Vector3(0.6, 0.06, 0.02), Vector3(0, 0.12, -0.316), "grafite_claro") # sujeira de grafite
+	bx("Roda", Vector3(0.4, 0.05, 0.02), Vector3(0.1, -0.15, -0.316), "grafite_claro")
+	# cara brava na frente rosa
+	par("Roda", Vector3(0.16, 0.1, 0.03), Vector3(0.2, 0.15, -0.32), "papel")
+	par("Roda", Vector3(0.07, 0.07, 0.02), Vector3(0.19, 0.14, -0.335), "olho_vermelho")
+	par("Roda", Vector3(0.22, 0.05, 0.03), Vector3(0.2, 0.27, -0.33), "grafite", Vector3(0, 0, -0.3))
+	bx("Roda", Vector3(0.36, 0.08, 0.03), Vector3(0, -0.12, -0.33), "boca")
+	for i in 4:
+		bx("Roda", Vector3(0.06, 0.05, 0.02), Vector3(-0.12 + i * 0.08, -0.09, -0.345), "dente")
+	# farelos de borracha caindo atrás
+	for i in 3:
+		bx("Roda", Vector3(0.08, 0.06, 0.08), Vector3(-0.3 + i * 0.3, -0.38, 0.4), "borracha_rosa")
+	# bracinhos e perninhas de grafite
+	for s in [1, -1]:
+		var lado := "D" if s > 0 else "E"
+		pv("Perna" + lado, "Corpo", Vector3(s * 0.28, 0.22, 0))
+		bx("Perna" + lado, Vector3(0.08, 0.22, 0.08), Vector3(0, -0.1, 0), "grafite")
+		bx("Perna" + lado, Vector3(0.14, 0.06, 0.18), Vector3(0, -0.2, -0.03), "grafite")
+		pv("Braco" + lado, "Roda", Vector3(s * 0.5, 0.05, -0.05))
+		bx("Braco" + lado, Vector3(0.07, 0.28, 0.07), Vector3(s * 0.03, -0.12, 0), "grafite", Vector3(0, 0, s * 0.3))
+		bx("Braco" + lado, Vector3(0.12, 0.12, 0.12), Vector3(s * 0.08, -0.28, 0), "grafite")
+	an("parado", 1.6, true, [[0.0, {"BracoD": Vector3(0, 0, 0), "BracoE": Vector3(0, 0, 0)}, {"Roda": Vector3.ZERO}],
+		[0.8, {"BracoD": Vector3(0.2, 0, 0.1), "BracoE": Vector3(0.2, 0, -0.1), "Roda": Vector3(0.04, 0, 0)}, {"Roda": Vector3(0, -0.03, 0)}],
+		[1.6, {"BracoD": Vector3(0, 0, 0), "BracoE": Vector3(0, 0, 0)}, {"Roda": Vector3.ZERO}]])
+	_anda_simples("Roda", 0.6, 0.5, 0.05)
+	# rolar: tomba de lado e gira inteira pra frente
+	an("rolar_prep", 0.7, true, [[0.0, {"Roda": Vector3(0.0, 0, 0), "BracoD": Vector3(-1.0, 0, 0.6), "BracoE": Vector3(-1.0, 0, -0.6)}, {"Roda": Vector3(0, -0.05, 0.1)}],
+		[0.35, {"Roda": Vector3(0.3, 0, 0.05), "BracoD": Vector3(-1.2, 0, 0.7), "BracoE": Vector3(-1.2, 0, -0.7)}, {"Roda": Vector3(0, -0.1, 0.15)}],
+		[0.7, {"Roda": Vector3(0.0, 0, 0), "BracoD": Vector3(-1.0, 0, 0.6), "BracoE": Vector3(-1.0, 0, -0.6)}, {"Roda": Vector3(0, -0.05, 0.1)}]])
+	var r := []
+	for i in 9:
+		r.append([0.6 * i / 8.0, {"Roda": Vector3(-TAU * i / 8.0, 0, 0), "BracoD": Vector3(0, 0, 1.4), "BracoE": Vector3(0, 0, -1.4), "PernaD": Vector3(1.4, 0, 0), "PernaE": Vector3(1.4, 0, 0)}])
+	an("rolar", 0.6, true, r)
+	an("preparar", 0.5, true, [[0.0, {"BracoD": Vector3(2.2, 0, 0), "BracoE": Vector3(2.2, 0, 0)}], [0.25, {"BracoD": Vector3(2.5, 0, 0), "BracoE": Vector3(2.5, 0, 0), "Roda": Vector3(0.15, 0, 0)}], [0.5, {"BracoD": Vector3(2.2, 0, 0), "BracoE": Vector3(2.2, 0, 0)}]])
+	an("atacar", 0.4, false, [[0.0, {"Roda": Vector3(0.2, 0, 0)}], [0.15, {"Roda": Vector3(-0.6, 0, 0), "BracoD": Vector3(1.6, 0, 0), "BracoE": Vector3(1.6, 0, 0)}, {"Roda": Vector3(0, -0.1, -0.25)}], [0.4, {}]])
+	an("dano", 0.25, false, [[0.0, {}], [0.08, {"Roda": Vector3(0.3, 0, 0.15)}], [0.25, {}]])
+	an("morrer", 0.7, false, [[0.0, {}, {}], [0.3, {"Roda": Vector3(0.4, 0, 0.8)}, {"Roda": Vector3(0, -0.1, 0)}], [0.7, {"Roda": Vector3(0.0, 0, 1.57)}, {"Roda": Vector3(0.2, -0.22, 0)}]])
+
+# ---------- Pincel Seco: pincel enorme que anda de cerdas pra cima, varrendo tinta cinza ----------
+func _m_pincel_seco() -> void:
+	pv("Cabo", "Corpo", Vector3(0, 0.5, 0))
+	bx("Cabo", Vector3(0.26, 0.7, 0.22), Vector3(0, 0.25, 0), "cabo_vermelho")
+	bx("Cabo", Vector3(0.22, 0.16, 0.18), Vector3(0, -0.16, 0), "madeira_esc")
+	bx("Cabo", Vector3(0.36, 0.22, 0.3), Vector3(0, 0.66, 0), "virola")
+	bx("Cabo", Vector3(0.38, 0.03, 0.32), Vector3(0, 0.6, 0), "aco_esc")
+	bx("Cabo", Vector3(0.38, 0.03, 0.32), Vector3(0, 0.72, 0), "aco_esc")
+	# cara no cabo
+	par("Cabo", Vector3(0.07, 0.08, 0.02), Vector3(0.06, 0.38, -0.115), "olho")
+	par("Cabo", Vector3(0.03, 0.04, 0.01), Vector3(0.06, 0.37, -0.127), "pupila")
+	par("Cabo", Vector3(0.09, 0.025, 0.02), Vector3(0.06, 0.45, -0.115), "madeira_esc", Vector3(0, 0, -0.3))
+	bx("Cabo", Vector3(0.12, 0.03, 0.02), Vector3(0, 0.27, -0.115), "boca")
+	# cerdas: tufo grande e cinzento por cima, pingando
+	pv("Cerdas", "Cabo", Vector3(0, 0.78, 0))
+	for i in 5:
+		for j in 3:
+			var h := 0.36 + 0.06 * ((i + j) % 3)
+			bx("Cerdas", Vector3(0.08, h, 0.09), Vector3(-0.16 + i * 0.08, h / 2, -0.09 + j * 0.09), "cerdas" if (i + j) % 2 == 0 else "cerdas_tinta", Vector3(0, 0, (i - 2) * 0.08))
+	bx("Cerdas", Vector3(0.3, 0.1, 0.26), Vector3(0, 0.46, 0), "tinta_brilho" if false else "cerdas_tinta")
+	bx("Cerdas", Vector3(0.04, 0.14, 0.04), Vector3(0.12, 0.05, -0.15), "cerdas_tinta")
+	# perninhas e braços finos de arame
+	for s in [1, -1]:
+		var lado := "D" if s > 0 else "E"
+		pv("Perna" + lado, "Corpo", Vector3(s * 0.08, 0.42, 0))
+		bx("Perna" + lado, Vector3(0.06, 0.4, 0.06), Vector3(0, -0.2, 0), "aco_esc")
+		bx("Perna" + lado, Vector3(0.12, 0.05, 0.16), Vector3(0, -0.4, -0.03), "madeira_esc")
+		pv("Braco" + lado, "Cabo", Vector3(s * 0.14, 0.4, 0))
+		bx("Braco" + lado, Vector3(0.05, 0.36, 0.05), Vector3(0, -0.16, 0), "aco_esc", Vector3(0, 0, s * 0.2))
+		bx("Braco" + lado, Vector3(0.09, 0.09, 0.09), Vector3(s * 0.03, -0.34, 0), "madeira_esc")
+	an("parado", 1.8, true, [[0.0, {"Cerdas": Vector3(0, 0, 0)}], [0.9, {"Cerdas": Vector3(0.08, 0, 0.1), "Cabo": Vector3(0.03, 0, -0.03)}], [1.8, {"Cerdas": Vector3(0, 0, 0)}]])
+	_anda_simples("Cabo", 0.55, 0.55, 0.06)
+	# arco: tomba o corpo inteiro pra frente varrendo com as cerdas
+	an("preparar", 0.45, true, [[0.0, {"Cabo": Vector3(-0.5, 0.5, 0), "Cerdas": Vector3(-0.3, 0, 0)}], [0.22, {"Cabo": Vector3(-0.6, 0.7, 0), "Cerdas": Vector3(-0.4, 0, 0)}], [0.45, {"Cabo": Vector3(-0.5, 0.5, 0), "Cerdas": Vector3(-0.3, 0, 0)}]])
+	an("atacar", 0.45, false, [[0.0, {"Cabo": Vector3(-0.6, 0.7, 0)}], [0.15, {"Cabo": Vector3(1.0, -0.6, 0), "Cerdas": Vector3(0.4, 0, 0)}], [0.3, {"Cabo": Vector3(0.9, -0.9, 0)}], [0.45, {}]])
+	an("dano", 0.25, false, [[0.0, {}], [0.08, {"Cabo": Vector3(-0.35, 0, 0.15), "Cerdas": Vector3(-0.4, 0, 0)}], [0.25, {}]])
+	an("morrer", 0.7, false, [[0.0, {}, {}], [0.35, {"Cabo": Vector3(0.4, 0, 0.3)}], [0.7, {"Cabo": Vector3(1.57, 0, 0.2), "Cerdas": Vector3(0.3, 0, 0)}, {"Cabo": Vector3(0, -0.35, 0)}]])
+
+# ---------- Moldura Vazia: moldura dourada com a tela preta, finge ser um quadro ----------
+func _m_moldura() -> void:
+	pv("Quadro", "Corpo", Vector3(0, 0.95, 0))
+	# moldura (1,1 × 1,3 m) com cantos trabalhados
+	bx("Quadro", Vector3(1.1, 0.14, 0.14), Vector3(0, 0.62, 0), "moldura_ouro")
+	bx("Quadro", Vector3(1.1, 0.14, 0.14), Vector3(0, -0.62, 0), "moldura_ouro")
+	par("Quadro", Vector3(0.14, 1.38, 0.14), Vector3(0.48, 0, 0), "moldura_ouro")
+	for p in [Vector3(0.48, 0.62, -0.02), Vector3(-0.48, 0.62, -0.02), Vector3(0.48, -0.62, -0.02), Vector3(-0.48, -0.62, -0.02)]:
+		bx("Quadro", Vector3(0.2, 0.2, 0.1), p, "moldura_ouro_esc")
+	bx("Quadro", Vector3(0.26, 0.08, 0.08), Vector3(0, 0.72, -0.02), "moldura_ouro_esc")
+	bx("Quadro", Vector3(0.82, 1.1, 0.04), Vector3(0, 0, 0.03), "tela_sombra")
+	# boca e olhos dentro da tela escura
+	par("Quadro", Vector3(0.14, 0.09, 0.02), Vector3(0.17, 0.2, 0.0), "olho_ouro2")
+	par("Quadro", Vector3(0.05, 0.09, 0.01), Vector3(0.17, 0.2, -0.012), "pupila")
+	pv("Boca", "Quadro", Vector3(0, -0.18, 0))
+	bx("Boca", Vector3(0.5, 0.06, 0.02), Vector3(0, 0, 0.0), "boca")
+	for i in 7:
+		bx("Boca", Vector3(0.05, 0.08, 0.02), Vector3(-0.21 + i * 0.07, 0.05 * (1 if i % 2 == 0 else -1), -0.01), "dente")
+	# plaquinha "SEM TÍTULO" e o prego
+	bx("Quadro", Vector3(0.3, 0.07, 0.02), Vector3(0, -0.74, -0.07), "ouro")
+	# braços que saem das laterais e perninhas de cavalete
+	for s in [1, -1]:
+		var lado := "D" if s > 0 else "E"
+		pv("Braco" + lado, "Quadro", Vector3(s * 0.56, 0.1, 0))
+		bx("Braco" + lado, Vector3(0.08, 0.42, 0.08), Vector3(0, -0.18, 0), "moldura_ouro_esc")
+		bx("Braco" + lado, Vector3(0.12, 0.08, 0.12), Vector3(0, -0.4, -0.02), "tela_sombra")
+		for f in 3:
+			bx("Braco" + lado, Vector3(0.03, 0.12, 0.03), Vector3(-0.04 + f * 0.04, -0.48, -0.04), "dente", Vector3(0.3, 0, 0))
+		pv("Perna" + lado, "Corpo", Vector3(s * 0.3, 0.3, 0.05))
+		bx("Perna" + lado, Vector3(0.07, 0.36, 0.07), Vector3(0, -0.14, 0), "madeira", Vector3(0, 0, s * 0.15))
+		bx("Perna" + lado, Vector3(0.1, 0.05, 0.14), Vector3(s * 0.03, -0.3, -0.02), "madeira_esc")
+	# disfarce: pendurada reta, sem braços, olhos fechados
+	an("disfarce", 2.0, true, [[0.0, {"BracoD": Vector3(0, 0, -1.5), "BracoE": Vector3(0, 0, 1.5), "Boca": Vector3(0, 0, 0)}, {"Quadro": Vector3(0, 0.35, 0.25), "BracoD": Vector3(-0.3, 0, 0.1), "BracoE": Vector3(0.3, 0, 0.1), "PernaD": Vector3(0, 2, 0), "PernaE": Vector3(0, 2, 0), "Boca": Vector3(0, 0, 0.04)}],
+		[1.0, {"BracoD": Vector3(0, 0, -1.5), "BracoE": Vector3(0, 0, 1.5), "Quadro": Vector3(0, 0, 0.02)}, {"Quadro": Vector3(0, 0.35, 0.25), "BracoD": Vector3(-0.3, 0, 0.1), "BracoE": Vector3(0.3, 0, 0.1), "PernaD": Vector3(0, 2, 0), "PernaE": Vector3(0, 2, 0), "Boca": Vector3(0, 0, 0.04)}],
+		[2.0, {"BracoD": Vector3(0, 0, -1.5), "BracoE": Vector3(0, 0, 1.5), "Boca": Vector3(0, 0, 0)}, {"Quadro": Vector3(0, 0.35, 0.25), "BracoD": Vector3(-0.3, 0, 0.1), "BracoE": Vector3(0.3, 0, 0.1), "PernaD": Vector3(0, 2, 0), "PernaE": Vector3(0, 2, 0), "Boca": Vector3(0, 0, 0.04)}]])
+	an("surgir", 0.45, false, [[0.0, {}, {"Quadro": Vector3(0, 0.35, 0.25)}], [0.2, {"BracoD": Vector3(0, 0, 0.8), "BracoE": Vector3(0, 0, -0.8), "Boca": Vector3(0.0, 0, 0)}, {"Quadro": Vector3(0, 0.15, 0.0), "Boca": Vector3(0, -0.06, 0)}], [0.45, {}, {}]])
+	an("parado", 1.4, true, [[0.0, {"Quadro": Vector3(0, 0, 0)}, {"Boca": Vector3.ZERO}], [0.7, {"Quadro": Vector3(0.04, 0, 0.04)}, {"Boca": Vector3(0, -0.03, 0)}], [1.4, {"Quadro": Vector3(0, 0, 0)}, {"Boca": Vector3.ZERO}]])
+	_anda_simples("Quadro", 0.5, 0.55, 0.06)
+	an("preparar", 0.45, true, [[0.0, {"BracoD": Vector3(2.6, 0, -0.3), "BracoE": Vector3(2.6, 0, 0.3), "Quadro": Vector3(0.2, 0, 0)}, {"Boca": Vector3(0, -0.08, 0)}],
+		[0.22, {"BracoD": Vector3(2.8, 0, -0.4), "BracoE": Vector3(2.8, 0, 0.4), "Quadro": Vector3(0.25, 0, 0)}, {"Boca": Vector3(0, -0.1, 0)}],
+		[0.45, {"BracoD": Vector3(2.6, 0, -0.3), "BracoE": Vector3(2.6, 0, 0.3), "Quadro": Vector3(0.2, 0, 0)}, {"Boca": Vector3(0, -0.08, 0)}]])
+	an("atacar", 0.4, false, [[0.0, {"BracoD": Vector3(2.8, 0, -0.4), "BracoE": Vector3(2.8, 0, 0.4)}], [0.14, {"BracoD": Vector3(1.0, 0, 0.6), "BracoE": Vector3(1.0, 0, -0.6), "Quadro": Vector3(-0.45, 0, 0)}, {"Quadro": Vector3(0, -0.1, -0.2)}], [0.4, {}]])
+	# emoldurar: pula e "engole" o herói com a tela
+	an("emoldurar_prep", 0.9, true, [[0.0, {"Quadro": Vector3(-0.3, 0, 0), "BracoD": Vector3(0, 0, 1.2), "BracoE": Vector3(0, 0, -1.2)}, {"Boca": Vector3(0, -0.12, 0)}], [0.45, {"Quadro": Vector3(-0.4, 0, 0), "BracoD": Vector3(0, 0, 1.4), "BracoE": Vector3(0, 0, -1.4)}, {"Boca": Vector3(0, -0.16, 0)}], [0.9, {"Quadro": Vector3(-0.3, 0, 0), "BracoD": Vector3(0, 0, 1.2), "BracoE": Vector3(0, 0, -1.2)}, {"Boca": Vector3(0, -0.12, 0)}]])
+	an("emoldurar", 0.45, false, [[0.0, {"Quadro": Vector3(-0.4, 0, 0)}], [0.2, {"Quadro": Vector3(-1.4, 0, 0)}, {"Quadro": Vector3(0, -0.4, -0.7)}], [0.45, {}]])
+	an("dano", 0.25, false, [[0.0, {}], [0.08, {"Quadro": Vector3(0.35, 0, 0.2)}], [0.25, {}]])
+	an("morrer", 0.7, false, [[0.0, {}, {}], [0.3, {"Quadro": Vector3(0.6, 0, 0.3)}, {}], [0.7, {"Quadro": Vector3(1.57, 0, 0.1)}, {"Quadro": Vector3(0, -0.75, 0.3)}]])
+
+# ---------- Respingo: gota de tinta viva, com respingos voando em volta ----------
+func _m_respingo() -> void:
+	pv("Gota", "Corpo", Vector3(0, 0.38, 0))
+	bx("Gota", Vector3(0.72, 0.5, 0.66), Vector3(0, 0, 0), "tinta_azul")
+	bx("Gota", Vector3(0.54, 0.22, 0.5), Vector3(0, 0.32, 0), "tinta_azul")
+	bx("Gota", Vector3(0.26, 0.2, 0.24), Vector3(0.04, 0.5, 0.02), "tinta_azul")
+	bx("Gota", Vector3(0.1, 0.12, 0.1), Vector3(0.08, 0.66, 0.04), "tinta_brilho")
+	bx("Gota", Vector3(0.9, 0.08, 0.84), Vector3(0, -0.24, 0), "tinta_azul") # poça na base
+	bx("Gota", Vector3(0.3, 0.2, 0.03), Vector3(-0.15, 0.06, -0.33), "tinta_rosa") # mancha rosa
+	bx("Gota", Vector3(0.18, 0.12, 0.03), Vector3(0.2, -0.08, -0.33), "tinta_amarela")
+	par("Gota", Vector3(0.14, 0.14, 0.03), Vector3(0.15, 0.14, -0.34), "papel")
+	par("Gota", Vector3(0.07, 0.08, 0.02), Vector3(0.14, 0.12, -0.355), "pupila")
+	bx("Gota", Vector3(0.24, 0.07, 0.03), Vector3(0, -0.05, -0.34), "boca")
+	# respingos orbitando
+	pv("Pingos", "Gota", Vector3(0, 0.1, 0))
+	for i in 5:
+		var a := i * TAU / 5.0
+		bx("Pingos", Vector3(0.1, 0.1, 0.1), Vector3(cos(a) * 0.55, 0.15 + (i % 2) * 0.15, sin(a) * 0.5), ["tinta_rosa", "tinta_amarela", "tinta_verde", "tinta_vermelha", "tinta_azul"][i])
+	an("parado", 1.2, true, [[0.0, {"Pingos": Vector3(0, 0, 0)}, {"Gota": Vector3.ZERO}], [0.6, {"Pingos": Vector3(0, PI, 0)}, {"Gota": Vector3(0, -0.04, 0)}], [1.2, {"Pingos": Vector3(0, TAU, 0)}, {"Gota": Vector3.ZERO}]])
+	an_scale("parado", "Gota", [[0.0, Vector3.ONE], [0.6, Vector3(1.08, 0.9, 1.08)], [1.2, Vector3.ONE]])
+	for nome in ["andar", "correr"]:
+		var t := 0.5 if nome == "andar" else 0.34
+		an(nome, t, true, [[0.0, {"Pingos": Vector3(0, 0, 0)}, {"Gota": Vector3.ZERO}], [t / 2, {"Pingos": Vector3(0, PI, 0), "Gota": Vector3(-0.15, 0, 0)}, {"Gota": Vector3(0, 0.22, 0)}], [t, {"Pingos": Vector3(0, TAU, 0)}, {"Gota": Vector3.ZERO}]])
+		an_scale(nome, "Gota", [[0.0, Vector3(1.15, 0.8, 1.15)], [t / 2, Vector3(0.9, 1.15, 0.9)], [t, Vector3(1.15, 0.8, 1.15)]])
+	an("salto_prep", 0.55, false, [[0.0, {}, {"Gota": Vector3.ZERO}], [0.55, {"Gota": Vector3(0.2, 0, 0)}, {"Gota": Vector3(0, -0.12, 0)}]])
+	an_scale("salto_prep", "Gota", [[0.0, Vector3.ONE], [0.55, Vector3(1.35, 0.6, 1.35)]])
+	an("salto", 0.45, false, [[0.0, {"Gota": Vector3(-0.3, 0, 0)}], [0.45, {"Gota": Vector3(0.2, 0, 0)}]])
+	an_scale("salto", "Gota", [[0.0, Vector3(0.75, 1.4, 0.75)], [0.35, Vector3(0.9, 1.15, 0.9)], [0.45, Vector3(1.5, 0.5, 1.5)]])
+	an("preparar", 0.4, true, [[0.0, {"Gota": Vector3(0.25, 0, 0)}], [0.2, {"Gota": Vector3(0.35, 0, 0)}], [0.4, {"Gota": Vector3(0.25, 0, 0)}]])
+	an("atacar", 0.35, false, [[0.0, {"Gota": Vector3(0.3, 0, 0)}], [0.12, {"Gota": Vector3(-0.5, 0, 0)}, {"Gota": Vector3(0, 0.05, -0.3)}], [0.35, {}]])
+	an("dano", 0.25, false, [[0.0, {}], [0.25, {}]])
+	an_scale("dano", "Gota", [[0.0, Vector3.ONE], [0.08, Vector3(1.3, 0.7, 1.3)], [0.25, Vector3.ONE]])
+	an("morrer", 0.55, false, [[0.0, {}, {}], [0.55, {"Pingos": Vector3(0, 3.0, 0)}, {"Gota": Vector3(0, -0.3, 0), "Pingos": Vector3(0, -0.4, 0)}]])
+	an_scale("morrer", "Gota", [[0.0, Vector3.ONE], [0.25, Vector3(1.6, 0.4, 1.6)], [0.55, Vector3(2.0, 0.08, 2.0)]])
+
+# ---------- Cópia Torta: cópia mal feita de um herói, desalinhada em duas cores ----------
+func _m_copia_torta() -> void:
+	humanoide({"quadril": 0.8, "coxa": 0.38, "canela": 0.38, "perna_l": 0.15, "tronco": Vector3(0.48, 0.56, 0.28), "curva": -0.05,
+		"braco": 0.36, "antebraco": 0.34, "braco_l": 0.13, "mao": 0.15, "roupa": "copia_roupa", "calca": "grafite", "canela_mat": "grafite",
+		"pe": "preto", "manga": "copia_magenta", "pele": "copia_magenta", "antebraco_mat": "copia_ciano", "braco_abre": 0.1})
+	# "erro de impressão": metade de cada peça deslocada em ciano
+	bx("Tronco", Vector3(0.24, 0.56, 0.02), Vector3(0.16, 0.3, -0.145), "copia_ciano")
+	bx("Tronco", Vector3(0.24, 0.3, 0.02), Vector3(-0.12, 0.2, -0.145), "copia_magenta")
+	bx("Tronco", Vector3(0.06, 0.06, 0.02), Vector3(-0.1, 0.42, -0.15), "papel") # "botão" da xerox
+	par("PernaD", Vector3(0.16, 0.04, 0.16), Vector3(0, -0.15, 0), "copia_ciano")
+	# duas cabeças sobrepostas, uma meio fora do lugar
+	bx("Cabeca", Vector3(0.34, 0.32, 0.3), Vector3(0, 0.17, -0.02), "copia_magenta")
+	bx("Cabeca", Vector3(0.34, 0.32, 0.3), Vector3(0.07, 0.2, 0.02), "copia_ciano", Vector3(0, 0, 0.12))
+	par("Cabeca", Vector3(0.08, 0.06, 0.02), Vector3(0.08, 0.2, -0.175), "olho_rosa")
+	bx("Cabeca", Vector3(0.06, 0.05, 0.02), Vector3(0.18, 0.26, -0.135), "olho_ciano") # o terceiro olho, do erro
+	bx("Cabeca", Vector3(0.2, 0.04, 0.02), Vector3(0, 0.08, -0.175), "boca", Vector3(0, 0, -0.15))
+	bx("Cabeca", Vector3(0.36, 0.08, 0.32), Vector3(0, 0.36, -0.02), "grafite")
+	pv("Copia", "Tronco", Vector3(0, 0.3, 0.17)) # papel com o "golpe copiado" nas costas
+	bx("Copia", Vector3(0.36, 0.46, 0.03), Vector3(0, 0, 0), "papel")
+	for i in 4:
+		bx("Copia", Vector3(0.26 - i * 0.04, 0.025, 0.01), Vector3(0, 0.15 - i * 0.08, 0.02), "grafite_claro")
+	anims_humanoide(1.0, 0.45, 0.4)
+	an("preparar", 0.45, true, [[0.0, {"BracoD": Vector3(2.4, 0, -0.2), "BracoE": Vector3(0.6, 0, 0.3), "Tronco": Vector3(0.2, 0.4, 0)}],
+		[0.22, {"BracoD": Vector3(2.6, 0, -0.3), "BracoE": Vector3(0.7, 0, 0.35), "Tronco": Vector3(0.25, 0.5, 0)}],
+		[0.45, {"BracoD": Vector3(2.4, 0, -0.2), "BracoE": Vector3(0.6, 0, 0.3), "Tronco": Vector3(0.2, 0.4, 0)}]])
+	an("atacar", 0.4, false, [[0.0, {"BracoD": Vector3(2.6, 0, -0.3)}], [0.14, {"BracoD": Vector3(0.4, 0, 0.4), "Tronco": Vector3(-0.35, -0.5, 0)}], [0.4, {}]])
+	an("dano", 0.25, false, [[0.0, {}, {}], [0.08, {"Tronco": Vector3(0.3, 0, 0.2), "Cabeca": Vector3(0, 0.6, 0)}, {"Cabeca": Vector3(0.06, 0, 0)}], [0.25, {}, {}]])
+
+# ---------- Apontador: apontador de metal que gira e perfura ----------
+func _m_apontador() -> void:
+	pv("Bloco", "Corpo", Vector3(0, 0.58, 0))
+	bx("Bloco", Vector3(0.7, 0.56, 0.6), Vector3(0, 0, 0), "aco_apontador")
+	bx("Bloco", Vector3(0.72, 0.06, 0.62), Vector3(0, 0.24, 0), "aco_esc")
+	bx("Bloco", Vector3(0.72, 0.06, 0.62), Vector3(0, -0.24, 0), "aco_esc")
+	# o furo do lápis na frente vira a "boca", com a lâmina de cima brilhando
+	bx("Bloco", Vector3(0.28, 0.28, 0.04), Vector3(0, -0.02, -0.3), "tela_sombra")
+	bx("Bloco", Vector3(0.36, 0.05, 0.06), Vector3(0, 0.14, -0.31), "lamina_apont", Vector3(0, 0, 0.1))
+	bx("Bloco", Vector3(0.06, 0.06, 0.05), Vector3(0.18, 0.14, -0.32), "ferro_esc") # parafuso
+	par("Bloco", Vector3(0.1, 0.07, 0.03), Vector3(0.22, 0.2, -0.31), "olho_vermelho")
+	# raspas de lápis presas em volta
+	pv("Raspas", "Bloco", Vector3(0, 0.0, 0))
+	for i in 6:
+		var a := i * TAU / 6.0
+		bx("Raspas", Vector3(0.16, 0.04, 0.08), Vector3(cos(a) * 0.48, -0.2 + (i % 3) * 0.18, sin(a) * 0.42), "madeira_lapis" if i % 2 == 0 else "lapis_amarelo", Vector3(0, a, 0.3))
+	# broca de grafite saindo do furo
+	pv("Broca", "Bloco", Vector3(0, -0.02, -0.32))
+	bx("Broca", Vector3(0.14, 0.14, 0.24), Vector3(0, 0, -0.1), "madeira_lapis")
+	bx("Broca", Vector3(0.07, 0.07, 0.16), Vector3(0, 0, -0.28), "grafite")
+	for s in [1, -1]:
+		var lado := "D" if s > 0 else "E"
+		pv("Perna" + lado, "Corpo", Vector3(s * 0.2, 0.32, 0))
+		bx("Perna" + lado, Vector3(0.09, 0.32, 0.09), Vector3(0, -0.14, 0), "ferro_esc")
+		bx("Perna" + lado, Vector3(0.15, 0.06, 0.2), Vector3(0, -0.3, -0.03), "ferro_esc")
+		pv("Braco" + lado, "Bloco", Vector3(s * 0.38, 0.05, 0))
+		bx("Braco" + lado, Vector3(0.08, 0.3, 0.08), Vector3(0, -0.12, 0), "ferro_esc", Vector3(0, 0, s * 0.25))
+		bx("Braco" + lado, Vector3(0.14, 0.04, 0.18), Vector3(s * 0.05, -0.28, -0.05), "lamina_apont")
+	an("parado", 1.4, true, [[0.0, {"Raspas": Vector3(0, 0, 0), "Broca": Vector3(0, 0, 0)}], [0.7, {"Raspas": Vector3(0, 0.6, 0), "Broca": Vector3(0, 0, 1.6)}, {"Bloco": Vector3(0, -0.02, 0)}], [1.4, {"Raspas": Vector3(0, 1.2, 0), "Broca": Vector3(0, 0, 3.2)}]])
+	_anda_simples("Bloco", 0.55, 0.5, 0.05)
+	# gira cada vez mais rápido antes de perfurar
+	var g := []
+	for i in 9:
+		g.append([0.9 * i / 8.0, {"Bloco": Vector3(0, TAU * i / 8.0 * (1.0 + i * 0.15), 0), "Broca": Vector3(0, 0, TAU * i), "BracoD": Vector3(0, 0, 1.3), "BracoE": Vector3(0, 0, -1.3)}, {"Bloco": Vector3(0, -0.05, 0)}])
+	an("perfurar_prep", 0.9, true, g)
+	var p := []
+	for i in 9:
+		p.append([0.65 * i / 8.0, {"Bloco": Vector3(0.0, 0, 0), "Broca": Vector3(0, 0, TAU * i * 1.5), "Raspas": Vector3(0, TAU * i / 4.0, 0), "BracoD": Vector3(-1.4, 0, 0.3), "BracoE": Vector3(-1.4, 0, -0.3)}, {"Bloco": Vector3(0, -0.08, 0), "Broca": Vector3(0, 0, -0.25)}])
+	an("perfurar", 0.65, true, p)
+	an("preparar", 0.5, true, [[0.0, {"BracoD": Vector3(2.0, 0, 0)}], [0.25, {"BracoD": Vector3(2.4, 0, 0), "Bloco": Vector3(0.1, 0.2, 0)}], [0.5, {"BracoD": Vector3(2.0, 0, 0)}]])
+	an("atacar", 0.4, false, [[0.0, {"BracoD": Vector3(2.4, 0, 0)}], [0.14, {"BracoD": Vector3(0.2, 0, -0.4), "Bloco": Vector3(-0.25, -0.3, 0)}], [0.4, {}]])
+	an("dano", 0.25, false, [[0.0, {}], [0.08, {"Bloco": Vector3(0.3, 0, 0.2)}], [0.25, {}]])
+	an("morrer", 0.7, false, [[0.0, {}, {}], [0.3, {"Bloco": Vector3(0.0, 2.0, 0.4)}, {}], [0.7, {"Bloco": Vector3(0.0, 4.0, 1.57)}, {"Bloco": Vector3(0, -0.28, 0)}]])
+
+# ---------- O Curador (guardião do Ato 1): o "dono" da exposição, alto, elegante, de monóculo ----------
+func _m_curador() -> void:
+	humanoide({"quadril": 1.0, "coxa": 0.5, "canela": 0.5, "perna_l": 0.16, "tronco": Vector3(0.54, 0.78, 0.3), "curva": 0.04,
+		"braco": 0.48, "antebraco": 0.46, "braco_l": 0.12, "mao": 0.14, "roupa": "terno_curador", "calca": "terno_curador_esc",
+		"canela_mat": "terno_curador_esc", "pe": "preto", "manga": "terno_curador", "pele": "pele_cera", "antebraco_mat": "terno_curador",
+		"mao_mat": "branco", "braco_rx": 0.05, "braco_abre": 0.06})
+	# fraque com colete vinho, gravata borboleta dourada e lapelas
+	bx("Tronco", Vector3(0.28, 0.62, 0.02), Vector3(0, 0.38, -0.155), "colete_curador")
+	for i in 3:
+		bx("Tronco", Vector3(0.04, 0.04, 0.02), Vector3(0, 0.22 + i * 0.12, -0.168), "ouro")
+	par("Tronco", Vector3(0.1, 0.5, 0.03), Vector3(0.17, 0.48, -0.16), "terno_curador_esc", Vector3(0, 0, 0.12))
+	bx("Tronco", Vector3(0.18, 0.08, 0.04), Vector3(0, 0.72, -0.17), "ouro")
+	bx("Tronco", Vector3(0.06, 0.06, 0.05), Vector3(0, 0.72, -0.19), "moldura_ouro_esc")
+	par("Tronco", Vector3(0.14, 0.42, 0.05), Vector3(0.2, -0.12, 0.13), "terno_curador_esc", Vector3(-0.15, 0, 0)) # abas do fraque
+	bx("Tronco", Vector3(0.14, 0.1, 0.03), Vector3(-0.17, 0.56, -0.16), "papel") # lenço/etiqueta no bolso
+	par("Tronco", Vector3(0.16, 0.06, 0.32), Vector3(0.28, 0.74, 0), "terno_curador_esc") # ombreiras
+	bx("Pescoco", Vector3(0.14, 0.14, 0.14), Vector3(0, 0.04, 0), "branco")
+	# cabeça comprida de cera, sem boca (só um traço), monóculo dourado e cartola baixa
+	bx("Cabeca", Vector3(0.32, 0.42, 0.32), Vector3(0, 0.22, -0.02), "pele_cera")
+	bx("Cabeca", Vector3(0.24, 0.04, 0.02), Vector3(0, 0.34, -0.185), "terno_curador_esc") # sobrancelha única
+	bx("Cabeca", Vector3(0.06, 0.05, 0.02), Vector3(-0.07, 0.27, -0.185), "olho_ouro2")
+	bx("Cabeca", Vector3(0.12, 0.12, 0.03), Vector3(0.07, 0.27, -0.19), "moldura_ouro") # monóculo
+	bx("Cabeca", Vector3(0.08, 0.08, 0.02), Vector3(0.07, 0.27, -0.206), "monoculo")
+	bx("Cabeca", Vector3(0.015, 0.22, 0.015), Vector3(0.12, 0.14, -0.2), "ouro") # correntinha
+	bx("Cabeca", Vector3(0.12, 0.02, 0.02), Vector3(0, 0.12, -0.185), "terno_curador_esc")
+	bx("Cabeca", Vector3(0.06, 0.1, 0.06), Vector3(0, 0.2, -0.21), "pele_cera") # nariz empinado
+	bx("Cabeca", Vector3(0.42, 0.04, 0.42), Vector3(0, 0.44, -0.02), "preto")
+	bx("Cabeca", Vector3(0.3, 0.2, 0.3), Vector3(0, 0.56, -0.02), "preto")
+	bx("Cabeca", Vector3(0.31, 0.04, 0.31), Vector3(0, 0.48, -0.02), "colete_curador")
+	# mão direita: o Pincel do Curador (grande, cerdas douradas)
+	pv("Pincel", "MaoD", Vector3(0, -0.1, -0.02), Vector3(-1.2, 0, 0))
+	bx("Pincel", Vector3(0.06, 0.9, 0.06), Vector3(0, -0.3, 0), "madeira_esc")
+	bx("Pincel", Vector3(0.1, 0.12, 0.1), Vector3(0, -0.8, 0), "ouro")
+	bx("Pincel", Vector3(0.16, 0.26, 0.12), Vector3(0, -0.98, 0), "cerdas_tinta")
+	bx("Pincel", Vector3(0.1, 0.08, 0.08), Vector3(0, -1.12, 0), "tinta_brilho")
+	# mão esquerda: moldura pequena (o "Emoldurar")
+	pv("Moldurinha", "MaoE", Vector3(0, -0.1, -0.05))
+	bx("Moldurinha", Vector3(0.36, 0.05, 0.04), Vector3(0, 0.14, 0), "moldura_ouro")
+	bx("Moldurinha", Vector3(0.36, 0.05, 0.04), Vector3(0, -0.14, 0), "moldura_ouro")
+	par("Moldurinha", Vector3(0.05, 0.32, 0.04), Vector3(0.16, 0, 0), "moldura_ouro")
+	bx("Moldurinha", Vector3(0.28, 0.24, 0.01), Vector3(0, 0, 0.01), "tela_sombra")
+	# nas costas: uma moldura dourada enorme (com o mestre do Ateliê preso dentro, apagado)
+	pv("Moldurao", "Tronco", Vector3(0, 0.5, 0.22), Vector3(0.12, 0, 0))
+	bx("Moldurao", Vector3(1.2, 0.12, 0.1), Vector3(0, 0.62, 0), "moldura_ouro")
+	bx("Moldurao", Vector3(1.2, 0.12, 0.1), Vector3(0, -0.5, 0), "moldura_ouro")
+	par("Moldurao", Vector3(0.12, 1.24, 0.1), Vector3(0.54, 0.06, 0), "moldura_ouro")
+	for p in [Vector3(0.54, 0.62, 0), Vector3(-0.54, 0.62, 0), Vector3(0.54, -0.5, 0), Vector3(-0.54, -0.5, 0)]:
+		bx("Moldurao", Vector3(0.18, 0.18, 0.12), p, "moldura_ouro_esc")
+	bx("Moldurao", Vector3(0.96, 1.0, 0.03), Vector3(0, 0.06, 0.03), "papel_esc")
+	bx("Moldurao", Vector3(0.26, 0.3, 0.02), Vector3(0, 0.28, 0.05), "grafite_claro") # silhueta do mestre
+	bx("Moldurao", Vector3(0.4, 0.4, 0.02), Vector3(0, -0.12, 0.05), "grafite_claro")
+	bx("Moldurao", Vector3(0.3, 0.06, 0.03), Vector3(0, 0.74, 0.0), "ouro")
+	anims_humanoide(1.25, 0.32, 0.18)
+	# parado: mão no queixo, avaliando
+	an("parado", 2.4, true, [[0.0, {"BracoE": Vector3(0.9, 0, -0.1), "CotoveloE": Vector3(1.6, 0, 0), "Cabeca": Vector3(0, 0, 0), "Tronco": Vector3(0, 0, 0)}],
+		[1.2, {"BracoE": Vector3(1.0, 0, -0.1), "CotoveloE": Vector3(1.7, 0, 0), "Cabeca": Vector3(0.1, 0.25, 0.06), "Tronco": Vector3(-0.03, 0.05, 0)}, {"Quadril": Vector3(0, -0.01, 0)}],
+		[2.4, {"BracoE": Vector3(0.9, 0, -0.1), "CotoveloE": Vector3(1.6, 0, 0), "Cabeca": Vector3(0, 0, 0), "Tronco": Vector3(0, 0, 0)}]])
+	an("preparar", 0.8, true, [[0.0, {"BracoD": Vector3(2.6, 0, -0.4), "CotoveloD": Vector3(0.4, 0, 0), "Tronco": Vector3(0.2, 0.4, 0)}],
+		[0.4, {"BracoD": Vector3(2.9, 0, -0.5), "CotoveloD": Vector3(0.5, 0, 0), "Tronco": Vector3(0.25, 0.5, 0)}],
+		[0.8, {"BracoD": Vector3(2.6, 0, -0.4), "CotoveloD": Vector3(0.4, 0, 0), "Tronco": Vector3(0.2, 0.4, 0)}]])
+	an("atacar", 0.6, false, [[0.0, {"BracoD": Vector3(2.9, 0, -0.5), "Tronco": Vector3(0.25, 0.5, 0)}],
+		[0.2, {"BracoD": Vector3(0.8, 0, 0.7), "Tronco": Vector3(-0.3, -0.6, 0)}], [0.35, {"BracoD": Vector3(0.6, 0, 0.9), "Tronco": Vector3(-0.3, -0.7, 0)}], [0.6, {}]])
+	# Pinceladas: risca o chão à frente com o pincel
+	an("pinceladas_prep", 0.8, true, [[0.0, {"BracoD": Vector3(-0.8, 0, 0.3), "Tronco": Vector3(-0.15, 0, 0)}, {"Quadril": Vector3(0, -0.06, 0)}], [0.4, {"BracoD": Vector3(-1.0, 0, 0.3), "Tronco": Vector3(-0.2, 0, 0)}, {"Quadril": Vector3(0, -0.08, 0)}], [0.8, {"BracoD": Vector3(-0.8, 0, 0.3), "Tronco": Vector3(-0.15, 0, 0)}, {"Quadril": Vector3(0, -0.06, 0)}]])
+	an("pinceladas", 0.7, false, [[0.0, {"BracoD": Vector3(-1.0, 0, 0.3)}], [0.25, {"BracoD": Vector3(1.6, 0, 0), "Tronco": Vector3(-0.5, 0, 0)}, {"Quadril": Vector3(0, -0.15, -0.15)}], [0.7, {}]])
+	# Emoldurar: ergue a moldurinha na direção do herói
+	an("emoldurar_prep", 1.0, true, [[0.0, {"BracoE": Vector3(1.6, 0, 0), "CotoveloE": Vector3(0.2, 0, 0), "Cabeca": Vector3(-0.1, 0, 0)}], [0.5, {"BracoE": Vector3(1.7, 0, 0.1), "Cabeca": Vector3(-0.15, 0.1, 0)}], [1.0, {"BracoE": Vector3(1.6, 0, 0), "CotoveloE": Vector3(0.2, 0, 0), "Cabeca": Vector3(-0.1, 0, 0)}]])
+	an("emoldurar", 0.5, false, [[0.0, {"BracoE": Vector3(1.6, 0, 0)}], [0.18, {"BracoE": Vector3(2.0, 0, -0.3), "Tronco": Vector3(-0.2, 0.3, 0)}], [0.5, {}]])
+	an_scale("emoldurar", "Moldurinha", [[0.0, Vector3.ONE], [0.18, Vector3(2.2, 2.2, 1.0)], [0.5, Vector3.ONE]])
+	# Exposição: abre os braços e as obras saem dos quadros
+	an("exposicao_prep", 1.0, true, [[0.0, {"BracoD": Vector3(0.3, 0, 1.3), "BracoE": Vector3(0.3, 0, -1.3), "Cabeca": Vector3(-0.3, 0, 0)}], [0.5, {"BracoD": Vector3(0.4, 0, 1.5), "BracoE": Vector3(0.4, 0, -1.5), "Cabeca": Vector3(-0.35, 0, 0)}], [1.0, {"BracoD": Vector3(0.3, 0, 1.3), "BracoE": Vector3(0.3, 0, -1.3), "Cabeca": Vector3(-0.3, 0, 0)}]])
+	an("exposicao", 0.6, false, [[0.0, {"BracoD": Vector3(0.4, 0, 1.5), "BracoE": Vector3(0.4, 0, -1.5)}], [0.3, {"BracoD": Vector3(2.8, 0, 0.3), "BracoE": Vector3(2.8, 0, -0.3), "Cabeca": Vector3(-0.4, 0, 0)}], [0.6, {}]])
+	# Restauração: pinta a si mesmo, devagar (interrompível)
+	var rs := []
+	for i in 9:
+		var s := sin(i / 8.0 * TAU * 2)
+		rs.append([2.2 * i / 8.0, {"BracoD": Vector3(1.4 + s * 0.4, 0, -0.8), "CotoveloD": Vector3(1.2, 0, 0), "Cabeca": Vector3(0.25, s * 0.2, 0), "Tronco": Vector3(0.1, 0, 0)}])
+	an("restaurar_prep", 2.2, true, rs)
+	an("restaurar", 0.5, false, [[0.0, {}], [0.25, {"BracoD": Vector3(0.3, 0, 1.2), "BracoE": Vector3(0.3, 0, -1.2), "Cabeca": Vector3(-0.3, 0, 0)}], [0.5, {}]])

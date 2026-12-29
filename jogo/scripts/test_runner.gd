@@ -43,6 +43,8 @@ func _ready() -> void:
 		"defesas": _run_defesas()
 		"ceo": _run_ceo()
 		"ato1": _run_ato1()
+		"ilha2": _run_ilha2()
+		"fotos_ilha2": _run_ilha2_photos()
 		"fotos_ato1": _run_ato1_photos()
 		"foto_tamanho": _run_size_photo()
 		"foto_farol": _run_farol_photo()
@@ -6178,4 +6180,194 @@ func _run_ceo_photos() -> void:
 	await get_tree().create_timer(0.8).timeout
 	get_viewport().get_texture().get_image().save_png(dir + "/02_ceo_casa.png")
 	Prog._data.erase("ceo")
+	_finish()
+
+
+# ---------- Ilha 2 · A Ilha do Rascunho · Ato 1 ----------
+func _run_ilha2() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1"]
+	var i := _ci("ilha2_ato1")
+	check(i == _ci("ilha1_ato1") + 1, "Ilha do Rascunho vem logo depois da Ilha da Fome (índice %d)" % i)
+	check(not Data.chapter_unlocked(i), "trancada até vencer a Ilha da Fome")
+	Data.completed = ["cap1", "ilha1_ato1"]
+	check(Data.chapter_unlocked(i), "vencer a Ilha da Fome libera a Ilha do Rascunho")
+	var ch: Dictionary = Data.chapter(i)
+	var ms: Dictionary = ch["missao"]
+	var pontos: int = ms["inimigos"].size()
+	var total := 0
+	for m in ms["inimigos"]:
+		total += int(m["bando"])
+	check(pontos >= 150 and total >= 340, "mais monstros que a Ilha 1 (%d pontos, %d monstros)" % [pontos, total])
+	var regs: Array = ms["objetos"].filter(func(o): return o["tipo"] == "registro")
+	check(regs.size() == 6 and regs.all(func(o): return str(o["id"]).begins_with("registro_i2_")), "6 registros próprios (%d)" % regs.size())
+	var areas_reg := {}
+	for o in regs:
+		for ai in ms["areas"].size():
+			var r: Array = ms["areas"][ai]["rect"]
+			if o["cel"][0] >= r[0] and o["cel"][0] <= r[2] and o["cel"][1] >= r[1] and o["cel"][1] <= r[3]:
+				areas_reg[ai] = true
+	check(areas_reg.size() >= 5, "registros espalhados pelas áreas (%d áreas)" % areas_reg.size())
+	var embos: Array = ms["objetos"].filter(func(o): return o.has("emboscada"))
+	check(embos.size() >= 6, "emboscadas marcadas nos objetos (%d)" % embos.size())
+	for k in ["rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador", "curador"]:
+		for acao in ["passo", "golpe", "dano", "morte"]:
+			check(Som._stream("sons", "mob_%s_%s" % [k, acao]) != null, "som %s: %s" % [k, acao])
+	Net.choose_character("devorador")
+	Net.start_game(i)
+	await frames(15)
+	var w := _world()
+	w._story_panel.visible = false
+	var mi: Node3D = w.missao
+	var p: Node3D = w.local_player
+	check(mi != null and w.terreno == "ilha" and w.chapter.get("id", "") == "ilha2_ato1", "mapa da Ilha do Rascunho carrega com missão")
+	check(mi.etapas.size() == 17 and str(mi.current().get("texto", "")).contains("posto"), "17 objetivos, começando no posto do porto")
+	w._mob_spots.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(2)
+	p.max_hp = 9999.0
+	p.hp = 9999.0
+	var base: Vector3 = p.position
+	var mobs := {}
+	for k in ["rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador"]:
+		var e = w.spawn_enemy(k, base + Vector3(30, 0, 0), 1.0)
+		mobs[k] = e
+	await frames(3)
+	for k in mobs:
+		check(mobs[k] != null and mobs[k]._slot.has_model(), "%s com modelo 3D próprio" % k)
+		mobs[k].set_physics_process(false)
+	# Rascunho: rolar através apaga na hora
+	var ra: Node3D = mobs["rascunho"]
+	ra.position = p.position + Vector3(0.5, 0, 0)
+	ra.set_physics_process(true)
+	p.rolling = true
+	await frames(3)
+	check(not is_instance_valid(ra) or not ra.is_alive(), "rolar através do Rascunho apaga ele")
+	p.rolling = false
+	# Borracha: atropelou → perde escudo e buffs
+	p.escudo = 8.0
+	p._buffs["dano"] = [0.5, 5.0]
+	mobs["borracha"]._on_dash_hit(p)
+	await frames(2)
+	check(p.escudo <= 0.0 and p._buffs.is_empty(), "Borracha apaga o escudo e os buffs")
+	# Moldura: começa disfarçada e prende quem chega perto
+	var mo: Node3D = mobs["moldura"]
+	check(mo.disguised, "Moldura começa pendurada (disfarçada)")
+	mo.position = p.position + Vector3(2, 0, 0)
+	mo._reveal(p)
+	await frames(2)
+	check(not mo.disguised and p._root_time > 0.0, "Moldura revela e prende o herói no quadro (%.1f s)" % p._root_time)
+	var antes: Vector3 = p.position
+	p.start_roll(Vector3(1, 0, 0))
+	check(not p.rolling, "preso no quadro: não rola")
+	p._root_time = 0.0
+	# Respingo: pouso deixa poça que machuca
+	var rp: Node3D = mobs["respingo"]
+	rp.position = base + Vector3(6, 0, 6)
+	rp._respingo_pouso()
+	await frames(2)
+	check(w.in_zone("tinta_respingo", rp.position), "Respingo deixa poça de tinta")
+	# Pincel Seco: rastro de tinta cinza
+	var pc: Node3D = mobs["pincel_seco"]
+	pc.aggro = true
+	pc.state = pc.State.CHASE
+	pc.velocity = Vector3(3, 0, 0)
+	pc._tinta_t = 0.0
+	pc._rascunho_tick(0.1)
+	await frames(2)
+	check(w.in_zone("tinta_lenta", pc.position), "Pincel Seco deixa rastro de tinta lenta")
+	# Cópia Torta: copia o golpe que levou
+	var cp: Node3D = mobs["copia_torta"]
+	cp.take_hit(10.0, Vector3(1, 0, 0), 0.0, p.peer_id, {})
+	check(cp._copia >= 6.0, "Cópia Torta guarda o golpe (%.1f)" % cp._copia)
+	# Apontador: prepara a perfuração de longe
+	var ap: Node3D = mobs["apontador"]
+	ap._target = p
+	ap.aggro = true
+	var foi := false
+	for t in 200:
+		if ap._rascunho_special(6.0, Vector3(1, 0, 0)):
+			foi = true
+			break
+	check(foi and ap.attack_name == "perfurar", "Apontador prepara a perfuração")
+	# Curador: aparece no salão e a Restauração é interrompida batendo forte
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(2)
+	w.spawn_mission_boss("curador", Vector2i(44, 38))
+	await frames(3)
+	var cu: Node3D = w.boss
+	check(cu != null and cu.kind == "curador" and cu._slot.has_model(), "O Curador aparece no salão com modelo próprio")
+	cu.set_physics_process(false)
+	cu._rise = 0.0
+	cu.hp = cu.max_hp * 0.5
+	cu._cd.clear()
+	cu._target = p
+	var restaurou := false
+	for t in 50:
+		if cu._curador_special(5.0, Vector3(1, 0, 0)) and cu.attack_name == "restaurar":
+			restaurou = true
+			break
+	check(restaurou and cu.state == cu.State.WINDUP, "abaixo de 60%: Curador começa a Restauração")
+	cu.take_hit(30.0, Vector3(1, 0, 0), 0.0, p.peer_id, {})
+	check(cu.state != cu.State.WINDUP and cu._stun > 0, "bater forte interrompe a Restauração")
+	cu._cd.clear()
+	cu._helpers.clear()
+	cu._curador_attack("exposicao")
+	await frames(3)
+	check(cu._helpers.size() >= 1, "Exposição chama obras pra luta (%d)" % cu._helpers.size())
+	_finish()
+
+
+func _run_ilha2_photos() -> void:
+	var dir := OS.get_cmdline_user_args()[-1]
+	Itens.reset_for_tests()
+	Data.completed = ["cap1", "ilha1_ato1"]
+	Net.start_solo()
+	var w: Node3D = await _photo_game("elimar", _ci("ilha2_ato1"))
+	var p: Node3D = w.local_player
+	p._invuln = 999.0
+	await frames(20)
+	await _shot(dir + "/i2_01_porto.png")
+	w._mob_spots.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(2)
+	var c: Vector3 = w._cell_center(Vector2i(201, 150))
+	p.position = c + Vector3(0, 0, 5)
+	var kinds := ["rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador"]
+	for k in kinds:
+		w.spawn_enemy(k, c, 1.0, {"surge": true})
+	await frames(40)
+	_line_up(kinds, c, 2.2)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.rotation.y = PI
+	await frames(20)
+	await _shot(dir + "/i2_02_monstros.png")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await frames(2)
+	w.spawn_enemy("curador", c, 1.0, {"surge": true})
+	await frames(60)
+	_line_up(["curador"], c, 1.0)
+	w.boss = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.rotation.y = PI
+	await frames(10)
+	await _shot(dir + "/i2_03_curador.png")
+	# vila e bosque vistos de perto
+	p.position = w._cell_center(Vector2i(128, 146))
+	await frames(40)
+	await _shot(dir + "/i2_04_vila.png")
+	p.position = w._cell_center(Vector2i(45, 145))
+	await frames(40)
+	await _shot(dir + "/i2_05_bosque.png")
+	p.position = w._cell_center(Vector2i(130, 92))
+	await frames(40)
+	await _shot(dir + "/i2_06_mercado.png")
+	p.position = w._cell_center(Vector2i(44, 40))
+	await frames(40)
+	await _shot(dir + "/i2_07_atelie.png")
 	_finish()

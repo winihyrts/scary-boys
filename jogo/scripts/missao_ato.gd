@@ -616,6 +616,7 @@ func _request(id: String) -> void:
 		var cur: Dictionary = current()
 		Net.call_peer(self, who, "_feedback", ["Ainda não... Objetivo: %s" % str(cur.get("texto", "")), "", false])
 		return
+	_ambush_object(id, o)
 	match tipo:
 		"bau":
 			feito[id] = true
@@ -625,7 +626,7 @@ func _request(id: String) -> void:
 			Net.call_all(world, "fx_named", ["bau_abrir", cell_pos(o) + Vector3(0, 0.6, 0), 1.4, Color(1, 0.8, 0.3, 0.9), 0.6])
 			if o.get("mimico", false):
 				# era isca: o Mímico de Banquete pula de trás do baú
-				var e = world.spawn_enemy("mimico", cell_pos(o) + Vector3(1.0, 0, 0.6), world._hp_scale, {"surge": true})
+				var e = world.spawn_enemy(str(data.get("mimico", "mimico")), cell_pos(o) + Vector3(1.0, 0, 0.6), world._hp_scale, {"surge": true})
 				if e:
 					e.aggro = true
 				msg = "Tinha um MÍMICO escondido junto do baú!"
@@ -722,7 +723,7 @@ func _ambush_lever(id: String, o: Dictionary, mexeu: Array) -> void:
 		return
 	if not _emboscou.has(id):
 		_emboscou[id] = true
-		world._spring_ambush(cell_pos(o), EMBOSCADA_ALAVANCA, "EMBOSCADA NA ALAVANCA!", 3.0, 6.0)
+		world._spring_ambush(cell_pos(o), data.get("emboscada_alavanca", EMBOSCADA_ALAVANCA), "EMBOSCADA NA ALAVANCA!", 3.0, 6.0)
 	for gname in mexeu:
 		_ambush_bridge(str(gname))
 
@@ -733,7 +734,18 @@ func _ambush_bridge(g: String) -> void:
 	var spot := _gate_center(g)
 	get_tree().create_timer(PONTE_DESCE).timeout.connect(func():
 		if is_inside_tree() and abertos.has(g):
-			world._spring_ambush(spot, EMBOSCADA_PONTE, "EMBOSCADA NA PONTE!", 2.5, 6.0))
+			world._spring_ambush(spot, data.get("emboscada_ponte", EMBOSCADA_PONTE), "EMBOSCADA NA PONTE!", 2.5, 6.0))
+
+## Emboscada marcada no próprio objeto (Ilha 2): na 1ª vez que alguém mexe nele, o bando sai em volta.
+func _ambush_object(id: String, o: Dictionary) -> void:
+	if not Net.is_host() or not o.has("emboscada") or _emboscou.has(id):
+		return
+	_emboscou[id] = true
+	var lista: Array = o["emboscada"]
+	var spot := cell_pos(o)
+	get_tree().create_timer(0.6).timeout.connect(func():
+		if is_inside_tree():
+			world._spring_ambush(spot, lista, str(o.get("emboscada_aviso", "EMBOSCADA!")), 3.0, 7.0))
 
 func _gate_center(gname: String) -> Vector3:
 	var soma := Vector3.ZERO
@@ -1342,6 +1354,9 @@ const PONTES := {
 	"ponte_velha_b": {"passagem": "z", "lado": 1, "alto": 10.0},
 	"ponte_velha_c": {"passagem": "z", "lado": 1, "alto": 12.0},
 	"ponte_velha_d": {"passagem": "z", "lado": 1, "alto": 16.0},
+	# Ilha do Rascunho: a ponte das tintas tomba pro leste (o porto) e o portão do Ateliê pro leste (as oficinas)
+	"ponte_tintas": {"passagem": "x", "lado": 1, "alto": 10.0},
+	"portao_atelie": {"passagem": "x", "lado": 1, "alto": 5.0},
 }
 
 func _build_drawbridge(gname: String, body: Node3D, vis: Node3D, size: Vector3) -> void:
