@@ -1406,7 +1406,7 @@ func _begin_leap_windup(time: float) -> void:
 	Net.call_all(world, "fx_named", ["matriarca_salto", _leap_to, SALTO_RADIUS, Color(1, 0.15, 0.1, 0.55), _windup + SALTO_TIME])
 
 func _start_leap() -> void:
-	_leap_from = Vector3(position.x, 0, position.z)
+	_leap_from = Vector3(position.x, world.ground_y(position), position.z)
 	_leap_time = SALTO_TIME
 	charging = true
 	var d := _leap_to - _leap_from
@@ -1417,7 +1417,7 @@ func _leap_tick(delta: float) -> void:
 	_leap_time -= delta
 	var t := clampf(1.0 - _leap_time / SALTO_TIME, 0.0, 1.0)
 	var pos := _leap_from.lerp(_leap_to, t)
-	pos.y = sin(t * PI) * 2.5
+	pos.y += sin(t * PI) * 2.5 # arco por cima do relevo (masmorra: chão em 0, igual a antes)
 	position = pos
 	if _leap_time > 0:
 		return
@@ -3451,12 +3451,14 @@ func _rascunho_special(dist: float, dir: Vector3) -> bool:
 		"moldura":
 			if dist < 6.0 and randf() < 0.025 and is_instance_valid(_target):
 				_leap_to = Vector3(_target.position.x, 0, _target.position.z)
+				_leap_to.y = world.ground_y(_leap_to) # aviso no chão do morro
 				_start_windup("emoldurar", 0.9)
 				Net.call_all(world, "fx_named", ["moldura_aviso", _leap_to, 1.5, Color(0.95, 0.8, 0.3, 0.6), _windup])
 				return true
 		"respingo":
 			if dist > 3.0 and dist < 8.0 and randf() < 0.06 and is_instance_valid(_target):
 				_leap_to = Vector3(_target.position.x, 0, _target.position.z)
+				_leap_to.y = world.ground_y(_leap_to) # no morro pousa no chão do morro (o pouso mede a distância em 3D)
 				_start_windup("salto", 0.55)
 				Net.call_all(world, "fx_named", ["respingo_aviso", _leap_to, RESPINGO_RAIO, Color(0.4, 0.6, 1.0, 0.55), _windup + SALTO_TIME])
 				return true
@@ -3568,6 +3570,7 @@ func _curador_special(dist: float, dir: Vector3) -> bool:
 	if _pronto("emoldurar") and is_instance_valid(_target) and dist < 12.0:
 		_cd["emoldurar"] = 9.0
 		_leap_to = Vector3(_target.position.x, 0, _target.position.z)
+		_leap_to.y = world.ground_y(_leap_to) # aviso no chão do morro
 		_start_windup("emoldurar", 1.0)
 		Net.call_all(world, "fx_named", ["moldura_aviso", _leap_to, 1.8, Color(0.95, 0.8, 0.3, 0.6), _windup])
 		return true

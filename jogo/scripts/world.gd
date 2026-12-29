@@ -1101,7 +1101,7 @@ func in_zone(tipo: String, pos: Vector3) -> bool:
 
 func _zone_visual(z: Dictionary) -> Node3D:
 	var root := Node3D.new()
-	root.position = z["pos"] + Vector3.UP * 0.04
+	root.position = z["pos"] + Vector3.UP * (0.04 + ground_y(z["pos"])) # no relevo do mapa aberto fica em cima do chão
 	add_child(root)
 	var path := "res://assets/efeitos/zona_%s.tscn" % z["tipo"]
 	if ResourceLoader.exists(path):

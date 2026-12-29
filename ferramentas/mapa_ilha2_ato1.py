@@ -453,7 +453,7 @@ obj('morador', 'artesao_2', 217, 104, 'Artesã de vitrais', grupo='artesaos',
     texto='"Cada alavanca mexe em mais de um portão: abre o que está fechado e fecha o que está aberto. O caderno das prensas tem as luzes do painel."')
 obj('morador', 'artesao_3', 229, 92, 'Mestre-ferreiro', grupo='artesaos',
     texto='"Nenhuma alavanca precisa ser puxada duas vezes, e uma delas é isca do Curador. Ah, e cuidado com as Borrachas: apagam o seu escudo num instante."')
-obj('investigar', 'caderno_prensas', 196, 93, 'Caderno das prensas', grupo='caderno', texto='"Painel das prensas: cada alavanca troca dois ou três portões. Três puxadas abrem tudo. A da oficina de vidro é a isca."',
+obj('investigar', 'caderno_prensas', 196, 93, 'Caderno das prensas', grupo='caderno', texto='"Painel das prensas: cada alavanca troca dois ou três portões. Três puxadas abrem tudo. A da oficina de tintas é a isca."',
     emboscada=EMB_O, emboscada_aviso='AS PRENSAS LIGARAM!')
 LEVERS = {'alavanca_1': ['corredor_a', 'corredor_b'], 'alavanca_2': ['corredor_b', 'corredor_c'],
           'alavanca_3': ['corredor_a', 'corredor_c', 'portao_atelie'], 'alavanca_4': ['corredor_b', 'portao_atelie']}

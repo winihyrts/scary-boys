@@ -44,6 +44,9 @@ func _ready() -> void:
 		"ceo": _run_ceo()
 		"ato1": _run_ato1()
 		"ilha2": _run_ilha2()
+		"zerar_ilha2": _run_zerar_ilha2()
+		"host_ilha2": _run_host_ilha2()
+		"cliente_ilha2": _run_client_ilha2()
 		"fotos_ilha2": _run_ilha2_photos()
 		"fotos_ato1": _run_ato1_photos()
 		"foto_tamanho": _run_size_photo()
@@ -3189,6 +3192,10 @@ func _run_menu_tests() -> void:
 	check(t != null, "tutorial ligado no Capítulo 1")
 	w._story_panel.visible = false
 	await frames(3)
+	for i in 120: # com a máquina ocupada o _process do tutorial pode atrasar uns quadros de física
+		if not t._base.is_empty() and t._card.visible:
+			break
+		await get_tree().process_frame
 	var p: Node3D = w.local_player
 	check(t._card.visible and t.step == 0 and t._title.text.contains("Ande"), "passo 1: andar")
 	p.position += Vector3(5, 0, 0)
@@ -6377,4 +6384,520 @@ func _run_ilha2_photos() -> void:
 		p.position = w._cell_center(pt[0])
 		await frames(40)
 		await _shot(dir + "/" + str(pt[1]) + ".png")
+	_finish()
+
+
+# ---------- Ilha do Rascunho · Ato 1: zera o ato do começo ao fim, como o jogador ----------
+
+## Células andáveis a partir de onde o herói está (portão fechado, casa, árvore e água funda bloqueiam; o nado não).
+func _alcance_i2(w: Node3D) -> Dictionary:
+	var p: Node3D = w.local_player
+	var ini := Vector2i(floori(p.position.x / 2.0), floori(p.position.z / 2.0))
+	var seen := {ini: true}
+	var fila: Array[Vector2i] = [ini]
+	var qi := 0
+	while qi < fila.size():
+		var c: Vector2i = fila[qi]
+		qi += 1
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if seen.has(n):
+				continue
+			if w._cell_at(n.x, n.y) != "#" or (w.is_swim(n.x, n.y) and not w.missao.closed_cell(n.x, n.y)):
+				seen[n] = true
+				fila.append(n)
+	return seen
+
+## Leva o herói (só por células alcançáveis a pé) até o objeto e aperta F. Devolve false se não deu.
+func _usar_i2(w: Node3D, id: String) -> bool:
+	var m: Node3D = w.missao
+	if m.objs[id].has("emboscada") and not m._emboscou.has(id):
+		var a0 := _ids_inimigos()
+		var ok: bool = await _usar_i2_sem(w, id)
+		await get_tree().create_timer(1.0).timeout
+		var nv := _novos_emboscada(a0, m.cell_pos(m.objs[id]))
+		var esperado: int = (m.objs[id]["emboscada"] as Array).size()
+		check(m._emboscou.has(id) and nv.size() >= esperado, "emboscada em %s: %s (+%d monstros, esperado %d)" % [id, m.objs[id].get("emboscada_aviso", ""), nv.size(), esperado])
+		_embo_i2 += 1
+		return ok
+	return await _usar_i2_sem(w, id)
+
+var _embo_i2 := 0
+func _usar_i2_sem(w: Node3D, id: String) -> bool:
+	var m: Node3D = w.missao
+	var p: Node3D = w.local_player
+	var o: Dictionary = m.objs[id]
+	var c := Vector2i(int(o["cel"][0]), int(o["cel"][1]))
+	var reach := _alcance_i2(w)
+	var lados := []
+	for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+		if reach.has(c + d):
+			lados.append(c + d)
+	if lados.is_empty():
+		check(false, "%s alcançável a pé (cel %s)" % [id, c])
+		return false
+	var alvo: Vector3 = m.cell_pos(o)
+	for lado in lados:
+		for dist in [1.3, 0.7, 0.0]:
+			var de: Vector3 = w._cell_center(lado)
+			var pos: Vector3 = alvo if lado == c or dist == 0.0 else alvo + Vector3(de.x - alvo.x, 0, de.z - alvo.z).normalized() * dist
+			p.position = pos
+			p.position.y = w.ground_y(pos)
+			p.velocity = Vector3.ZERO
+			await frames(3)
+			if m.nearest(p.position) == id:
+				if m.reading():
+					m._reader.visible = false
+				m.interact()
+				await frames(2)
+				if m.reading():
+					m._reader.visible = false
+				return true
+	check(false, "%s: F não pega o objeto de nenhum lado (mais perto: %s)" % [id, m.nearest(p.position)])
+	return false
+
+## Portão aberto de verdade: célula livre e sem colisão no meio do vão.
+func _portao_livre_i2(w: Node3D, g: String) -> bool:
+	var m: Node3D = w.missao
+	if not m.abertos.has(g):
+		return false
+	var meio: Vector3 = m._gate_center(g)
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = meio + Vector3(0, 1.2, 0)
+	q.collision_mask = w.MASK_WORLD
+	var hit := false
+	for r in w.get_world_3d().direct_space_state.intersect_point(q, 8):
+		if r["collider"] == m._gate_nodes[g]["body"]:
+			hit = true
+	var cel := Vector2i(floori(meio.x / 2.0), floori(meio.z / 2.0))
+	return not hit and w._cell_at(cel.x, cel.y) != "#"
+
+func _ids_inimigos() -> Dictionary:
+	var d := {}
+	for e in get_tree().get_nodes_in_group("enemies"):
+		d[e.get_instance_id()] = true
+	return d
+
+## Novos monstros de emboscada (sem ponto de origem no mapa) perto do lugar.
+func _novos_emboscada(antes: Dictionary, onde: Vector3, raio := 16.0) -> Array: # o bando sai a 3..7 células (até 14 m)
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return not antes.has(e.get_instance_id()) and not e.has_meta("spot") and not e.is_boss() and e.position.distance_to(onde) <= raio)
+
+## Deixa a briga rolar um pouco (os monstros novos atacam o herói invencível) e depois derruba todo mundo.
+var _mortos_i2 := {}
+func _brigar_e_limpar_i2(w: Node3D, secs: float) -> void:
+	var p: Node3D = w.local_player
+	if secs > 0.0:
+		await _auto_fight(w, p, secs)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e.is_alive() and not e.is_boss() and e.position.distance_to(p.position) < 80.0:
+			_mortos_i2[e.kind] = int(_mortos_i2.get(e.kind, 0)) + 1
+			e._apply_damage(e.hp + 10.0, Color.WHITE)
+	await frames(2)
+	p.hp = p.max_hp
+
+## Antes do salão final: registros secretos, atalhos e o baú-isca (Mímico).
+func _extras_i2(w: Node3D) -> void:
+	var m: Node3D = w.missao
+	for id in m.objs.keys():
+		if str(m.objs[id]["tipo"]) == "registro":
+			await _usar_i2(w, id)
+	check(m.lidos.size() == 6 and Data.registros.size() >= 6, "acha os 6 registros secretos (%d)" % m.lidos.size())
+	for id in ["alavanca_beco", "alavanca_porto"]:
+		await _usar_i2(w, id)
+		check(m.abertos.has(str(m.objs[id]["portao"])) and _portao_livre_i2(w, str(m.objs[id]["portao"])), "atalho %s abre" % id)
+	var a0 := _ids_inimigos()
+	var isca := ""
+	for id in m.objs.keys():
+		if m.objs[id].get("mimico", false):
+			isca = id
+			break
+	await _usar_i2(w, isca)
+	await frames(5)
+	var mim: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return not a0.has(e.get_instance_id()))
+	check(m.feito.has(isca) and mim.any(func(e): return e.kind == str(m.data.get("mimico", ""))), "baú-isca solta o Mímico (%s)" % [mim.map(func(e): return e.kind)])
+	await _brigar_e_limpar_i2(w, 1.0)
+
+func _run_zerar_ilha2() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1", "ilha1_ato1"]
+	Data.registros = []
+	Data.atos = {}
+	var ci := _ci("ilha2_ato1")
+	check(ci >= 0 and Data.chapter_unlocked(ci), "Ilha do Rascunho liberada")
+	Net.choose_character("devorador")
+	Net.start_game(ci)
+	await frames(15)
+	var w := _world()
+	w._story_panel.visible = false
+	var m: Node3D = w.missao
+	check(m != null and w.chapter.get("id", "") == "ilha2_ato1" and m.etapas.size() == 17, "ato carregado com 17 etapas")
+	await _morro_i2(w)
+	await _zerar_i2(w)
+	_finish()
+
+## No alto (relevo de 4,5 m no salão do Ateliê): o Respingo cai em cima do herói e machuca; a poça aparece no chão.
+func _morro_i2(w: Node3D) -> void:
+	var p: Node3D = w.local_player
+	var volta: Vector3 = p.position
+	var alto: Vector3 = w._cell_center(Vector2i(44, 44))
+	check(alto.y > 3.0, "salão do Ateliê fica no alto (%.1f m)" % alto.y)
+	p.position = alto
+	p._invuln = 0.0
+	p.max_hp = 999.0
+	p.hp = 999.0
+	await frames(3)
+	var rp = w.spawn_enemy("respingo", alto + Vector3(6, 0, 0), 1.0)
+	await frames(2)
+	rp.aggro = true
+	rp._target = p
+	var foi := false
+	for t in 500:
+		if rp._rascunho_special(6.0, Vector3(-1, 0, 0)):
+			foi = true
+			break
+	check(foi and rp.attack_name == "salto", "Respingo prepara o salto")
+	var subiu := 0.0
+	var pouso := Vector3.ZERO
+	for t in 120:
+		await frames(1)
+		subiu = maxf(subiu, rp.position.y - alto.y)
+		if rp.state != rp.State.WINDUP and rp._leap_time <= 0:
+			pouso = rp.position
+			break
+	await frames(3)
+	check(pouso.distance_to(p.position) <= rp.RESPINGO_RAIO + 0.3, "no alto, o Respingo pousa no chão do morro e acerta quem está embaixo (pouso y %.1f, herói y %.1f)" % [pouso.y, p.position.y])
+	check(subiu > 1.0, "o salto passa por cima do chão do morro (sobe %.1f m)" % subiu)
+	var zona: Array = w.zones.filter(func(z): return z["tipo"] == "tinta_respingo")
+	check(not zona.is_empty() and absf((zona[-1]["node"] as Node3D).position.y - w.ground_y(zona[-1]["pos"])) < 0.3, "poça de tinta fica em cima do chão do morro (y %.2f, chão %.2f)" % [(zona[-1]["node"] as Node3D).position.y if not zona.is_empty() else -1.0, alto.y])
+	if is_instance_valid(rp):
+		rp._apply_damage(rp.hp + 10.0, Color.WHITE)
+	p.position = volta
+	p.hp = p.max_hp
+	await frames(3)
+
+## O ato inteiro, etapa por etapa, com o herói local (no anfitrião).
+func _zerar_i2(w: Node3D) -> void:
+	var m: Node3D = w.missao
+	var p: Node3D = w.local_player
+	p._invuln = 1e9
+	# não dá pra pular etapa
+	var pos0: Vector3 = p.position
+	if _alcance_i2(w).has(Vector2i(174, 148)):
+		await _usar_i2(w, "pincel_ponte")
+	check(not m.feito.has("pincel_ponte") and m.step <= 1, "Pincel da Ponte não funciona antes dos tubos")
+	p.position = pos0
+	# todo portão começa fechado e bloqueando
+	for g in m.portoes:
+		check(not m.abertos.has(g) and not _portao_livre_i2(w, g), "portão %s começa fechado" % g)
+	var emboscadas := 0
+	var guard := 0
+	while not m.fim and guard < 120:
+		guard += 1
+		var st: Dictionary = m.current()
+		var sid := str(st["id"])
+		var antes_step: int = m.step
+		var antes_mobs := _ids_inimigos()
+		match str(st["tipo"]):
+			"usar":
+				await _usar_i2(w, str(st["alvo"]))
+			"investigar", "coletar", "moradores":
+				# todos do grupo, o mais perto primeiro (como o jogador faria)
+				var falta: Array = m._objs_of_step(m.step).filter(func(o): return not m.feito.has(str(o["id"])))
+				falta.sort_custom(func(a, b): return p.position.distance_to(m.cell_pos(a)) < p.position.distance_to(m.cell_pos(b)))
+				for o in falta:
+					if m.step != antes_step:
+						break
+					await _usar_i2(w, str(o["id"]))
+					await get_tree().create_timer(0.25).timeout
+			"rastro":
+				var t := 0
+				while m.step == antes_step and t < 20:
+					t += 1
+					var nid: String = m._next_trail(str(st["grupo"]))
+					if nid == "" or not await _usar_i2(w, nid):
+						break
+			"sequencia":
+				# primeiro erra a ordem: apaga tudo
+				await _usar_i2(w, str(st["ordem"][1]))
+				check(m.seq.is_empty() and m.step == antes_step, "%s: lampião fora de ordem apaga tudo" % sid)
+				for id in st["ordem"]:
+					await _usar_i2(w, str(id))
+					await get_tree().create_timer(0.25).timeout
+			"alavancas":
+				var levers := []
+				for o in m._objs_of_step(m.step):
+					levers.append(str(o["id"]))
+				levers.sort()
+				var sol := []
+				for mask in range(1, 1 << levers.size()):
+					var st2 := {}
+					for b in levers.size():
+						if mask & (1 << b):
+							for gname in m.objs[levers[b]]["alterna"]:
+								st2[gname] = not st2.get(gname, false)
+					var ok := true
+					for gname in st["portoes"]:
+						ok = ok and st2.get(gname, false)
+					if ok:
+						sol.append(mask)
+				check(sol.size() == 1, "puzzle das alavancas tem uma solução só (%s)" % [sol])
+				var usadas := []
+				for b in levers.size():
+					if sol.size() > 0 and sol[0] & (1 << b):
+						usadas.append(levers[b])
+						var a0 := _ids_inimigos()
+						await _usar_i2(w, levers[b])
+						await get_tree().create_timer(0.4).timeout
+						var nv := _novos_emboscada(a0, m.cell_pos(m.objs[levers[b]]))
+						check(nv.size() >= (m.data["emboscada_alavanca"] as Array).size(), "emboscada na %s (+%d monstros)" % [levers[b], nv.size()])
+						emboscadas += 1
+						await _brigar_e_limpar_i2(w, 0.8)
+				var nao: Array = levers.filter(func(l): return not l in usadas)
+				print("[zerar_ilha2] alavancas certas: %s · isca: %s" % [usadas, nao])
+				for l in nao:
+					var nome := str(m.objs[l]["nome"]).to_lower()
+					var dica := str(m.objs["caderno_prensas"]["texto"]).to_lower()
+					check(dica.contains(nome.trim_prefix("alavanca da ").split(" ")[-1]), "o caderno aponta a isca certa (%s; caderno: %s)" % [nome, dica])
+				await get_tree().create_timer(2.0).timeout # pontes descem e soltam o bando
+				for g in st["portoes"]:
+					if m.PONTES.has(g):
+						check(m._emboscou.has(g), "emboscada na ponte %s" % g)
+			"chegar":
+				await _extras_i2(w)
+				var r: Array = st["rect"]
+				var reach := _alcance_i2(w)
+				var meio := Vector2i((int(r[0]) + int(r[2])) / 2, (int(r[1]) + int(r[3])) / 2)
+				var best := Vector2i(-1, -1)
+				for y in range(int(r[1]), int(r[3]) + 1):
+					for x in range(int(r[0]), int(r[2]) + 1):
+						var c := Vector2i(x, y)
+						if reach.has(c) and (best.x < 0 or Vector2(c - meio).length() < Vector2(best - meio).length()):
+							best = c
+				check(best.x >= 0, "%s: o salão é alcançável a pé" % sid)
+				if best.x >= 0:
+					p.position = w._cell_center(best)
+				await get_tree().create_timer(0.8).timeout
+				check(m.step > antes_step, "%s: entrar no salão conta" % sid)
+				await get_tree().create_timer(0.6).timeout
+				var cu: Node3D = w.boss
+				check(is_instance_valid(cu) and cu.kind == "curador", "O Curador nasce no salão (%s)" % (cu.kind if is_instance_valid(cu) else "nada"))
+			"chefe":
+				var cu: Node3D = w.boss
+				check(is_instance_valid(cu) and cu.kind == "curador" and not m.fim, "objetivo: derrotar o Curador")
+				if is_instance_valid(cu):
+					p.position = cu.position + Vector3(4, 0, 0)
+					p.position.y = w.ground_y(p.position)
+					# briga de verdade um tempo: Restauração, Exposição, Emoldurar, Pinceladas
+					cu.hp = cu.max_hp * 0.55
+					await _auto_fight(w, p, 14.0, true)
+					check(cu.is_alive(), "o Curador aguenta a briga (%.0f/%.0f, %d restaurações, %d reforços)" % [cu.hp, cu.max_hp, cu._restauras, cu._reforcos])
+					if cu.is_alive():
+						cu._apply_damage(cu.hp + 10.0, Color.WHITE)
+				await frames(5)
+				check(m.fim, "O Curador cai: fim do ato")
+			_:
+				check(false, "tipo de etapa desconhecido: %s" % st["tipo"])
+		await frames(2)
+		if m.step == antes_step and not m.fim:
+			check(false, "etapa %s (%s) travou" % [sid, st["tipo"]])
+			break
+		print("[zerar_ilha2] etapa %s ok → %d" % [sid, m.step])
+		for g in st.get("abre", []):
+			check(_portao_livre_i2(w, str(g)), "%s abriu de verdade (%s)" % [g, sid])
+		if str(st["tipo"]) == "alavancas":
+			for g in st["portoes"]:
+				check(_portao_livre_i2(w, str(g)), "%s abriu de verdade (alavancas)" % g)
+		if str(st["id"]) == "p3":
+			await get_tree().create_timer(2.0).timeout
+			var nv := _novos_emboscada(antes_mobs, m._gate_center("ponte_tintas"), 14.0)
+			check(m._emboscou.has("ponte_tintas") and nv.size() >= (m.data["emboscada_ponte"] as Array).size(), "emboscada na ponte das tintas (+%d)" % nv.size())
+			emboscadas += 1
+		if not m.fim:
+			await _brigar_e_limpar_i2(w, 1.2)
+	emboscadas += _embo_i2
+	check(m.fim, "Ilha do Rascunho · Ato 1 zerado (%d passos, %d emboscadas)" % [guard, emboscadas])
+	var marcadas: int = m.objs.values().filter(func(o): return o.has("emboscada")).size()
+	check(emboscadas >= marcadas + 1 + 3, "todas as emboscadas aconteceram (%d; %d marcadas nos objetos)" % [emboscadas, marcadas])
+	for g in m.portoes:
+		if not g in ["beco", "atalho_porto"]:
+			check(m.abertos.has(g), "portão %s aberto no fim" % g)
+	check(m.objective_text() != "", "texto do objetivo no fim (%s)" % m.objective_text())
+	await get_tree().create_timer(7.0).timeout
+	check(w._ended and "ilha2_ato1" in Data.completed, "vencer o Curador conclui o capítulo (%s)" % [Data.completed])
+	print("[zerar_ilha2] monstros derrubados: ", _mortos_i2)
+	for k in ["rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador"]:
+		check(_mortos_i2.has(k), "%s apareceu no caminho" % k)
+
+# ---------- Ilha do Rascunho em rede: monstros novos batendo no cliente (rpcs apply_root, apagar_buffs, zonas de tinta) ----------
+
+func _run_host_ilha2() -> void:
+	Data.player_name = "Anfitrião"
+	Data.completed = ["cap1", "ilha1_ato1"]
+	check(Net.host_game() == OK, "sala criada")
+	var waited := 0
+	while Net.players.size() < 2 and waited < 900:
+		await frames(1)
+		waited += 1
+	check(Net.players.size() == 2, "cliente entrou na sala")
+	await frames(20)
+	Net.choose_character("devorador")
+	await frames(5)
+	Net.start_game(_ci("ilha2_ato1"))
+	waited = 0
+	while (_world() == null or get_tree().get_nodes_in_group("players").size() < 2) and waited < 1800:
+		await frames(1)
+		waited += 1
+	var w := _world()
+	check(w != null and w.chapter.get("id", "") == "ilha2_ato1" and get_tree().get_nodes_in_group("players").size() == 2, "os dois na Ilha do Rascunho")
+	var cid: int = Net.players.keys().filter(func(id): return id != 1)[0]
+	var cp: Node3D = w.player_of(cid)
+	var hp: Node3D = w.local_player
+	hp._invuln = 1e9
+	w._mob_spots.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await get_tree().create_timer(4.0).timeout # o cliente se prepara (escudo e buff)
+	var base: Vector3 = cp.position
+	hp.position = base + Vector3(-3, 0, 0)
+	var mobs := {}
+	for k in ["rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador"]:
+		var e = w.spawn_enemy(k, base + Vector3(randf_range(-6, 6), 0, randf_range(4, 8)), 1.0, {"surge": true})
+		check(e != null, "%s nasce em rede" % k)
+		if e:
+			e.aggro = true
+			e._target = cp
+			mobs[k] = e
+	await get_tree().create_timer(6.0).timeout # brigam com o cliente sozinhos
+	# especiais direcionados ao cliente (rpcs pro computador dele)
+	if is_instance_valid(mobs.get("borracha")):
+		mobs["borracha"]._on_dash_hit(cp)
+	if is_instance_valid(mobs.get("moldura")):
+		mobs["moldura"]._emoldura(cp, 2.0, 1.0)
+	if is_instance_valid(mobs.get("respingo")):
+		mobs["respingo"].position = cp.position + Vector3(0.5, 0, 0)
+		mobs["respingo"]._respingo_pouso()
+	if is_instance_valid(mobs.get("pincel_seco")):
+		var pc: Node3D = mobs["pincel_seco"]
+		pc.state = pc.State.CHASE
+		pc.velocity = Vector3(3, 0, 0)
+		pc._tinta_t = 0.0
+		pc._rascunho_tick(0.1)
+	if is_instance_valid(mobs.get("apontador")):
+		var ap: Node3D = mobs["apontador"]
+		ap._target = cp
+		for t in 300:
+			if ap._rascunho_special(6.0, Vector3(1, 0, 0)):
+				break
+	if is_instance_valid(mobs.get("copia_torta")):
+		mobs["copia_torta"].take_hit(8.0, Vector3(1, 0, 0), 0.0, cid, {})
+	await get_tree().create_timer(5.0).timeout
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_alive():
+			e._apply_damage(e.hp + 10.0, Color.WHITE)
+	await get_tree().create_timer(1.5).timeout
+	# o Curador
+	var cell := Vector2i(floori(cp.position.x / 2.0) + 4, floori(cp.position.z / 2.0))
+	w.spawn_mission_boss("curador", cell)
+	await frames(5)
+	var cu: Node3D = w.boss
+	check(is_instance_valid(cu) and cu.kind == "curador", "Curador nasce em rede")
+	if is_instance_valid(cu):
+		cu._target = cp
+		cu._curador_attack("exposicao")
+		cu._dash_dir = Vector3(-1, 0, 0)
+		cu._curador_attack("pinceladas")
+		cu._emoldura(cp, 2.0, 1.0)
+		cu.hp = cu.max_hp * 0.5
+		cu._cd.clear()
+		for t in 60:
+			if cu._curador_special(5.0, Vector3(1, 0, 0)) and cu.attack_name == "restaurar":
+				break
+		await get_tree().create_timer(1.0).timeout
+		cu.take_hit(30.0, Vector3(1, 0, 0), 0.0, 1, {})
+		await get_tree().create_timer(6.0).timeout
+		cu._apply_damage(cu.hp + 10.0, Color.WHITE)
+	# missão: o cliente interage (pedido any_peer pro anfitrião)
+	waited = 0
+	while w.missao.step == 0 and waited < 1800:
+		await frames(1)
+		waited += 1
+	check(w.missao.step >= 1, "pedido do cliente no posto do porto avançou a missão no anfitrião")
+	# e o anfitrião zera o resto do ato com o cliente na partida (tudo sincroniza com ele)
+	await get_tree().create_timer(2.0).timeout
+	await _zerar_i2(w)
+	waited = 0
+	while Net.players.size() == 2 and waited < 1800:
+		await frames(1)
+		waited += 1
+	_finish()
+
+func _run_client_ilha2() -> void:
+	Data.player_name = "Cliente"
+	await frames(30)
+	check(Net.join_game("127.0.0.1") == OK, "conectando")
+	var waited := 0
+	while not Net.players.has(Net.my_id()) and waited < 900:
+		await frames(1)
+		waited += 1
+	Net.choose_character("palito")
+	waited = 0
+	while (_world() == null or not is_instance_valid(_world().local_player)) and waited < 2400:
+		await frames(1)
+		waited += 1
+	var w := _world()
+	check(w != null and w.chapter.get("id", "") == "ilha2_ato1", "cliente entrou na Ilha do Rascunho")
+	var p: Node3D = w.local_player
+	p._invuln = 1e9
+	p.escudo = 6.0
+	p._buffs["dano"] = [0.5, 60.0]
+	w._story_panel.visible = false
+	var viu := {}
+	var raiz := false
+	var apagou := false
+	var tinta := false
+	waited = 0
+	while waited < 60 * 20:
+		await frames(1)
+		waited += 1
+		p.hp = p.max_hp
+		for e in get_tree().get_nodes_in_group("enemies"):
+			viu[e.kind] = true
+		raiz = raiz or p._root_time > 0.0
+		apagou = apagou or (p.escudo <= 0.0 and p._buffs.is_empty())
+		tinta = tinta or (w.in_zone("tinta_respingo", p.position) or w.in_zone("tinta_lenta", p.position + Vector3(0, 0, 1.0)))
+		if viu.has("curador") and raiz and apagou and tinta:
+			break
+	for k in ["rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador", "curador"]:
+		check(viu.has(k), "cliente vê %s" % k)
+	check(raiz, "cliente preso no quadro (apply_root chegou)")
+	check(apagou, "Borracha apagou escudo e buffs do cliente (apagar_buffs chegou)")
+	check(tinta, "poças de tinta aparecem no cliente")
+	await get_tree().create_timer(9.0).timeout
+	# missão: vai até o posto do porto e aperta F
+	var m: Node3D = w.missao
+	p.position = m.cell_pos(m.objs["posto_porto"]) + Vector3(0.6, 0, 0.6)
+	await frames(5)
+	check(m.nearest(p.position) == "posto_porto", "cliente perto do livro do posto")
+	m.interact()
+	waited = 0
+	while m.step == 0 and waited < 600:
+		await frames(1)
+		waited += 1
+	check(m.step >= 1, "missão sincronizada no cliente (etapa %d)" % m.step)
+	# o anfitrião zera o resto: o cliente acompanha portões, emboscadas e o Curador
+	var max_vivos := 0
+	waited = 0
+	while not m.fim and waited < 60 * 400:
+		await frames(1)
+		waited += 1
+		p.hp = p.max_hp
+		max_vivos = maxi(max_vivos, get_tree().get_nodes_in_group("enemies").size())
+	check(m.fim and m.step == m.etapas.size(), "cliente vê o ato concluído (etapa %d/%d, até %d monstros vivos)" % [m.step, m.etapas.size(), max_vivos])
+	for g in m.portoes:
+		if not g in ["beco", "atalho_porto"]:
+			check(m.abertos.has(g) and _portao_livre_i2(w, g), "portão %s aberto no cliente" % g)
+	await get_tree().create_timer(8.0).timeout
+	check("ilha2_ato1" in Data.completed, "vitória chega no cliente (%s)" % [Data.completed])
+	Net.leave()
 	_finish()
