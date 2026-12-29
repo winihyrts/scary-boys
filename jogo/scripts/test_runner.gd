@@ -47,6 +47,7 @@ func _ready() -> void:
 		"zerar_ilha2": _run_zerar_ilha2()
 		"host_ilha2": _run_host_ilha2()
 		"cliente_ilha2": _run_client_ilha2()
+		"sim_ilha2": _run_sim_ilha2()
 		"fotos_ilha2": _run_ilha2_photos()
 		"fotos_ato1": _run_ato1_photos()
 		"foto_tamanho": _run_size_photo()
@@ -6265,7 +6266,12 @@ func _run_ilha2() -> void:
 	mo.position = p.position + Vector3(2, 0, 0)
 	mo._reveal(p)
 	await frames(2)
-	check(not mo.disguised and p._root_time > 0.0, "Moldura revela e prende o herói no quadro (%.1f s)" % p._root_time)
+	check(not mo.disguised and mo.state == mo.State.WINDUP and mo.attack_name == "emoldurar" and p._root_time <= 0.0,
+		"Moldura revela e avisa no chão antes do quadro cair (%.2f s)" % mo._windup)
+	mo._windup = 0.0
+	mo._attack()
+	await frames(2)
+	check(p._root_time > 0.0, "quadro caiu: herói preso no quadro (%.1f s)" % p._root_time)
 	var antes: Vector3 = p.position
 	p.start_roll(Vector3(1, 0, 0))
 	check(not p.rolling, "preso no quadro: não rola")
@@ -6288,7 +6294,7 @@ func _run_ilha2() -> void:
 	# Cópia Torta: copia o golpe que levou
 	var cp: Node3D = mobs["copia_torta"]
 	cp.take_hit(10.0, Vector3(1, 0, 0), 0.0, p.peer_id, {})
-	check(cp._copia >= 6.0, "Cópia Torta guarda o golpe (%.1f)" % cp._copia)
+	check(is_equal_approx(cp._copia, minf(10.0 * cp.COPIA_FRACAO, cp.COPIA_MAX)), "Cópia Torta guarda metade do golpe, com teto (%.1f)" % cp._copia)
 	# Apontador: prepara a perfuração de longe
 	var ap: Node3D = mobs["apontador"]
 	ap._target = p
@@ -6299,6 +6305,48 @@ func _run_ilha2() -> void:
 			foi = true
 			break
 	check(foi and ap.attack_name == "perfurar", "Apontador prepara a perfuração")
+	# Rascunho morto na pancada perto de outro volta redesenhado (rolar no contorno apaga de vez)
+	var r1 = w.spawn_enemy("rascunho", base + Vector3(-8, 0, 4), 1.0)
+	var r2 = w.spawn_enemy("rascunho", base + Vector3(-6, 0, 4), 1.0)
+	await frames(2)
+	r1.set_physics_process(false)
+	r2.set_physics_process(false)
+	r1._apply_damage(r1.hp + 1.0, Color.WHITE)
+	check(r2._redesenhos.size() == 1, "Rascunho morto perto de outro vai ser redesenhado (contorno no chão)")
+	r2._redesenho_tick(r2.REDESENHO_TEMPO + 0.1)
+	await frames(2)
+	var redes := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "rascunho" and e.has_meta("redesenhado"))
+	check(redes.size() == 1 and redes[0].max_hp < r2.max_hp, "Rascunho volta redesenhado, mais fraco (%d)" % redes.size())
+	# Borracha rolando apaga o Rascunho do caminho; Apontador fura o monstro que estiver na frente (isca)
+	var bo: Node3D = mobs["borracha"]
+	bo.position = base + Vector3(-12, 0, -6)
+	r2.position = bo.position + Vector3(0.6, 0, 0)
+	bo._dash_hit.clear()
+	bo._atropela_aliados()
+	check(not r2.is_alive(), "Borracha rolando apaga o Rascunho do caminho")
+	var ap2: Node3D = mobs["apontador"]
+	ap2.position = base + Vector3(-14, 0, 8)
+	rp.position = ap2.position + Vector3(0.7, 0, 0)
+	var hp_rp: float = rp.hp
+	ap2._dash_dir = Vector3(1, 0, 0)
+	ap2._dash_hit.clear()
+	ap2._atropela_aliados()
+	check(rp.hp < hp_rp, "Apontador fura o monstro do caminho (%.0f → %.0f)" % [hp_rp, rp.hp])
+	# Cópia Torta imita o especial do vizinho (com o mesmo aviso)
+	cp._copia = 0.0
+	cp.position = ap2.position + Vector3(0, 0, 3)
+	cp._target = p
+	cp.state = cp.State.CHASE
+	var imitou := false
+	for t in 400:
+		if cp._rascunho_special(5.0, Vector3(1, 0, 0)):
+			imitou = cp._imitando != ""
+			break
+	check(imitou and cp.attack_name in ["perfurar", "salto", "rolar", "emoldurar"], "Cópia Torta imita o especial do vizinho (%s → %s)" % [cp._imitando, cp.attack_name])
+	# Cópia Torta carregada: devolve o golpe com aviso (não na hora)
+	cp.state = cp.State.CHASE
+	cp._copia = 5.0
+	check(cp._rascunho_special(1.0, Vector3(1, 0, 0)) and cp.attack_name == "devolver" and cp._windup >= 0.5, "Cópia Torta avisa antes de devolver o golpe")
 	# Curador: aparece no salão e a Restauração é interrompida batendo forte
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.queue_free()
@@ -6325,6 +6373,25 @@ func _run_ilha2() -> void:
 	cu._curador_attack("exposicao")
 	await frames(3)
 	check(cu._helpers.size() >= 1, "Exposição chama obras pra luta (%d)" % cu._helpers.size())
+	var hp_cu: float = cu.hp
+	cu.take_hit(20.0, Vector3(1, 0, 0), 0.0, p.peer_id, {})
+	check(hp_cu - cu.hp < 20.0 * 0.8 * 0.6, "com obra viva o Curador fica envernizado (-%.1f de 20)" % (hp_cu - cu.hp))
+	# Galeria: 3 quadros de cada vez
+	cu.state = cu.State.CHASE
+	cu._stun = 0.0
+	cu._cd = {"exposicao": 99.0, "restaurar": 99.0, "pinceladas": 99.0}
+	check(cu._curador_special(5.0, Vector3(1, 0, 0)) and cu.attack_name == "emoldurar" and cu._quadros.size() == 3, "Galeria: Emoldurar com 3 quadros (%d)" % cu._quadros.size())
+	# Leilão Final: martelada com aviso longo e depois fica exposto
+	cu.state = cu.State.CHASE
+	cu.enraged = true
+	cu._cd = {"exposicao": 99.0, "restaurar": 99.0, "pinceladas": 99.0, "emoldurar": 99.0}
+	check(cu._curador_special(3.0, Vector3(1, 0, 0)) and cu.attack_name == "leilao" and cu._windup >= 1.3, "Leilão Final: martelo com aviso de %.1f s" % cu._windup)
+	p.position = cu.position + Vector3(2.5, 0, 0)
+	var hp_p: float = p.hp
+	p._invuln = 0.0
+	cu._curador_attack("leilao")
+	await frames(2)
+	check(p.hp < hp_p and cu._stun > 1.0, "martelo acerta quem ficou no círculo e o Curador fica exposto")
 	_finish()
 
 
@@ -6901,3 +6968,214 @@ func _run_client_ilha2() -> void:
 	check("ilha2_ato1" in Data.completed, "vitória chega no cliente (%s)" % [Data.completed])
 	Net.leave()
 	_finish()
+
+
+# ---------- Simulação de dificuldade: herói-robô (Devorador) contra cada monstro da Ilha 2 × Ilha 1 ----------
+## godot --headless --fixed-fps 60 -- --teste sim_ilha2
+## Dois robôs: "parado" (só anda e bate, nunca esquiva) e "esquiva" (lê os avisos: rola pra fora das linhas,
+## dos círculos e das marcas quando o aviso está acabando). Mede tempo pra matar tudo e dano recebido.
+const SIM_NIVEL := 8
+const SIM_REPETE := 3
+const SIM_LINHA := ["rolar", "perfurar", "investida", "pinceladas", "roubar", "bloquear"]
+const SIM_CIRCULO := ["salto", "emoldurar", "pancada"]
+
+func _run_sim_ilha2() -> void:
+	Itens.reset_for_tests()
+	Net.start_solo()
+	Data.completed = ["cap1", "ilha1_ato1"]
+	Net.choose_character("devorador")
+	var M := preload("res://scripts/missao_ato.gd")
+	var casos := {
+		"ilha1_ato1": [["catador"], ["faminto"], ["ladrao"], ["mimico"], ["guardiao_despensa"], ["faminto", "faminto", "faminto"],
+			M.EMBOSCADA_PONTE, ["dono_despensa"]],
+		"ilha2_ato1": [["rascunho"], ["borracha"], ["pincel_seco"], ["moldura"], ["respingo"], ["copia_torta"], ["apontador"],
+			["rascunho", "rascunho", "rascunho", "rascunho"], ["moldura", "copia_torta", "respingo"]],
+	}
+	var ch2: Dictionary = Data.chapter(_ci("ilha2_ato1"))
+	var maior: Array = []
+	for o in ch2["missao"]["objetos"]:
+		if o.has("emboscada") and o["emboscada"].size() > maior.size():
+			maior = o["emboscada"]
+	casos["ilha2_ato1"].append(maior)
+	casos["ilha2_ato1"].append(ch2["missao"].get("emboscada_ponte", []))
+	casos["ilha2_ato1"].append(["curador"])
+	# -- --teste sim_ilha2 --so curador   (só os casos que têm esse texto; o capítulo também vale)
+	var args := OS.get_cmdline_user_args()
+	var so := str(args[args.find("--so") + 1]) if args.find("--so") >= 0 and args.find("--so") + 1 < args.size() else ""
+	for cap in casos:
+		if so != "" and not cap.contains(so) and not casos[cap].any(func(k): return ",".join(k).contains(so)):
+			continue
+		Net.start_game(_ci(cap))
+		await frames(15)
+		var w := _world()
+		w._story_panel.visible = false
+		w._mob_spots.clear()
+		var p: Node3D = w.local_player
+		var centro := _sim_centro(w, p.position)
+		print("[sim] ===== %s (vida dos monstros x%.2f, dano x%.2f; herói nível %d, %.0f de vida) =====" % [cap, w._hp_scale, w.enemy_damage_scale(), SIM_NIVEL, 30.0 + 1.2 * (SIM_NIVEL - 1)])
+		for kinds in casos[cap]:
+			if so != "" and not cap.contains(so) and not ",".join(kinds).contains(so):
+				continue
+			for esquiva in [false, true]:
+				var r := {"t": 0.0, "dano": 0.0, "golpes": 0, "vida": 0.0, "vivos": 0}
+				for rep in SIM_REPETE: # média de algumas lutas (os monstros sorteiam os especiais)
+					var r1: Dictionary = await _sim(w, kinds, esquiva, centro)
+					print("[sim-rep] %s %s: %.1f s, dano %.1f" % [",".join(kinds), "esquiva" if esquiva else "parado", r1["t"], r1["dano"]])
+					for k in r:
+						r[k] += r1[k] / float(SIM_REPETE) if k != "golpes" and k != "vivos" else r1[k]
+				r["golpes"] = int(round(r["golpes"] / float(SIM_REPETE)))
+				print("[sim] %-48s %-7s tempo %5.1f s  dano %5.1f (%3.0f%% da vida)  golpes %2d  vida dos monstros %4.0f%s" % [
+					",".join(kinds), "esquiva" if esquiva else "parado", r["t"], r["dano"], 100.0 * r["dano"] / Prog.max_hp("devorador"), r["golpes"], r["vida"],
+					"  (SOBROU %d)" % r["vivos"] if r["vivos"] > 0 else ""])
+		Net.return_to_lobby()
+		await frames(5)
+	_finish()
+
+## Um lugar aberto perto do início (raio de 9 células sem parede).
+func _sim_centro(w: Node3D, perto: Vector3) -> Vector3:
+	var c0 := Vector2i(floori(perto.x / w.CELL), floori(perto.z / w.CELL))
+	for r in range(0, 60):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := c0 + Vector2i(dx, dy)
+				var ok := true
+				for yy in range(-7, 8):
+					for xx in range(-7, 8):
+						if w._cell_at(c.x + xx, c.y + yy) in ["#", "+"] or w._cell_at_raw(c.x + xx, c.y + yy) in ["~", "#", "W", "P", "T", "|", "X", "+"]:
+							ok = false
+							break
+					if not ok:
+						break
+				if ok:
+					return w._cell_center(c)
+	return perto
+
+func _sim(w: Node3D, kinds: Array, esquiva: bool, centro: Vector3) -> Dictionary:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	for z in w.zones:
+		z["tempo"] = 0.0
+	Itens.reset_for_tests() # sem os itens que caíram das lutas anteriores (chefe dá 2 peças + a única)
+	for g in ["food", "pickups"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free() # nem a comida que caiu (o Devorador cresce comendo)
+	await frames(3)
+	var p: Node3D = w.local_player
+	if p.kit and "charges" in p.kit:
+		p.kit.charges = 0 # Fome de Poder zerada em toda luta
+	var prog: Dictionary = Prog.of("devorador")
+	prog["nivel"] = SIM_NIVEL # herói médio chegando na Ilha 2 (sem pontos gastos), igual nos dois capítulos
+	prog["xp"] = 0
+	for m in Prog.ORDEM:
+		prog[m] = 0
+	p.escudo = 0.0
+	p._buffs.clear()
+	p._root_time = 0.0
+	p._slow_time = 0.0
+	p._poison_left = 0
+	p.position = centro
+	var golpes0: int = p.hits_taken
+	var dano := 0.0
+	var vida := 0.0
+	var chefe := false
+	for i in kinds.size():
+		var ang := TAU * i / kinds.size()
+		var e = w.spawn_enemy(str(kinds[i]), centro + Vector3(cos(ang), 0, sin(ang)) * 6.0, w._hp_scale)
+		if e:
+			vida += e.max_hp
+			chefe = chefe or e.is_boss()
+			if e.is_boss():
+				w.boss = e
+	await frames(1)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.disguised:
+			e.aggro = true
+			e._target = p
+	var limite := 240.0 if chefe else 120.0
+	var t := 0.0
+	var vivos: Array = []
+	while t < limite:
+		p.max_hp = 9999.0
+		p.hp = 9999.0
+		await get_tree().physics_frame
+		if p.kit and "charges" in p.kit:
+			p.kit.charges = 0 # (o robô não come: comida que cai não conta)
+		if p.max_hp >= 9998.0: # (subir de nível mexe na vida máxima: mede quadro a quadro e ignora esse quadro)
+			dano += 9999.0 - p.hp
+		prog["nivel"] = SIM_NIVEL
+		t += 1.0 / 60.0
+		vivos = get_tree().get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and e.is_alive() and not e.is_queued_for_deletion())
+		if vivos.is_empty():
+			break
+		_sim_bot(p, vivos, esquiva)
+	if not vivos.is_empty():
+		for e in vivos:
+			print("[sim-sobrou] %s pos %s (herói %s) estado %d hp %.0f disfarce %s rise %.1f los %s" % [e.kind, e.position, p.position, e.state, e.hp, e.disguised, e._rise, w.has_line_of_sight(p.position, e.position)])
+	p.hp = Prog.max_hp("devorador")
+	return {"t": t, "dano": dano, "golpes": p.hits_taken - golpes0, "vida": vida, "vivos": vivos.size()}
+
+func _sim_bot(p: Node3D, vivos: Array, esquiva: bool) -> void:
+	if p.downed or p.rolling:
+		return
+	if esquiva and p.rolls_left > 0 and p._root_time <= 0:
+		var fuga := _sim_perigo(p, vivos)
+		if fuga != Vector3.ZERO:
+			p.start_roll(fuga)
+			return
+	var alvo: Node3D = null
+	var best := INF
+	for e in vivos:
+		var d: float = e.position.distance_to(p.position)
+		if d < best:
+			best = d
+			alvo = e
+	var to: Vector3 = alvo.position - p.position
+	to.y = 0
+	var d := to.length()
+	var dir := to / d if d > 0.01 else Vector3.FORWARD
+	if d > 1.5 + alvo.radius:
+		if p._root_time <= 0:
+			p.position += dir * 6.0 * (0.5 if p._slow_time > 0 else 1.0) / 60.0
+	else:
+		p.aim_dir = dir
+		p.attack()
+
+## Robô que lê os avisos: aviso quase acabando e ele está dentro → rola pra fora.
+func _sim_perigo(p: Node3D, vivos: Array) -> Vector3:
+	var pp := Vector3(p.position.x, 0, p.position.z)
+	for e in vivos:
+		for m in e._marks:
+			var mc := Vector3(m[0].x, 0, m[0].z)
+			if m[1] < 0.3 and pp.distance_to(mc) < m[2] + 0.6:
+				var away := pp - mc
+				return away.normalized() if away.length() > 0.1 else Vector3.RIGHT
+		if e.state != e.State.WINDUP or e._windup > 0.3:
+			continue
+		var ep := Vector3(e.position.x, 0, e.position.z)
+		if e.attack_name in SIM_LINHA:
+			var dd: Vector3 = e._dash_dir
+			var rel := pp - ep
+			var ao_longo := rel.dot(dd)
+			var lado := rel - dd * ao_longo
+			if ao_longo > -1.0 and ao_longo < 16.0 and lado.length() < 2.0:
+				var perp := dd.cross(Vector3.UP)
+				return perp if perp.dot(lado) >= 0 else -perp
+		elif e.attack_name in SIM_CIRCULO or e.attack_name in ["leilao", "devolver"]:
+			var c := Vector3(e._leap_to.x, 0, e._leap_to.z)
+			var raio := 3.2
+			if e.attack_name == "leilao":
+				c = ep
+				raio = e.LEILAO_RAIO + 1.0
+			elif e.attack_name == "devolver":
+				c = ep
+				raio = 3.0
+			elif e.kind == "curador" and e.attack_name == "emoldurar":
+				for q in e._quadros:
+					if pp.distance_to(q) < 3.0:
+						c = q
+			if pp.distance_to(c) < raio:
+				var away := pp - c
+				return away.normalized() if away.length() > 0.1 else Vector3.RIGHT
+	return Vector3.ZERO

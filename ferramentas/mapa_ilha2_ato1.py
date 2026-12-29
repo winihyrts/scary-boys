@@ -364,11 +364,13 @@ def registro(n, x, y):
     t, local, texto = REG[n]
     return obj('registro', 'registro_i2_%d' % n, x, y, t, local=local, numero=n, texto=texto)
 
-EMB_P = ['rascunho', 'rascunho', 'respingo', 'pincel_seco']
-EMB_V = ['rascunho', 'rascunho', 'copia_torta', 'respingo', 'pincel_seco']
-EMB_B = ['apontador', 'pincel_seco', 'rascunho', 'rascunho', 'respingo']
-EMB_M = ['copia_torta', 'borracha', 'respingo', 'rascunho', 'rascunho']
-EMB_O = ['apontador', 'borracha', 'copia_torta', 'rascunho', 'rascunho', 'pincel_seco']
+# Emboscadas (Ilha 1: 4 na alavanca, 6 na ponte). Aqui: 11 objetos com 5 a 7 monstros misturados, pra as
+# mecânicas se somarem (Pincel acelera os outros na tinta, Cópia imita o vizinho, Borracha/Apontador atropelam aliados).
+EMB_P = ['rascunho', 'rascunho', 'rascunho', 'respingo', 'pincel_seco']
+EMB_V = ['rascunho', 'rascunho', 'rascunho', 'copia_torta', 'respingo', 'pincel_seco']
+EMB_B = ['apontador', 'pincel_seco', 'rascunho', 'rascunho', 'rascunho', 'respingo']
+EMB_M = ['copia_torta', 'borracha', 'respingo', 'rascunho', 'rascunho', 'apontador']
+EMB_O = ['apontador', 'borracha', 'copia_torta', 'rascunho', 'rascunho', 'rascunho', 'pincel_seco']
 
 # ---- Porto das Tintas
 registro(1, 196, 150)
@@ -377,7 +379,8 @@ obj('investigar', 'posto_porto', 195, 128, 'Livro do posto do porto', grupo='pos
     texto='Última anotação do guarda do porto: "O visitante pediu a ponte erguida, pra ninguém sair com obras originais. Ela só desce com o Pincel da Ponte molhado em tinta de verdade. Sobraram três tubos coloridos: um no armazém de tintas, um no barco encalhado e um no píer oeste."')
 obj('coletar', 'tubo_armazem', 218, 130, 'Tubo de tinta vermelha', grupo='tubos', texto='No meio das latas cinzas, um tubo que ainda brilha de tão vermelho!',
     emboscada=EMB_P, emboscada_aviso='AS LATAS GANHARAM VIDA!')
-obj('coletar', 'tubo_barco', 228, 167, 'Tubo de tinta azul', grupo='tubos', texto='Preso no casco do barco encalhado. A tinta ainda está molhada.')
+obj('coletar', 'tubo_barco', 228, 167, 'Tubo de tinta azul', grupo='tubos', texto='Preso no casco do barco encalhado. A tinta ainda está molhada.',
+    emboscada=['respingo', 'respingo', 'rascunho', 'rascunho', 'borracha'], emboscada_aviso='O BARCO ESTAVA CHEIO DE TINTA!')
 obj('coletar', 'tubo_pier', 179, 182, 'Tubo de tinta amarela', grupo='tubos', texto='Na ponta do píer oeste, enrolado num pano de pintor.',
     emboscada=EMB_P + ['borracha'], emboscada_aviso='EMBOSCADA NO PÍER!')
 obj('usar', 'pincel_ponte', 174, 148, 'Pincel da Ponte', texto='Você molha o pincel gigante nas três tintas e pinta a corda da ponte. A cor volta à madeira... e a ponte desce rangendo.')
@@ -413,7 +416,8 @@ raspas = [(82, 149), (74, 147), (66, 145), (58, 143), (52, 140), (40, 140)]
 for i, (x, y) in enumerate(raspas):
     last = i == len(raspas) - 1
     obj('rastro', 'raspas_%d' % (i + 1), x, y, 'Acampamento dos pintores' if last else 'Raspas de lápis', grupo='raspas', ordem=i + 1,
-        texto='As raspas terminam no acampamento. Alguém apontou muitos lápis aqui, com pressa.' if last else 'Raspas coloridas no chão cinza... seguem para o oeste.')
+        texto='As raspas terminam no acampamento. Alguém apontou muitos lápis aqui, com pressa.' if last else 'Raspas coloridas no chão cinza... seguem para o oeste.',
+        **({'emboscada': ['respingo', 'respingo', 'rascunho', 'rascunho', 'copia_torta'], 'emboscada_aviso': 'ERA UMA TRILHA FALSA!'} if i == 3 else {}))
 obj('morador', 'pintor_rui', 30, 150, 'Rui, o paisagista', grupo='pintores',
     texto='"Os lampiões do bosque guardam o portão do norte. Acenda na ordem do arco-íris: VERMELHO, LARANJA, AMARELO, VERDE e, por último, AZUL. Errou, apaga tudo."')
 obj('morador', 'pintor_lena', 60, 166, 'Lena, a ilustradora', grupo='pintores',
@@ -423,7 +427,8 @@ obj('morador', 'pintor_caio', 26, 132, 'Caio, o aprendiz', grupo='pintores',
 LAMP_COR = [('vermelho', LAMP_POS[3]), ('laranja', LAMP_POS[1]), ('amarelo', LAMP_POS[2]), ('verde', LAMP_POS[4]), ('azul', LAMP_POS[0])]
 for k, (cor, (x, y)) in enumerate(LAMP_COR):
     obj('lampiao', 'lampiao_%s' % cor, x, y, 'Lampião %s' % cor, grupo='lanternas', simbolo=cor,
-        **({'emboscada': EMB_B, 'emboscada_aviso': 'O BOSQUE SE MEXEU!'} if k == 2 else {}))
+        **({'emboscada': EMB_B, 'emboscada_aviso': 'O BOSQUE SE MEXEU!'} if k == 2 else
+           {'emboscada': ['apontador', 'apontador', 'rascunho', 'rascunho', 'pincel_seco', 'copia_torta'], 'emboscada_aviso': 'OS LÁPIS SE APONTARAM!'} if k == 4 else {}))
 obj('deco_texto', 'placa_bosque', 82, 145, 'Placa torta', texto='BOSQUE DOS LÁPIS — "Não aponte para os outros." (alguém riscou o "não")')
 obj('fogueira', 'fogo_portao_bosque', 80, 108, 'Fogueira do portão norte')
 
@@ -438,7 +443,8 @@ obj('morador', 'feirante_lia', 146, 62, 'Lia, a florista', grupo='feirantes',
     texto='"As Cópias Tortas pegam o seu golpe e devolvem. Quando elas brilharem rosa, espere o golpe passar... ou bata mais forte e acabe logo."')
 obj('coletar', 'pote_vermelho', 126, 61, 'Pote de vermelho', grupo='potes', texto='Escondido atrás do balcão da loja de tintas.',
     emboscada=EMB_M, emboscada_aviso='A LOJA ERA UMA ARMADILHA!')
-obj('coletar', 'pote_azul', 150, 101, 'Pote de azul', grupo='potes', texto='Embaixo da última barraca de molduras.')
+obj('coletar', 'pote_azul', 150, 101, 'Pote de azul', grupo='potes', texto='Embaixo da última barraca de molduras.',
+    emboscada=['borracha', 'borracha', 'rascunho', 'rascunho', 'rascunho', 'copia_torta'], emboscada_aviso='BORRACHAS EMBAIXO DA BARRACA!')
 obj('coletar', 'pote_amarelo', 97, 71, 'Pote de amarelo', grupo='potes', texto='Na casa de leilões, num lote chamado "sem valor".',
     emboscada=EMB_M + ['moldura'], emboscada_aviso='LEILÃO DE MONSTROS!')
 obj('usar', 'fonte_cores', 130, 89, 'Fonte das Cores', texto='Você derrama vermelho, azul e amarelo na fonte. Ela borbulha, jorra um arco-íris... e o portão leste do mercado se abre.')
@@ -1092,6 +1098,8 @@ print('nado: %d células (%d trechos cortados por furar portão) · barris boian
     len(SWIM), cortados, len(BARRIS), sum(1 for o in OBJ if o['tipo'] == 'bau'), sum(1 for o in OBJ if o.get('mimico'))))
 print('etapas %d · objetos %d · portões %d' % (len(ETAPAS), len(OBJ), len(GATES)))
 print('monstros: %d pontos, %d monstros (sem contar o guardião)' % (len(INIMIGOS), sum(m['bando'] for m in INIMIGOS)))
+_emb = [o['emboscada'] for o in OBJ if o.get('emboscada')]
+print('emboscadas nos objetos: %d (%d monstros, %d a %d por emboscada)' % (len(_emb), sum(map(len, _emb)), min(map(len, _emb)), max(map(len, _emb))))
 
 ATO = {
     'id': 'ilha2_ato1',
@@ -1101,9 +1109,9 @@ ATO = {
     'objetivo': 'Devolva as cores da ilha: siga os objetivos até o Ateliê Central.',
     'chefe': '',
     'guardiao': 'O Curador',
-    'dificuldade': 1.15,
+    'dificuldade': 1.3,  # Ilha 1 = 1.0: monstros com +30% de vida e +18% de dano
     'vida_chefes': 1.8,
-    'dano_monstros': 3.0,
+    'dano_monstros': 2.7,  # × 1,18 da dificuldade = 3,2 por ponto de dano (Ilha 1: 3,0); a Ilha 2 fica mais difícil pela vida, pelas mecânicas e pela quantidade
     'tema': 'ilha',
     'terreno': 'ilha',
     'estilo_terreno': 'rascunho',  # terreno desbotado (cinza) com respingos de cor, lápis gigantes, cavaletes e molduras
@@ -1124,8 +1132,8 @@ ATO = {
     'legenda': '~ água · , areia · . grama · = estrada · - calçamento · _ tábuas · : canteiro · + portão · # rocha · W madeira · P pedra · T árvore · | cerca · X caixotes · S início',
     'missao': {'areas': AREAS, 'objetos': OBJ, 'etapas': ETAPAS, 'portoes': GATES, 'inimigos': INIMIGOS, 'chefe': 'curador',
                'mimico': 'copia_torta',
-               'emboscada_alavanca': ['apontador', 'copia_torta', 'rascunho', 'rascunho', 'borracha'],
-               'emboscada_ponte': ['rascunho', 'rascunho', 'rascunho', 'respingo', 'pincel_seco', 'copia_torta', 'borracha']},
+               'emboscada_alavanca': ['apontador', 'copia_torta', 'rascunho', 'rascunho', 'borracha', 'respingo'],
+               'emboscada_ponte': ['rascunho', 'rascunho', 'rascunho', 'respingo', 'pincel_seco', 'copia_torta', 'borracha', 'moldura']},
     'atos': [{'n': 1, 'titulo': 'A Vila Desbotada', 'primeira_etapa': 'p1'}],
     'farol': [],
     'casas': CASAS,

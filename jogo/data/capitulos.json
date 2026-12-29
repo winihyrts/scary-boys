@@ -18114,9 +18114,9 @@
 			"objetivo": "Devolva as cores da ilha: siga os objetivos até o Ateliê Central.",
 			"chefe": "",
 			"guardiao": "O Curador",
-			"dificuldade": 1.15,
+			"dificuldade": 1.3,
 			"vida_chefes": 1.8,
-			"dano_monstros": 3.0,
+			"dano_monstros": 2.7,
 			"tema": "ilha",
 			"terreno": "ilha",
 			"estilo_terreno": "rascunho",
@@ -18261,6 +18261,7 @@
 						"emboscada": [
 							"rascunho",
 							"rascunho",
+							"rascunho",
 							"respingo",
 							"pincel_seco"
 						],
@@ -18275,7 +18276,15 @@
 						],
 						"nome": "Tubo de tinta azul",
 						"grupo": "tubos",
-						"texto": "Preso no casco do barco encalhado. A tinta ainda está molhada."
+						"texto": "Preso no casco do barco encalhado. A tinta ainda está molhada.",
+						"emboscada": [
+							"respingo",
+							"respingo",
+							"rascunho",
+							"rascunho",
+							"borracha"
+						],
+						"emboscada_aviso": "O BARCO ESTAVA CHEIO DE TINTA!"
 					},
 					{
 						"tipo": "coletar",
@@ -18288,6 +18297,7 @@
 						"grupo": "tubos",
 						"texto": "Na ponta do píer oeste, enrolado num pano de pintor.",
 						"emboscada": [
+							"rascunho",
 							"rascunho",
 							"rascunho",
 							"respingo",
@@ -18446,6 +18456,7 @@
 						"emboscada": [
 							"rascunho",
 							"rascunho",
+							"rascunho",
 							"copia_torta",
 							"respingo",
 							"pincel_seco",
@@ -18551,7 +18562,15 @@
 						"nome": "Raspas de lápis",
 						"grupo": "raspas",
 						"ordem": 4,
-						"texto": "Raspas coloridas no chão cinza... seguem para o oeste."
+						"texto": "Raspas coloridas no chão cinza... seguem para o oeste.",
+						"emboscada": [
+							"respingo",
+							"respingo",
+							"rascunho",
+							"rascunho",
+							"copia_torta"
+						],
+						"emboscada_aviso": "ERA UMA TRILHA FALSA!"
 					},
 					{
 						"tipo": "rastro",
@@ -18647,6 +18666,7 @@
 							"pincel_seco",
 							"rascunho",
 							"rascunho",
+							"rascunho",
 							"respingo"
 						],
 						"emboscada_aviso": "O BOSQUE SE MEXEU!"
@@ -18671,7 +18691,16 @@
 						],
 						"nome": "Lampião azul",
 						"grupo": "lanternas",
-						"simbolo": "azul"
+						"simbolo": "azul",
+						"emboscada": [
+							"apontador",
+							"apontador",
+							"rascunho",
+							"rascunho",
+							"pincel_seco",
+							"copia_torta"
+						],
+						"emboscada_aviso": "OS LÁPIS SE APONTARAM!"
 					},
 					{
 						"tipo": "deco_texto",
@@ -18761,7 +18790,8 @@
 							"borracha",
 							"respingo",
 							"rascunho",
-							"rascunho"
+							"rascunho",
+							"apontador"
 						],
 						"emboscada_aviso": "A LOJA ERA UMA ARMADILHA!"
 					},
@@ -18774,7 +18804,16 @@
 						],
 						"nome": "Pote de azul",
 						"grupo": "potes",
-						"texto": "Embaixo da última barraca de molduras."
+						"texto": "Embaixo da última barraca de molduras.",
+						"emboscada": [
+							"borracha",
+							"borracha",
+							"rascunho",
+							"rascunho",
+							"rascunho",
+							"copia_torta"
+						],
+						"emboscada_aviso": "BORRACHAS EMBAIXO DA BARRACA!"
 					},
 					{
 						"tipo": "coletar",
@@ -18792,6 +18831,7 @@
 							"respingo",
 							"rascunho",
 							"rascunho",
+							"apontador",
 							"moldura"
 						],
 						"emboscada_aviso": "LEILÃO DE MONSTROS!"
@@ -18883,6 +18923,7 @@
 							"apontador",
 							"borracha",
 							"copia_torta",
+							"rascunho",
 							"rascunho",
 							"rascunho",
 							"pincel_seco"
@@ -22866,7 +22907,8 @@
 					"copia_torta",
 					"rascunho",
 					"rascunho",
-					"borracha"
+					"borracha",
+					"respingo"
 				],
 				"emboscada_ponte": [
 					"rascunho",
@@ -22875,7 +22917,8 @@
 					"respingo",
 					"pincel_seco",
 					"copia_torta",
-					"borracha"
+					"borracha",
+					"moldura"
 				]
 			},
 			"atos": [
