@@ -49,6 +49,12 @@ var _farol_base := Vector3.ZERO
 var _solidos: Array = [] # [centro, tamanho, giro] dos enfeites que bloqueiam (móveis, barris, troncos...); arbustos não
 var total_solidos := 0
 var casas: Array = [] # [{rect, nome, cor, pedra}] do gerador: cada casa com a sua cor
+## Ilha do Rascunho ("estilo_terreno": "rascunho"): a ilha das mil cores drenada. Tudo sai desbotado (cinza),
+## menos os respingos de tinta, a Casa Original e alguns lápis/quadros, que guardam a cor de verdade.
+var _rascunho := false
+var _viva := false # o bloco que está sendo feito escapa do desbotado
+const TINTAS := [Color(0.92, 0.22, 0.2), Color(0.98, 0.56, 0.15), Color(0.98, 0.84, 0.2), Color(0.3, 0.74, 0.32),
+	Color(0.22, 0.46, 0.92), Color(0.62, 0.3, 0.86), Color(0.96, 0.45, 0.7), Color(0.2, 0.76, 0.8)]
 
 ## Cada casa tem uma cor própria (madeira pintada ou pedra de tom diferente) pra dar pra reconhecer de longe.
 const CORES_MADEIRA := [Color(0.42, 0.27, 0.16), Color(0.28, 0.42, 0.55), Color(0.6, 0.25, 0.2), Color(0.32, 0.48, 0.3),
@@ -79,6 +85,7 @@ func build(w: Node3D) -> void:
 	areas = w.chapter.get("missao", {}).get("areas", [])
 	farol = w.chapter.get("farol", [])
 	casas = w.chapter.get("casas", [])
+	_rascunho = str(w.chapter.get("estilo_terreno", "")) == "rascunho"
 	var t0 := Time.get_ticks_msec()
 	_rng.seed = 4242
 	_noise.seed = 77
@@ -354,6 +361,8 @@ func _boxb(center: Vector3, b: Basis, color: Color, layer := SOLIDO, sway := 0.0
 		g2 = grow if bz > 0.5 else cls * 0.0008
 		if bz > 0.001:
 			b.z *= (bz + g2) / bz
+	if _rascunho and not _viva:
+		color = _desbotar(color)
 	var key := Vector2i(floori(center.x / SETOR), floori(center.z / SETOR))
 	var d: Dictionary = _boxes[layer]
 	if not d.has(key):
@@ -495,14 +504,25 @@ func _cell(x: int, y: int, c: String) -> void:
 		_edge_rubble(p, x, y)
 		if _near_colina(x, y, 6):
 			_farol_debris(p, x, y) # pedras e entulho no alto da colina devastada
+		if _rascunho and not _busy.has(Vector2i(x, y)):
+			var rr := _rng.randf()
+			if rr < 0.014:
+				_respingo(p + _jit(0.3), _rng.randf_range(1.5, 2.1)) # mancha grande (dá pra ver de longe)
+			elif rr < 0.085:
+				_respingo(p + _jit(0.5), _rng.randf_range(0.5, 1.1))
 	match c:
 		"#":
 			if _in_farol(x, y):
 				_farol_cell(p, x, y)
 			else:
 				_rock(p, x, y)
-		"W": _wall(p, x, y, _cor_casa(x, y, Color(0.42, 0.27, 0.16), true), true)
-		"P": _wall(p, x, y, _cor_casa(x, y, Color(0.5, 0.48, 0.45), false), false)
+		"W", "P":
+			_viva = _rascunho and _casa_viva(x, y)
+			var wc := _cor_casa(x, y, Color(0.42, 0.27, 0.16) if c == "W" else Color(0.5, 0.48, 0.45), c == "W")
+			if _viva:
+				wc = Color(0.86, 0.36, 0.26) # a Casa Original ainda é vermelha-terracota
+			_wall(p, x, y, wc, c == "W")
+			_viva = false
 		"T": _tree(p, x, y)
 		"|": _fence(p, x, y)
 		"X": _prop(p, x, y)
@@ -1067,6 +1087,9 @@ func _log(p: Vector3, rot: float) -> void:
 
 ## Restos de comida (a ilha foi saqueada): ossos roídos, miolos de maçã, espinhas de peixe.
 func _scraps(at: Vector3) -> void:
+	if _rascunho:
+		_papel(at)
+		return
 	match _rng.randi() % 3:
 		0:
 			_box(at + Vector3(0, 0.05, 0), Vector3(0.45, 0.08, 0.09), Color(0.92, 0.9, 0.82), _rng.randf() * 3.0, DETALHE)
@@ -1085,6 +1108,17 @@ func _tree(p: Vector3, x: int, y: int) -> void:
 	var area := area_of(x, y)
 	var off := Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3))
 	var at: Vector3 = p + off
+	if _rascunho:
+		if area == "Bosque dos Lápis" and _rng.randf() < 0.42:
+			_lapis(at)
+			return
+		_viva = _rng.randf() < 0.05 # árvore que o Clone esqueceu de apagar
+		_tree_normal(at, x, y, area)
+		_viva = false
+		return
+	_tree_normal(at, x, y, area)
+
+func _tree_normal(at: Vector3, x: int, y: int, area: String) -> void:
 	if _near(x, y, ",", 2) >= 2 and area != "Campos da colheita":
 		_palm(at)
 		return
@@ -1189,6 +1223,9 @@ func _palm(at: Vector3) -> void:
 		_boxb(top + fdir * 0.85 + Vector3(0, -0.2, 0), _tilt(yaw, 0.38, Vector3(0.42, 0.06, 1.8)), leaf if k % 2 else leaf.lightened(0.08), SOLIDO, 0.06)
 
 func _fence(p: Vector3, x: int, y: int) -> void:
+	if _rascunho and area_of(x, y) == "Mercado de Molduras":
+		_moldura_em_pe(p, x, y)
+		return
 	var wood := _vary(Color(0.45, 0.31, 0.19), 0.08)
 	var ph := _rng.randf_range(1.0, 1.25)
 	_boxb(p + Vector3(0, ph / 2.0, 0), _tilt(_rng.randf() * 3.0, _rng.randf_range(-0.06, 0.06), Vector3(0.22, ph, 0.22)), wood)
@@ -1211,6 +1248,9 @@ func _fence(p: Vector3, x: int, y: int) -> void:
 		_tuft(p + _jit(0.3), _vary(_pick(VERDES), 0.1), _rng.randf_range(0.3, 0.5))
 
 func _crops(p: Vector3, x: int, y: int) -> void:
+	if _rascunho:
+		_canteiro(p, x, y)
+		return
 	# sulcos de terra
 	for k in 2:
 		_box(p + Vector3(0, 0.012, -0.5 + k), Vector3(CELL, 0.025, 0.22), Color(0.28, 0.2, 0.12), 0.0, DETALHE)
@@ -1385,6 +1425,9 @@ func _planks(p: Vector3, x: int, y: int) -> void:
 
 ## Piso de galpão, celeiro e armazém grande: palha, grão derramado, sacos rasgados, ferramentas e gosma.
 func _barn_floor(p: Vector3, x: int, y: int, walls: Array, busy: bool) -> void:
+	if _rascunho:
+		_piso_atelie(p, x, y, walls, busy)
+		return
 	if _rng.randf() < 0.3:
 		for k in _rng.randi_range(2, 5):
 			_box(p + _jit(0.9) + Vector3(0, 0.02, 0), Vector3(0.4, 0.02, 0.05), Color(0.85, 0.72, 0.35), _rng.randf() * 3.0, DETALHE) # palha
@@ -1444,6 +1487,9 @@ func _interior(p: Vector3, x: int, y: int) -> void:
 		var cd := Vector3((walls[0] as Vector2i).x + (walls[1] as Vector2i).x, 0, (walls[0] as Vector2i).y + (walls[1] as Vector2i).y)
 		_boxb(p + cd * 0.75 + Vector3(0, 2.25, 0), Basis(Vector3.UP, atan2(cd.x, cd.z) + PI / 4.0) * Basis(Vector3.RIGHT, 0.6) * Basis.from_scale(Vector3(0.9, 0.02, 0.9)), Color(0.85, 0.85, 0.85), DETALHE)
 	if busy:
+		return
+	if _rascunho and walls.size() > 0 and _rng.randf() < 0.12:
+		_tela_encostada(p, walls[0])
 		return
 	var r := _rng.randf()
 	if walls.size() > 0 and r < 0.1:
@@ -1514,6 +1560,9 @@ func _clone(x: int, y: int) -> float:
 
 ## Poça de gosma roxa (brilha um pouco: cor viva com miolo mais claro).
 func _ooze(p: Vector3, s := 1.0) -> void:
+	if _rascunho:
+		_respingo(p, s)
+		return
 	var r := _rng.randf() * 3.0
 	_box(p + Vector3(0, 0.012, 0), Vector3(1.2, 0.02, 0.9) * Vector3(s, 1, s), GOSMA.darkened(0.25), r, DETALHE)
 	_box(p + Vector3(0, 0.02, 0), Vector3(0.75, 0.02, 0.5) * Vector3(s, 1, s), GOSMA, r + 0.3, DETALHE)
@@ -1635,6 +1684,8 @@ func _sea_decor() -> void:
 func _prop(p: Vector3, x: int, y: int) -> void:
 	var area := area_of(x, y)
 	var under := _floor_under(x, y, "X")
+	if _rascunho and _prop_rascunho(p, x, y, area, under):
+		return
 	match area:
 		"Mercado central":
 			if under == "-":
@@ -1807,3 +1858,276 @@ class Vida extends Node3D:
 			var f := sin(_t * 18.0 + ph) * 0.9
 			(b["wings"][0] as Node3D).rotation.z = f
 			(b["wings"][1] as Node3D).rotation.z = -f
+
+# ---------- Ilha do Rascunho: desbotado, respingos, lápis, cavaletes, molduras, prensas ----------
+
+## Cor desbotada: quase cinza (fica um fio da cor original) e um pouco lavada.
+func _desbotar(c: Color) -> Color:
+	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
+	return c.lerp(Color(l, l, l * 1.03), 0.84).lerp(Color(0.74, 0.73, 0.72), 0.1)
+
+func _casa_viva(x: int, y: int) -> bool:
+	for h in casas:
+		if h.get("viva", false):
+			var r: Array = h["rect"]
+			if x >= int(r[0]) and x <= int(r[2]) and y >= int(r[1]) and y <= int(r[3]):
+				return true
+	return false
+
+func _local(p: Vector3, b: Basis, v: Vector3) -> Vector3:
+	return p + b * v
+
+## Respingo de tinta: mancha com gotas em volta (a cor que sobrou na ilha).
+func _respingo(p: Vector3, s := 1.0) -> void:
+	_viva = true
+	var c: Color = _pick(TINTAS)
+	var r := _rng.randf() * 3.0
+	_box(p + Vector3(0, 0.01, 0), Vector3(1.0, 0.02, 0.75) * Vector3(s, 1, s), c, r, DETALHE)
+	_box(p + Vector3(0, 0.012, 0), Vector3(0.6, 0.02, 1.0) * Vector3(s, 1, s), c.darkened(0.08), r + 0.7, DETALHE)
+	for k in _rng.randi_range(2, 5):
+		var a := _rng.randf() * TAU
+		var d := _rng.randf_range(0.6, 1.0) * s
+		var g := _rng.randf_range(0.1, 0.22) * s
+		_box(p + Vector3(cos(a) * d, 0.012, sin(a) * d), Vector3(g, 0.02, g), c, a, DETALHE)
+	_viva = false
+
+## Papel amassado, folha de rascunho, toco de lápis ou tubo de tinta espremido.
+func _papel(at: Vector3) -> void:
+	match _rng.randi() % 4:
+		0:
+			_box(at + Vector3(0, 0.012, 0), Vector3(0.42, 0.015, 0.3), Color(0.93, 0.92, 0.88), _rng.randf() * 3.0, DETALHE)
+			_box(at + Vector3(0.02, 0.014, 0), Vector3(0.3, 0.015, 0.02), Color(0.4, 0.4, 0.42), _rng.randf() * 3.0, DETALHE) # rabisco
+		1:
+			_box(at + Vector3(0, 0.09, 0), Vector3(0.18, 0.18, 0.18), Color(0.9, 0.89, 0.85), _rng.randf() * 3.0, DETALHE) # bolinha de papel
+		2:
+			var rot := _rng.randf() * 3.0
+			_viva = _rng.randf() < 0.5
+			_box(at + Vector3(0, 0.05, 0), Vector3(0.6, 0.09, 0.09), _pick(TINTAS), rot, DETALHE)
+			_viva = false
+			_box(at + Vector3(cos(rot) * 0.35, 0.05, -sin(rot) * 0.35), Vector3(0.1, 0.07, 0.07), Color(0.85, 0.7, 0.5), rot, DETALHE)
+		3:
+			_box(at + Vector3(0, 0.05, 0), Vector3(0.35, 0.08, 0.14), Color(0.78, 0.78, 0.8), _rng.randf() * 3.0, DETALHE) # tubo
+			_respingo(at + Vector3(0.2, 0, 0), 0.3)
+
+## Lápis gigante plantado de ponta pra cima (as "árvores" do Bosque dos Lápis).
+func _lapis(at: Vector3) -> void:
+	var yaw := _rng.randf() * TAU
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, _rng.randf_range(-0.1, 0.1)) * Basis(Vector3.FORWARD, _rng.randf_range(-0.1, 0.1))
+	var h := _rng.randf_range(3.0, 5.8)
+	var w := _rng.randf_range(0.7, 0.95)
+	var c: Color = _pick(TINTAS)
+	_viva = _rng.randf() < 0.35
+	_boxb(_local(at, b, Vector3(0, h / 2.0, 0)), b * Basis.from_scale(Vector3(w, h, w)), c)
+	_boxb(_local(at, b, Vector3(0, h / 2.0, 0)), b * Basis(Vector3.UP, PI / 4.0) * Basis.from_scale(Vector3(w * 0.86, h - 0.04, w * 0.86)), c.darkened(0.14))
+	var viva := _viva
+	_viva = false
+	_boxb(_local(at, b, Vector3(0, h + 0.22, 0)), b * Basis.from_scale(Vector3(w * 0.74, 0.44, w * 0.74)), Color(0.86, 0.72, 0.52)) # madeira apontada
+	_boxb(_local(at, b, Vector3(0, h + 0.58, 0)), b * Basis(Vector3.UP, PI / 4.0) * Basis.from_scale(Vector3(w * 0.46, 0.36, w * 0.46)), Color(0.8, 0.66, 0.46))
+	_viva = viva
+	_boxb(_local(at, b, Vector3(0, h + 0.86, 0)), b * Basis.from_scale(Vector3(w * 0.22, 0.26, w * 0.22)), c.darkened(0.5) if viva else Color(0.16, 0.16, 0.18)) # grafite
+	_boxb(_local(at, b, Vector3(0, 0.25, 0)), b * Basis.from_scale(Vector3(w + 0.06, 0.18, w + 0.06)), Color(0.7, 0.7, 0.72)) # anel de metal
+	# raspas em volta (curvinhas da cor do lápis)
+	for k in _rng.randi_range(2, 4):
+		var a := _rng.randf() * TAU
+		_box(at + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(0.7, 1.1) + Vector3(0, 0.03, 0), Vector3(0.3, 0.05, 0.12), c if k % 2 == 0 else Color(0.86, 0.72, 0.52), a, DETALHE)
+	_viva = false
+
+## Quadro emoldurado em pé (moldura + tela), virado pra "rot". Às vezes a pintura ainda tem uma mancha de cor.
+func _quadro(center: Vector3, rot: float, w: float, h: float, moldura: Color, tilt := 0.0) -> void:
+	var b := Basis(Vector3.UP, rot) * Basis(Vector3.RIGHT, tilt)
+	_boxb(center, b * Basis.from_scale(Vector3(w, h, 0.05)), Color(0.88, 0.87, 0.84)) # tela
+	var f := 0.09
+	_boxb(_local(center, b, Vector3(0, h / 2.0, 0)), b * Basis.from_scale(Vector3(w + f * 2.0, f, 0.1)), moldura)
+	_boxb(_local(center, b, Vector3(0, -h / 2.0, 0)), b * Basis.from_scale(Vector3(w + f * 2.0, f, 0.1)), moldura)
+	_boxb(_local(center, b, Vector3(w / 2.0, 0, 0)), b * Basis.from_scale(Vector3(f, h, 0.1)), moldura)
+	_boxb(_local(center, b, Vector3(-w / 2.0, 0, 0)), b * Basis.from_scale(Vector3(f, h, 0.1)), moldura)
+	var blot := _rng.randf()
+	_viva = blot < 0.4
+	for side in [-1.0, 1.0]:
+		_boxb(_local(center, b, Vector3(_rng.randf_range(-0.2, 0.2) * w, _rng.randf_range(-0.2, 0.2) * h, side * 0.035)),
+			b * Basis.from_scale(Vector3(w * 0.45, h * 0.35, 0.01)), _pick(TINTAS) if _viva else Color(0.55, 0.55, 0.57))
+	_viva = false
+
+## Cavalete de pintor com uma tela.
+func _cavalete(p: Vector3) -> void:
+	var rot := _rng.randf() * TAU
+	var b := Basis(Vector3.UP, rot)
+	var wood := _vary(Color(0.55, 0.4, 0.25))
+	for sx in [-0.45, 0.45]:
+		_boxb(_local(p, b, Vector3(sx, 0.85, -0.12)), b * Basis(Vector3.RIGHT, -0.12) * Basis.from_scale(Vector3(0.08, 1.75, 0.08)), wood)
+	_boxb(_local(p, b, Vector3(0, 0.75, 0.38)), b * Basis(Vector3.RIGHT, 0.45) * Basis.from_scale(Vector3(0.08, 1.6, 0.08)), wood)
+	_boxb(_local(p, b, Vector3(0, 0.62, -0.2)), b * Basis.from_scale(Vector3(1.1, 0.07, 0.16)), wood.darkened(0.1)) # aparador
+	_quadro(_local(p, b, Vector3(0, 1.15, -0.24)), rot, 1.0, 0.8, wood.darkened(0.15), -0.12)
+	if _rng.randf() < 0.5:
+		_respingo(p + _jit(0.6), 0.45)
+
+## Latas de tinta empilhadas, com tinta escorrendo.
+func _latas(p: Vector3) -> void:
+	for k in _rng.randi_range(2, 4):
+		var at: Vector3 = p + _jit(0.5)
+		var hh := _rng.randf_range(0.5, 0.7)
+		var yb := 0.0 if k < 3 else 0.62
+		var lata := _vary(Color(0.7, 0.7, 0.72), 0.08)
+		_box(at + Vector3(0, yb + hh / 2.0, 0), Vector3(0.55, hh, 0.55), lata)
+		_box(at + Vector3(0, yb + hh / 2.0, 0), Vector3(0.48, hh - 0.02, 0.48), lata.darkened(0.06), PI / 4.0)
+		_box(at + Vector3(0, yb + hh + 0.01, 0), Vector3(0.5, 0.03, 0.5), Color(0.5, 0.5, 0.52), 0.0, DETALHE)
+		if _rng.randf() < 0.55:
+			_viva = true
+			var c: Color = _pick(TINTAS)
+			_box(at + Vector3(0.28, yb + hh * 0.6, 0), Vector3(0.03, hh * 0.7, 0.16), c, 0.0, DETALHE) # escorrendo
+			_box(at + Vector3(0, yb + hh + 0.025, 0), Vector3(0.38, 0.02, 0.38), c, 0.0, DETALHE)
+			_viva = false
+	if _rng.randf() < 0.6:
+		_respingo(p + _jit(0.4), 0.7)
+
+## Prensa de gravura: base pesada, dois pilares, travessa, rosca e manivela.
+func _prensa(p: Vector3) -> void:
+	var rot := (PI / 2.0) * float(_rng.randi() % 2)
+	var b := Basis(Vector3.UP, rot)
+	var ferro := Color(0.28, 0.28, 0.3)
+	_boxb(_local(p, b, Vector3(0, 0.25, 0)), b * Basis.from_scale(Vector3(1.6, 0.5, 1.1)), ferro)
+	for sx in [-0.65, 0.65]:
+		_boxb(_local(p, b, Vector3(sx, 1.1, 0)), b * Basis.from_scale(Vector3(0.18, 1.7, 0.3)), ferro.lightened(0.05))
+	_boxb(_local(p, b, Vector3(0, 1.95, 0)), b * Basis.from_scale(Vector3(1.6, 0.26, 0.36)), ferro)
+	_boxb(_local(p, b, Vector3(0, 1.45, 0)), b * Basis.from_scale(Vector3(0.12, 0.9, 0.12)), Color(0.6, 0.55, 0.4)) # rosca
+	_boxb(_local(p, b, Vector3(0, 1.0, 0)), b * Basis.from_scale(Vector3(1.0, 0.12, 0.8)), ferro.lightened(0.12)) # chapa
+	_boxb(_local(p, b, Vector3(0, 2.2, 0)), b * Basis.from_scale(Vector3(1.0, 0.07, 0.07)), Color(0.5, 0.35, 0.2)) # manivela
+	_boxb(_local(p, b, Vector3(0, 2.2, 0)), b * Basis.from_scale(Vector3(0.07, 0.07, 1.0)), Color(0.5, 0.35, 0.2))
+	_box(p + Vector3(0, 0.52, 0), Vector3(0.9, 0.02, 0.65), Color(0.93, 0.92, 0.88), rot, DETALHE) # papel
+	_viva = true
+	_box(p + Vector3(0.1, 0.535, 0), Vector3(0.5, 0.02, 0.35), _pick(TINTAS), rot + 0.1, DETALHE) # cópia colorida
+	_viva = false
+
+## Bloco de pedra (fonte seca, chafariz, coreto): o miolo ganha um pedestal com uma estátua apagada.
+func _bloco_pedra(p: Vector3, x: int, y: int) -> void:
+	var n := _near(x, y, "X")
+	var pedra := _vary(Color(0.66, 0.65, 0.62), 0.04)
+	_box(p + Vector3(0, 0.4, 0), Vector3(CELL, 0.8, CELL), pedra)
+	_box(p + Vector3(0, 0.81, 0), Vector3(CELL - 0.3, 0.03, CELL - 0.3), Color(0.45, 0.46, 0.5), 0.0, DETALHE) # bacia seca
+	if n == 8:
+		_box(p + Vector3(0, 1.4, 0), Vector3(0.7, 1.2, 0.7), pedra.lightened(0.08), PI / 4.0)
+		_box(p + Vector3(0, 2.2, 0), Vector3(0.5, 0.5, 0.5), pedra.lightened(0.12), _rng.randf())
+		if _rng.randf() < 0.5:
+			_respingo(p + Vector3(0, 0.8, 0), 0.5)
+
+## Pedestal com quadro (galeria) ou estátua cinza.
+func _pedestal(p: Vector3, quadro: bool) -> void:
+	var pedra := _vary(Color(0.72, 0.71, 0.68), 0.04)
+	_box(p + Vector3(0, 0.5, 0), Vector3(0.9, 1.0, 0.9), pedra)
+	_box(p + Vector3(0, 1.02, 0), Vector3(1.05, 0.08, 1.05), pedra.darkened(0.1))
+	if quadro:
+		var ouro := Color(0.85, 0.66, 0.22)
+		_viva = _rng.randf() < 0.5 # moldura dourada do Curador (às vezes ainda brilha)
+		var keep := _viva
+		_quadro(p + Vector3(0, 1.65, 0), _rng.randf_range(-0.4, 0.4) + (PI if _rng.randf() < 0.5 else 0.0), 0.95, 0.75, ouro)
+		_viva = keep
+		_box(p + Vector3(0, 1.1, 0), Vector3(0.12, 0.2, 0.3), ouro) # apoio
+		_viva = false
+	else:
+		_box(p + Vector3(0, 1.5, 0), Vector3(0.45, 0.9, 0.35), pedra.lightened(0.1), _rng.randf())
+		_box(p + Vector3(0, 2.15, 0), Vector3(0.36, 0.36, 0.36), pedra.lightened(0.12), _rng.randf())
+
+## Barraca do mercado vendendo molduras (o toldo desbota; algumas molduras douradas ainda brilham).
+func _barraca_molduras(p: Vector3, x: int, y: int) -> void:
+	var cloth: Color = [Color(0.75, 0.25, 0.2), Color(0.85, 0.65, 0.2), Color(0.25, 0.45, 0.65), Color(0.35, 0.6, 0.3)][(x / 4 + y) % 4]
+	_box(p + Vector3(0, 0.45, 0), Vector3(CELL, 0.9, 1.2), Color(0.5, 0.35, 0.2))
+	_box(p + Vector3(0, 2.0, 0), Vector3(CELL + 0.1, 0.12, 1.8), cloth)
+	_box(p + Vector3(0, 1.9, 0.92), Vector3(CELL + 0.1, 0.2, 0.04), cloth.darkened(0.15), 0.0, DETALHE, 0.03)
+	for dx in [-0.9, 0.9]:
+		_box(p + Vector3(dx, 1.0, 0.7), Vector3(0.1, 2.0, 0.1), Color(0.4, 0.28, 0.16))
+	for k in _rng.randi_range(1, 2):
+		var ouro: Color = [Color(0.85, 0.66, 0.22), Color(0.5, 0.33, 0.2), Color(0.2, 0.2, 0.22)][_rng.randi() % 3]
+		_viva = _rng.randf() < 0.3
+		var keep := _viva
+		_quadro(p + Vector3(-0.45 + k * 0.7, 1.25, -0.2), _rng.randf_range(-0.2, 0.2), 0.55, 0.6, ouro, -0.15)
+		_viva = keep
+		_viva = false
+
+## Moldura grande em pé no mercado (exposição).
+func _moldura_em_pe(p: Vector3, x: int, y: int) -> void:
+	var horiz := _at(x - 1, y) == "|" or _at(x + 1, y) == "|" or _at(x - 2, y) == "|" or _at(x + 2, y) == "|"
+	var rot := 0.0 if horiz else PI / 2.0
+	var b := Basis(Vector3.UP, rot)
+	var wood := Color(0.4, 0.28, 0.16)
+	for sx in [-0.7, 0.7]:
+		_boxb(_local(p, b, Vector3(sx, 0.1, 0)), b * Basis.from_scale(Vector3(0.15, 0.2, 0.8)), wood) # pés
+	_viva = _rng.randf() < 0.35
+	_quadro(p + Vector3(0, 1.2, 0), rot, 1.5, 1.6, Color(0.85, 0.66, 0.22) if _viva else Color(0.3, 0.3, 0.32))
+	_viva = false
+
+## Tela encostada na parede de dentro de casa.
+func _tela_encostada(p: Vector3, d: Vector2i) -> void:
+	var rot := atan2(float(d.x), float(d.y))
+	_quadro(p + Vector3(d.x, 0, d.y) * 0.62 + Vector3(0, 0.6, 0), rot, _rng.randf_range(0.8, 1.3), _rng.randf_range(0.9, 1.1), _vary(Color(0.5, 0.36, 0.22)), 0.2)
+
+## Canteiro: terra e flores (quase todas cinzas; uma ou outra ainda colorida).
+func _canteiro(p: Vector3, x: int, y: int) -> void:
+	_box(p + Vector3(0, 0.012, 0), Vector3(CELL - 0.2, 0.02, CELL - 0.2), Color(0.3, 0.25, 0.2), 0.0, DETALHE)
+	for k in _rng.randi_range(2, 4):
+		_viva = _rng.randf() < 0.12
+		_flower(p + _jit(0.75), _pick(TINTAS))
+		_viva = false
+
+## Piso de galpão grande / galeria do Ateliê: pingos de tinta, folhas, tubos e telas encostadas.
+func _piso_atelie(p: Vector3, x: int, y: int, walls: Array, busy: bool) -> void:
+	if _rng.randf() < 0.06:
+		_respingo(p + _jit(0.5), _rng.randf_range(0.4, 0.8))
+	if _rng.randf() < 0.05:
+		_papel(p + _jit(0.7))
+	if busy:
+		return
+	var r := _rng.randf()
+	if walls.size() > 0 and r < 0.09:
+		_tela_encostada(p, walls[0])
+	elif walls.size() > 0 and r < 0.13:
+		_latas(p + Vector3((walls[0] as Vector2i).x, 0, (walls[0] as Vector2i).y) * 0.4)
+
+## Enfeite "X" da Ilha do Rascunho conforme a área. Devolve false pra cair nos caixotes/barris de sempre.
+func _prop_rascunho(p: Vector3, x: int, y: int, area: String, under: String) -> bool:
+	var n := _near(x, y, "X")
+	if n >= 5 and under == "-":
+		_bloco_pedra(p, x, y) # fonte, chafariz, coreto
+		return true
+	match area:
+		"Mercado de Molduras":
+			if under == "-":
+				_barraca_molduras(p, x, y)
+			else:
+				_quadro(p + Vector3(0, 0.75, 0), _rng.randf() * TAU, 1.1, 1.2, Color(0.5, 0.36, 0.22), 0.25)
+			return true
+		"Bosque dos Lápis":
+			if _rng.randf() < 0.6:
+				_cavalete(p)
+			else:
+				for k in _rng.randi_range(2, 3): # tocos de lápis gigantes caídos
+					var rot := _rng.randf() * TAU
+					_viva = _rng.randf() < 0.5
+					_box(p + _jit(0.4) + Vector3(0, 0.22 + k * 0.4, 0), Vector3(1.7, 0.42, 0.42), _pick(TINTAS), rot)
+					_viva = false
+			return true
+		"Oficinas dos Artesãos":
+			if n >= 2:
+				return false
+			if (x + y) % 2 == 0:
+				_prensa(p)
+			else:
+				_latas(p)
+			return true
+		"Porto das Tintas":
+			if n >= 3:
+				if _rng.randf() < 0.5:
+					_latas(p)
+					return true
+				return false
+			_latas(p)
+			return true
+		"Ateliê Central":
+			_pedestal(p, under != "." or _rng.randf() < 0.3)
+			return true
+		"Vila das Fachadas":
+			if n >= 2:
+				_pedestal(p, false)
+			else:
+				_cavalete(p)
+			return true
+	return false

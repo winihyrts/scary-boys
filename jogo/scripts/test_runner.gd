@@ -6370,4 +6370,11 @@ func _run_ilha2_photos() -> void:
 	p.position = w._cell_center(Vector2i(44, 40))
 	await frames(40)
 	await _shot(dir + "/i2_07_atelie.png")
+	# mais pontos: oficinas, porto (praça), bosque fundo, mercado lateral, oficinas do norte, vila (ruas de baixo)
+	for pt in [[Vector2i(202, 92), "i2_08_oficinas"], [Vector2i(200, 158), "i2_09_porto_praca"], [Vector2i(20, 118), "i2_10_bosque_norte"],
+			[Vector2i(112, 90), "i2_11_mercado_oeste"], [Vector2i(125, 24), "i2_12_oficinas_norte"], [Vector2i(128, 170), "i2_13_vila_sul"],
+			[Vector2i(60, 82), "i2_14_atelie_fora"], [Vector2i(202, 38), "i2_15_prensas"], [Vector2i(126, 133), "i2_16_casa_original"], [Vector2i(17, 30), "i2_17_galeria"]]:
+		p.position = w._cell_center(pt[0])
+		await frames(40)
+		await _shot(dir + "/" + str(pt[1]) + ".png")
 	_finish()

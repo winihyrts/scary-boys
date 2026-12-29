@@ -63,6 +63,13 @@ def house(x0, y0, w, h, door, wall='W', floor='_', door_w=2):
         if side == 'o': put(x0, y0 + pos + k, floor)
         if side == 'l': put(x0 + w - 1, y0 + pos + k, floor)
 
+def patch(x0, y0, x1, y1, ch, on='.,T'):
+    """Retângulo só por cima de chão aberto/mato (não fura casa, estrada nem rocha)."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if inside(x, y) and g[y][x] in on:
+                g[y][x] = ch
+
 def scatter(x0, y0, x1, y1, ch, chance, on='.', keep=None):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
@@ -175,6 +182,14 @@ for x in range(184, 196, 2):              # varais de telas secando (cinzentas)
 rect(226, 160, 231, 165, 'X'); put(228, 166, '.')   # barco encalhado
 scatter(172, 120, 235, 167, 'X', 0.012)
 forest(172, 120, 235, 167, thr=0.66, seed=11)
+for x in (184, 189, 194, 213, 218, 230):  # latas de tinta empilhadas na beira do cais
+    put(x, 172, 'X')
+patch(178, 136, 187, 141, '-')            # quintal do pintor de barcos (telas secando)
+for (x, y) in [(179, 138), (183, 140), (186, 137)]:
+    put(x, y, 'X')                        # cavaletes no quintal
+patch(213, 136, 229, 140, '-')            # pátio de descarga do armazém
+for (x, y) in [(214, 137), (216, 137), (226, 139), (228, 137)]:
+    put(x, y, 'X')                        # latas e caixotes descarregados
 gate('atalho_porto', 201, 114, 204, 120)
 gate('ponte_tintas', 166, 147, 170, 150)
 
@@ -201,6 +216,13 @@ gate('portao_vila', 86, 147, 92, 150)
 gate('beco', 128, 112, 131, 118)
 line([(129, 119), (129, 134)], 3, '=')
 scatter(92, 118, 165, 180, 'T', 0.015)
+for (x, y) in [(118, 137), (138, 137), (118, 143), (138, 143), (123, 136), (133, 144)]:
+    put(x, y, 'X')                        # cavaletes da praça (pintura ao ar livre)
+for (x0, y0) in [(108, 168), (130, 168), (150, 168)]:
+    patch(x0, y0, x0 + 4, y0 + 1, ':')    # mais canteiros
+for (x, y) in [(97, 147), (111, 152), (146, 146), (160, 152), (99, 178), (113, 176), (152, 176)]:
+    if g[y][x] in '.,':
+        put(x, y, 'X')                    # cavaletes e potes largados pelas ruas
 
 # ---------------------------------------------------------------- Área 2: Bosque dos Lápis (x 4–87, y 100–185)
 forest(4, 100, 87, 186, thr=0.05, seed=21)
@@ -218,6 +240,9 @@ house(6, 116, 9, 7, ('l', 3))             # casinha do guarda-florestal
 house(12, 138, 9, 8, ('l', 3))            # depósito de lápis
 for (x, y) in [(42, 139), (48, 139), (42, 145), (48, 145)]:
     put(x, y, 'X')                        # cavaletes abandonados
+for (x, y) in [(38, 136), (53, 136), (37, 149), (55, 149), (21, 114), (68, 115), (15, 173), (63, 180), (31, 124)]:
+    if g[y][x] in '.T':
+        put(x, y, 'X')                    # cavaletes e lápis quebrados largados no bosque
 gate('portao_bosque', 86, 102, 92, 105)
 
 # ---------------------------------------------------------------- Área 3: Mercado de Molduras (x 92–165, y 56–112)
@@ -238,6 +263,14 @@ line([(156, 84), (165, 84)], 3, '=')
 gate('portao_mercado', 165, 82, 171, 85)
 line([(104, 84), (91, 84)], 2, '=', only=set('.,'))
 scatter(92, 56, 165, 112, 'T', 0.012)
+for yy in (82, 88):
+    for xx in (108, 115, 143, 150):
+        rect(xx, yy, xx + 3, yy, 'X')     # barracas do meio da praça
+for (x0, x1, y) in [(106, 113, 79), (147, 154, 79), (106, 113, 91), (147, 154, 91)]:
+    for xx in range(x0, x1 + 1, 3):
+        put(xx, y, '|')                   # molduras grandes em pé (expostas)
+for (x0, y0, x1, y1) in [(122, 80, 125, 81), (135, 80, 138, 81), (122, 90, 125, 91), (135, 90, 138, 91)]:
+    rect(x0, y0, x1, y1, ':')             # canteiros cinzas em volta da fonte
 
 # ---------------------------------------------------------------- Área 4: Oficinas dos Artesãos (x 172–235, y 0–114 + x 92–165, y 0–50)
 line([(171, 84), (233, 84)], 3, '=')
@@ -262,17 +295,42 @@ gate('corredor_c', 200, 23, 204, 29)
 gate('portao_atelie', 86, 20, 92, 23)
 scatter(172, 0, 235, 114, 'T', 0.01)
 scatter(92, 0, 165, 50, 'T', 0.012)
+for (x0, y0, x1, y1) in [(188, 96, 198, 99), (206, 96, 212, 98), (176, 64, 182, 68), (206, 62, 214, 66), (190, 40, 198, 44), (206, 34, 212, 38),
+                         (192, 12, 198, 18), (208, 15, 214, 19), (226, 64, 232, 68), (226, 40, 232, 44), (100, 40, 110, 44), (124, 40, 134, 44),
+                         (146, 40, 156, 44), (110, 14, 116, 18), (128, 14, 134, 17)]:
+    patch(x0, y0, x1, y1, '-')            # pátio de calçamento na frente das oficinas
+    for k in range(2):
+        put(x0 + 1 + k * (x1 - x0 - 2), y0 + 1, 'X')   # prensa e pilha de latas nos cantos do pátio
 
 # ---------------------------------------------------------------- Área 5: Ateliê Central (x 4–87, y 0–94): o Curador espera no salão
 house(14, 8, 60, 60, ('l', 11), wall='P', floor='_', door_w=4)
 line([(74, 21), (86, 21)], 4, '=')
+frame(20, 14, 67, 61, 'P')                # parede do salão: a galeria corre em volta (5 células)
+rect(21, 15, 66, 60, '-')                 # salão com piso de pedra (mármore apagado)
+for (x0, y0, x1, y1) in [(42, 14, 45, 14), (42, 61, 45, 61), (20, 36, 20, 39)]:
+    rect(x0, y0, x1, y1, '_')             # passagens da galeria pro salão (norte, sul e oeste)
 for (x0, y0, x1, y1) in [(24, 18, 26, 18), (60, 18, 62, 18), (24, 58, 26, 58), (60, 58, 62, 58), (30, 30, 30, 32), (56, 30, 56, 32),
-                         (30, 44, 30, 46), (56, 44, 56, 46), (42, 24, 44, 24), (42, 52, 44, 52), (18, 38, 18, 40), (68, 38, 68, 40)]:
+                         (30, 44, 30, 46), (56, 44, 56, 46), (42, 24, 44, 24), (42, 52, 44, 52), (24, 38, 24, 40), (63, 38, 63, 40)]:
     rect(x0, y0, x1, y1, 'X')             # cavaletes e pedestais: cobertura na arena
+for (x, y) in [(40, 17), (47, 17), (40, 21), (47, 21), (40, 55), (47, 55), (40, 58), (47, 58), (23, 34), (27, 34), (23, 42), (27, 42),
+               (35, 19), (52, 19), (35, 57), (52, 57)]:
+    put(x, y, 'X')                        # alas da exposição: pedestais com quadros levando ao centro do salão
+for x in (24, 30, 36, 51, 57, 63):
+    put(x, 9, 'X'); put(x, 66, 'X')       # quadros emoldurados em pedestais pela galeria
+for y in (18, 26, 31, 46, 51, 58):
+    put(15, y, 'X')
+for y in (28, 33, 44, 52, 60):
+    put(72, y, 'X')
+patch(75, 13, 85, 29, '-', on='.,T=')     # pátio de pedra na entrada do Ateliê
+for (x, y) in [(76, 14), (84, 14), (76, 28), (84, 28)]:
+    put(x, y, 'X')                        # estátuas cinzas no pátio
 house(30, 75, 9, 7, ('n', 4))             # cabana do aprendiz
 house(56, 76, 10, 7, ('n', 4))            # depósito de molduras
 line([(78, 21), (78, 85), (35, 85)], 3, '=')
 forest(4, 68, 87, 94, thr=0.55, seed=31)
+for x in range(42, 76, 6):
+    if g[83][x] in '.T': put(x, 83, 'X')  # jardim de esculturas apagadas
+    if g[87][x] in '.T': put(x, 87, 'X')
 # ---------------------------------------------------------------- objetos, etapas e textos
 OBJ = []
 def obj(tipo, oid, x, y, nome, **kw):
@@ -509,6 +567,8 @@ for hi, hz in enumerate(HOUSES):
         elif area == 3: nome = 'Loja da família %s' % SOBRENOMES[_sob % len(SOBRENOMES)]; _sob += 1
         else: nome = 'Casa dos %s' % SOBRENOMES[_sob % len(SOBRENOMES)]; _sob += 1
     CASAS.append({'rect': [x0, y0, x0 + w - 1, y0 + h - 1], 'nome': nome, 'cor': (hi * 3) % 8, 'pedra': wall == 'P'})
+    if nome == 'Casa Original':
+        CASAS[-1]['viva'] = True  # a única casa que ainda tem cor
     ox, oy = {'n': (0, -1), 's': (0, 1), 'o': (-1, 0), 'l': (1, 0)}[side]
     dx0 = x0 + pos if side in 'ns' else (x0 if side == 'o' else x0 + w - 1)
     dy0 = y0 + pos if side in 'ol' else (y0 if side == 'n' else y0 + h - 1)
@@ -652,8 +712,11 @@ ETAPAS = [
 # ---------------------------------------------------------------- relevo (alturas em metros)
 def area_target(x, y):
     a = _area_of(x, y)
+    lomba = 0.5 if g[y][x] in '.T' and noise(x * 0.55 + 40, y * 0.5 - 20, 0.9) > 0.3 else 0.0   # morrinhos nos gramados
     if a == 0:
-        return 0.0 if g[y][x] in '_S' else 0.5
+        if g[y][x] in '_S':
+            return 0.0
+        return 1.0 + lomba if y <= 138 else 0.5   # o porto sobe um degrau até as casas do alto
     if a == 1:                                   # vila em terraços descendo pro mar
         if y >= 172: return 0.5
         if y >= 155: return 1.0
@@ -661,14 +724,14 @@ def area_target(x, y):
         return 2.5
     if a == 2:
         return max(0.5, 1.2 + 0.9 * noise(x * 0.6, y * 0.5, 0.8))
-    if a == 3:
-        return 2.5
+    if a == 3:                                   # a praça da fonte fica num tablado mais alto
+        return 3.0 if 118 <= x <= 142 and 78 <= y <= 94 else 2.5 + lomba
     if a == 4:
         if x >= 171:
-            return 1.5 if y >= 74 else (2.5 if y >= 50 else (3.0 if y >= 28 else 3.5))
-        return 3.5
+            return (1.5 if y >= 74 else (2.5 if y >= 50 else (3.0 if y >= 28 else 3.5))) + lomba
+        return 3.5 + lomba
     if a == 5:                                   # o Ateliê no alto da colina
-        return 4.5 if y < 70 else 3.5
+        return 4.5 if y < 70 else 3.5 + lomba
     return 1.0
 def walk(x, y):
     return inside(x, y) and g[y][x] not in BLOCK
@@ -1043,6 +1106,7 @@ ATO = {
     'dano_monstros': 3.0,
     'tema': 'ilha',
     'terreno': 'ilha',
+    'estilo_terreno': 'rascunho',  # terreno desbotado (cinza) com respingos de cor, lápis gigantes, cavaletes e molduras
     'musica': 'ilha',
     'duracao': '60–80 min (com monstros)',
     'emboscada': ['rascunho', 'rascunho', 'respingo', 'copia_torta'],
