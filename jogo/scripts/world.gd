@@ -1002,6 +1002,9 @@ const ZONE_LOOK := {
 	"cova": {"cor": Color(0.12, 0.07, 0.04, 0.85), "borda": Color(0.9, 0.2, 0.15, 0.9), "cupula": false},
 	"pus": {"cor": Color(0.45, 0.6, 0.15, 0.6), "borda": Color(0.7, 0.9, 0.2, 0.8), "cupula": false},
 	"espinhos": {"cor": Color(0.35, 0.2, 0.1, 0.55), "borda": Color(0.9, 0.5, 0.2, 0.7), "cupula": false, "espinhos": true},
+	# Ilha do Rascunho: rastro do Pincel Seco (deixa lento) e poça do Respingo (machuca)
+	"tinta_lenta": {"cor": Color(0.42, 0.42, 0.46, 0.7), "borda": Color(0.6, 0.6, 0.65, 0.6), "cupula": false},
+	"tinta_respingo": {"cor": Color(0.25, 0.45, 0.95, 0.6), "borda": Color(0.95, 0.35, 0.65, 0.85), "cupula": false},
 	# Expansão de habilidades: só o desenho (o efeito roda em scripts/kits/expansao.gd)
 	"barreira": {"cor": Color(0.6, 0.8, 1.0, 0.18), "borda": Color(0.7, 0.9, 1.0, 0.9), "cupula": true},
 	"hab_roxo": {"cor": Color(0.35, 0.15, 0.6, 0.35), "borda": Color(0.7, 0.45, 1.0, 0.9), "cupula": false},
@@ -1159,6 +1162,16 @@ func _zone_effects(z: Dictionary, delta: float) -> void:
 					Net.call_all(self, "fx_named", ["armadilha_dispara", z["pos"], z["raio"] + 0.3, Color(0.9, 0.5, 0.2, 0.9), 0.4])
 					Net.call_all(self, "end_zone_at", ["espinhos", z["pos"]])
 					break
+		"tinta_lenta":
+			z["tick"] = 0.3
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and not p.rolling and Vector3(p.position.x, 0, p.position.z).distance_to(z["pos"]) <= z["raio"]:
+					Net.call_peer(p, p.peer_id, "apply_slow", [0.6])
+		"tinta_respingo":
+			z["tick"] = 0.6
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and Vector3(p.position.x, 0, p.position.z).distance_to(z["pos"]) <= z["raio"]:
+					Net.call_peer(p, p.peer_id, "take_damage", [2.0 * z["mult"], z["pos"]])
 		"pus":
 			z["tick"] = 0.7
 			for p in get_tree().get_nodes_in_group("players"):

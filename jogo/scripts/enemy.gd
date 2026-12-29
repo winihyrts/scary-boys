@@ -175,6 +175,34 @@ const TYPES := {
 		"chefe": true, "arco": 3.6, "escala_modelo": 1.45,
 		"furia_texto": "O Campeão da Arena ficou FURIOSO! O Combate Supremo vem em dobro.",
 		"invoca": [[0.7, ["corredor", "corredor", "apoiador"]], [0.4, ["desafiador", "atirador", "corredor"]], [0.2, ["gladiador", "apoiador", "corredor"]]]},
+	# ---------- Ilha 2 · A Ilha do Rascunho · Ato 1: A Vila Desbotada (cada um com uma mecânica própria) ----------
+	# Rascunho: morador apagado, em bando grande. Rolar através dele apaga ele na hora.
+	"rascunho": {"nome": "Rascunho", "hp": 18.0, "speed": 3.9, "damage": 2.0, "defesa": 0.0, "range": 1.3, "windup": 0.35,
+		"cooldown": 1.1, "radius": 0.4, "scale": 0.95, "color": Color(0.78, 0.78, 0.8), "detail": Color(0.25, 0.25, 0.28), "apagavel": true},
+	# Borracha Rolante: rola em linha reta; quem é atropelado perde o escudo e os buffs.
+	"borracha": {"nome": "Borracha Rolante", "hp": 40.0, "speed": 2.6, "damage": 3.0, "defesa": 0.10, "range": 1.5, "windup": 0.5,
+		"cooldown": 1.6, "radius": 0.62, "scale": 1.0, "color": Color(0.95, 0.55, 0.6), "detail": Color(0.3, 0.45, 0.85), "pesado": true},
+	# Pincel Seco: golpe em arco e um rastro de tinta cinza por onde passa (deixa lento).
+	"pincel_seco": {"nome": "Pincel Seco", "hp": 32.0, "speed": 3.0, "damage": 3.0, "defesa": 0.06, "range": 1.8, "windup": 0.45,
+		"cooldown": 1.3, "radius": 0.5, "scale": 1.15, "color": Color(0.55, 0.4, 0.28), "detail": Color(0.5, 0.5, 0.52), "arco": 2.0, "rastro_tinta": true},
+	# Moldura Vazia: pendurada fingindo ser um quadro; prende quem passa por perto.
+	"moldura": {"nome": "Moldura Vazia", "hp": 38.0, "speed": 3.0, "damage": 3.0, "defesa": 0.12, "range": 1.6, "windup": 0.45,
+		"cooldown": 1.4, "radius": 0.6, "scale": 1.0, "color": Color(0.85, 0.68, 0.3), "detail": Color(0.95, 0.95, 0.92), "disfarce": true, "moldura": true},
+	# Respingo: pula em cima do herói e deixa uma poça de tinta que machuca.
+	"respingo": {"nome": "Respingo", "hp": 24.0, "speed": 3.4, "damage": 3.0, "defesa": 0.0, "range": 1.4, "windup": 0.4,
+		"cooldown": 1.5, "radius": 0.45, "scale": 0.9, "color": Color(0.35, 0.6, 0.95), "detail": Color(0.95, 0.35, 0.6)},
+	# Cópia Torta: copia o golpe que levou; o próximo ataque devolve o dano.
+	"copia_torta": {"nome": "Cópia Torta", "hp": 36.0, "speed": 3.3, "damage": 2.0, "defesa": 0.08, "range": 1.5, "windup": 0.45,
+		"cooldown": 1.3, "radius": 0.5, "scale": 1.05, "color": Color(0.9, 0.3, 0.75), "detail": Color(0.2, 0.85, 0.8)},
+	# Apontador: gira e perfura em linha longa (com aviso); depois fica tonto.
+	"apontador": {"nome": "Apontador", "hp": 34.0, "speed": 3.0, "damage": 3.0, "defesa": 0.10, "range": 1.5, "windup": 0.5,
+		"cooldown": 1.5, "radius": 0.5, "scale": 1.0, "color": Color(0.35, 0.38, 0.45), "detail": Color(0.9, 0.75, 0.3)},
+	# Guardião do Ato 1: O Curador. Pinceladas, Emoldurar, Exposição (chama obras) e Restauração (cura, interrompível).
+	# Abaixo de 35%: Leilão Final — tudo volta mais rápido.
+	"curador": {"nome": "O Curador", "hp": 420.0, "speed": 2.6, "damage": 5.0, "defesa": 0.20, "range": 3.2, "windup": 0.8,
+		"cooldown": 1.9, "radius": 1.4, "scale": 2.1, "color": Color(0.35, 0.3, 0.42), "detail": Color(0.95, 0.78, 0.3),
+		"chefe": true, "curador": true, "arco": 3.4, "furia_em": 0.35,
+		"furia_texto": "LEILÃO FINAL! O Curador usa tudo mais rápido... os avisos continuam!"},
 }
 
 # ----- Ataques especiais -----
@@ -1396,6 +1424,9 @@ func _leap_tick(delta: float) -> void:
 	position = _leap_to
 	charging = false
 	state = State.CHASE
+	if kind == "respingo":
+		_respingo_pouso()
+		return
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.downed and p.position.distance_to(position) <= SALTO_RADIUS + 0.4:
 			Net.call_peer(p, p.peer_id, "take_damage", [_out(SALTO_DAMAGE), position])
@@ -1783,6 +1814,9 @@ func _dash_tick(delta: float) -> void:
 			Net.call_all(world, "fx_named", ["chefe_investida_impacto", position + _dash_dir * radius, 1.5, Color(0.9, 0.8, 0.6), 0.5])
 			if hit_wall:
 				Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "TONTO!", Color(1, 0.9, 0.3)])
+		elif kind in ["apontador", "borracha"]:
+			_stun = (1.4 if kind == "apontador" else 0.7) * (1.4 if hit_wall else 1.0) # gastou o giro: hora de bater
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 1.8, "TONTO!" if kind == "apontador" else "GASTOU!", Color(1, 0.9, 0.3)])
 
 ## Linha no chão avisando o caminho da investida (roda em todos).
 @rpc("authority", "reliable")
@@ -1872,6 +1906,8 @@ func take_hit(damage: float, dir: Vector3, knockback: float, attacker_id: int, f
 		Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "INTERROMPIDO!", Color(1, 0.9, 0.3)])
 	if disguised:
 		_reveal(null) # bateu no "baú": era o Mímico!
+	if kind in RASCUNHO_KINDS:
+		_rascunho_hit(damage, attacker_id)
 	# Armadura Assombrada: de frente, o escudo segura quase tudo (ataque pelos lados ou costas!)
 	var shield_up: bool = not stats.get("escudo_temporario", false) or (state == State.WINDUP and attack_name == "escudo")
 	if stats.has("escudo_frontal") and shield_up and _stun <= 0 and _guard_broken <= 0 and dir.length() > 0.1:
@@ -2261,7 +2297,8 @@ func _frenzy_visible() -> bool:
 
 const ISLAND_KINDS := ["catador", "faminto", "ladrao", "cozinheiro", "guardiao_despensa", "padeiro", "mimico",
 	"corredor", "armadilhador", "desafiador", "gladiador", "apoiador", "atirador", "campeao", "campeao_arena", "dono_despensa", "mestre_competicoes",
-	"sentinela", "escudeiro", "arremessador", "garcom", "carrasco", "vigia", "campeao_coliseu", "clone_devorador"]
+	"sentinela", "escudeiro", "arremessador", "garcom", "carrasco", "vigia", "campeao_coliseu", "clone_devorador",
+	"rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador", "curador"]
 
 ## Multiplicador de dano: Faminto que comeu, matilha, Incentivo do Apoiador e duelo do Desafiador.
 func _power_vs(t: Node3D) -> float:
@@ -2298,6 +2335,8 @@ func _island_speed() -> float:
 func _island_tick(delta: float) -> void:
 	if stats.get("clone", false):
 		_clone_tick(delta)
+	if kind in RASCUNHO_KINDS:
+		_rascunho_tick(delta)
 	if stats.get("competicoes", false):
 		var k := 1.6 if enraged else 1.0 # Competição Final: tudo volta mais rápido
 		_armadilha_cd -= delta * k
@@ -2353,7 +2392,7 @@ func _island_tick(delta: float) -> void:
 		elif _duel_mark <= 0:
 			_duel_mark = 1.0
 			Net.call_all(world, "fx_named", ["desafio_marca", _duel_target.position, 1.0, Color(1, 0.8, 0.2, 0.8), 1.0])
-	aura = 3 if _duel_time > 0 else (1 if _buffed > 0 else (2 if _fed > 0 else 0))
+	aura = 3 if _duel_time > 0 else (1 if _buffed > 0 or _copia > 0.0 else (2 if _fed > 0 else 0))
 
 ## Marca no chão que explode depois de um tempo (prato, pão).
 func _add_mark(pos: Vector3, delay: float, raio: float, dmg: float, warn: String, boom: String, color: Color, slow := 0.0, banquete := false, limite := 0) -> void:
@@ -2439,6 +2478,8 @@ func _island_move():
 ## Mímico parado fingindo ser baú (com uma maçã de isca na frente).
 func _disguise_tick() -> void:
 	velocity = Vector3.ZERO
+	if not _bait_done and stats.get("moldura", false):
+		_bait_done = true # a Moldura não usa isca: fica pendurada fingindo ser um quadro
 	if not _bait_done:
 		_bait_done = true
 		# uma isca só por ponto: o Mímico que dorme e acorda de novo não deixa outra maçã
@@ -2458,6 +2499,9 @@ func _disguise_tick() -> void:
 func _reveal(p: Node3D) -> void:
 	disguised = false
 	aggro = true
+	if stats.get("moldura", false):
+		_moldura_revela(p)
+		return
 	if p:
 		_target = p
 	var to: Vector3 = (p.position if p else position + Vector3.FORWARD) - position
@@ -2511,6 +2555,8 @@ func _island_special(dist: float, dir: Vector3) -> bool:
 			return _competicoes_special(dist, dir)
 		"clone_devorador":
 			return _clone_special(dist, dir)
+		"rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador", "curador":
+			return _rascunho_special(dist, dir)
 		"sentinela":
 			if dist > 2.2 and dist < 5.5 and randf() < 0.05:
 				_dash_dir = dir
@@ -2595,6 +2641,8 @@ func _island_special(dist: float, dir: Vector3) -> bool:
 func _island_attack() -> bool:
 	if not (kind in ISLAND_KINDS):
 		return false
+	if kind in RASCUNHO_KINDS and _rascunho_attack():
+		return true
 	match attack_name:
 		"investida":
 			if kind == "catador":
@@ -3305,6 +3353,10 @@ func _banquet_rain() -> void:
 
 ## Quem a investida acertou (o Ladrão rouba).
 func _on_dash_hit(p: Node3D) -> void:
+	if kind == "borracha":
+		Net.call_peer(p, p.peer_id, "apagar_buffs", [])
+		Net.call_all(world, "fx_text", [p.position + Vector3.UP * 2.0, "APAGADO!", Color(1, 0.7, 0.75)])
+		Net.call_all(world, "fx_named", ["borracha_apaga", p.position, 1.2, Color(1, 0.75, 0.8, 0.8), 0.4])
 	if kind == "ladrao" and _sack == "":
 		_sack = "pizza"
 		_flee = ROUBO_FUGA
@@ -3330,3 +3382,217 @@ func _update_overlay(windup: bool, now: float) -> void:
 	if _flash > 0:
 		c = Color(1, 1, 1, 0.7)
 	_overlay.albedo_color = c
+
+# =====================================================================
+# Ilha 2 · A Ilha do Rascunho · Ato 1 (Vila Desbotada): cada monstro com uma mecânica própria.
+# Tudo roda no anfitrião (como o resto da ilha).
+# =====================================================================
+
+const RASCUNHO_KINDS := ["rascunho", "borracha", "pincel_seco", "moldura", "respingo", "copia_torta", "apontador", "curador"]
+const RASCUNHO_APAGA_RAIO := 0.75 # rolar a menos disso do Rascunho apaga ele
+const TINTA_INTERVALO := 0.7 # Pincel Seco: uma mancha de tinta a cada 0,7 s andando
+const TINTA_RAIO := 1.1
+const TINTA_TEMPO := 4.5
+const EMOLDURA_TEMPO := 2.0 # Moldura Vazia: quanto tempo o herói fica preso no quadro
+const RESPINGO_RAIO := 1.8
+const RESPINGO_POCA := 3.5 # s da poça de tinta
+const COPIA_MAX := 12.0 # Cópia Torta: no máximo devolve 12 de dano
+const PERFURA_ALCANCE := 12.0 # Apontador: comprimento da perfuração
+const CURADOR_REFORCO := ["moldura", "copia_torta", "rascunho", "rascunho", "respingo", "apontador"]
+const CURADOR_RESTAURA := 0.10 # cura 10% da vida se terminar de pintar
+const CURADOR_RESTAURA_CORTA := 25.0 # dano que interrompe a Restauração
+
+var _copia := 0.0 # dano copiado (Cópia Torta)
+var _tinta_t := 0.0
+var _restaura_hp := 0.0
+var _restauras := 0
+
+func _rascunho_tick(delta: float) -> void:
+	match kind:
+		"rascunho":
+			# rolar através apaga na hora (é só um rabisco)
+			for p in get_tree().get_nodes_in_group("players"):
+				if p.rolling and not p.downed and Vector2(p.position.x - position.x, p.position.z - position.z).length() <= radius + RASCUNHO_APAGA_RAIO:
+					Net.call_all(world, "fx_text", [position + Vector3.UP * 1.6, "APAGADO!", Color(0.95, 0.95, 1.0)])
+					Net.call_all(world, "fx_named", ["rascunho_apagado", position, 1.0, Color(0.9, 0.9, 0.95, 0.9), 0.4])
+					_last_attacker = int(p.peer_id)
+					_apply_damage(hp + 1.0, Color(0.9, 0.9, 1.0))
+					return
+		"pincel_seco":
+			if aggro and state == State.CHASE and velocity.length() > 0.5:
+				_tinta_t -= delta
+				if _tinta_t <= 0.0:
+					_tinta_t = TINTA_INTERVALO
+					Net.call_all(world, "add_zone", ["tinta_lenta", position, TINTA_RAIO, TINTA_TEMPO, 1.0])
+		"curador":
+			var k := 1.6 if enraged else 1.0 # Leilão Final: tudo volta mais rápido
+			for c in _cd.keys():
+				_cd[c] = float(_cd[c]) - delta * k
+			_helpers = _helpers.filter(func(h): return is_instance_valid(h) and h.is_alive())
+
+## Os especiais de cada um. Devolve true se começou a preparar um.
+func _rascunho_special(dist: float, dir: Vector3) -> bool:
+	match kind:
+		"borracha":
+			if dist > 3.0 and dist < 9.0 and randf() < 0.05:
+				_dash_dir = dir
+				_start_windup("rolar", 0.7)
+				Net.call_all(self, "_fx_dash_line", [dir, 12.0 * 0.6 + 1.0, 1.2, 0.7])
+				return true
+		"moldura":
+			if dist < 6.0 and randf() < 0.025 and is_instance_valid(_target):
+				_leap_to = Vector3(_target.position.x, 0, _target.position.z)
+				_start_windup("emoldurar", 0.9)
+				Net.call_all(world, "fx_named", ["moldura_aviso", _leap_to, 1.5, Color(0.95, 0.8, 0.3, 0.6), _windup])
+				return true
+		"respingo":
+			if dist > 3.0 and dist < 8.0 and randf() < 0.06 and is_instance_valid(_target):
+				_leap_to = Vector3(_target.position.x, 0, _target.position.z)
+				_start_windup("salto", 0.55)
+				Net.call_all(world, "fx_named", ["respingo_aviso", _leap_to, RESPINGO_RAIO, Color(0.4, 0.6, 1.0, 0.55), _windup + SALTO_TIME])
+				return true
+		"apontador":
+			if dist > 3.0 and dist < 10.0 and randf() < 0.05:
+				_dash_dir = dir
+				_start_windup("perfurar", 0.9)
+				Net.call_all(self, "_fx_line", [dir, PERFURA_ALCANCE, 0.5, 0.9, Color(1, 0.8, 0.3, 0.4), true])
+				return true
+		"curador":
+			return _curador_special(dist, dir)
+	return false
+
+## Resolve os ataques próprios. Devolve true se tratou.
+func _rascunho_attack() -> bool:
+	match attack_name:
+		"rolar":
+			_start_dash(12.0, 0.6, stats["damage"])
+			return true
+		"perfurar":
+			_start_dash(16.0, 0.65, stats["damage"] * 1.6)
+			return true
+		"salto":
+			if kind == "respingo":
+				_start_leap()
+				return true
+		"emoldurar":
+			for p in get_tree().get_nodes_in_group("players"):
+				if not p.downed and not p.rolling and Vector2(p.position.x - _leap_to.x, p.position.z - _leap_to.z).length() <= 1.5 + 0.3:
+					_emoldura(p, EMOLDURA_TEMPO * (1.25 if is_boss() else 0.75), 3.0 if is_boss() else stats["damage"])
+			Net.call_all(world, "fx_named", ["moldura_fecha", _leap_to, 1.5, Color(0.95, 0.8, 0.3, 0.9), 0.4])
+			return true
+		"golpe", "atacar", "":
+			if kind == "copia_torta" and _copia > 0.0 and is_instance_valid(_target) and _target.position.distance_to(position) <= stats["range"] + 0.9:
+				_hurt(_target, maxf(float(stats["damage"]), _copia))
+				Net.call_all(world, "fx_text", [position + Vector3.UP * 1.9, "SEU GOLPE DE VOLTA!", Color(1, 0.4, 0.85)])
+				Net.call_all(world, "fx_named", ["copia_devolve", _target.position, 1.2, Color(1, 0.35, 0.85, 0.9), 0.4])
+				_copia = 0.0
+				return true
+		"pinceladas", "exposicao", "restaurar":
+			_curador_attack(attack_name)
+			return true
+	return false
+
+## Moldura e Curador: prende o herói num quadro (não anda nem rola por um tempo) e machuca.
+func _emoldura(p: Node3D, tempo: float, dano: float) -> void:
+	_hurt(p, dano)
+	Net.call_peer(p, p.peer_id, "apply_root", [tempo])
+	Net.call_all(world, "fx_text", [p.position + Vector3.UP * 2.2, "EMOLDURADO!", Color(1, 0.85, 0.35)])
+	Net.call_all(world, "fx_named", ["emoldurado", p.position, 1.1, Color(0.95, 0.8, 0.3, 0.9), tempo])
+
+## Moldura Vazia descoberta: prende na hora quem estiver colado.
+func _moldura_revela(p: Node3D) -> void:
+	if p:
+		_target = p
+		var to: Vector3 = p.position - position
+		to.y = 0
+		if to.length() > 0.1:
+			rotation.y = atan2(-to.x, -to.z)
+		if p.is_in_group("players") and p.position.distance_to(position) <= 3.6:
+			_emoldura(p, EMOLDURA_TEMPO, stats["damage"])
+	_attack_cd = 0.8
+	Net.call_all(world, "fx_named", ["moldura_revela", position, 1.6, Color(0.95, 0.8, 0.3, 0.8), 0.45])
+	Net.call_all(world, "fx_text", [position + Vector3.UP * 2.0, "ERA UMA MOLDURA!", Color(1, 0.8, 0.35)])
+
+## Respingo cai: dano em volta e uma poça de tinta que machuca quem ficar em cima.
+func _respingo_pouso() -> void:
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.downed and p.position.distance_to(position) <= RESPINGO_RAIO + 0.3:
+			_hurt(p, stats["damage"])
+	Net.call_all(world, "add_zone", ["tinta_respingo", position, RESPINGO_RAIO, RESPINGO_POCA, 1.0])
+	Net.call_all(world, "fx_named", ["respingo_pouso", position, RESPINGO_RAIO, Color(0.4, 0.6, 1.0, 0.9), 0.5])
+
+## Quando apanha: a Cópia Torta guarda o golpe; o Curador perde a Restauração se apanhar muito.
+func _rascunho_hit(damage: float, _attacker_id: int) -> void:
+	if kind == "copia_torta" and damage > 0.5:
+		var antes := _copia
+		_copia = clampf(maxf(_copia, damage * 0.7), 0.0, COPIA_MAX)
+		if antes <= 0.0:
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 1.9, "COPIOU!", Color(1, 0.45, 0.85)])
+	if kind == "curador" and state == State.WINDUP and attack_name == "restaurar":
+		_restaura_hp += damage
+		if _restaura_hp >= CURADOR_RESTAURA_CORTA:
+			state = State.CHASE
+			_stun = 1.2 # largou o pincel: hora de bater
+			_attack_cd = 1.0
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 4.4, "RESTAURAÇÃO INTERROMPIDA!", Color(1, 0.9, 0.3)])
+
+# ---------- O Curador (guardião do Ato 1) ----------
+
+func _curador_special(dist: float, dir: Vector3) -> bool:
+	if _stun > 0:
+		return false
+	# Restauração: abaixo de 60% pinta a si mesmo (bata nele pra interromper)
+	if hp < max_hp * 0.6 and _restauras < 3 and _pronto("restaurar") and randf() < 0.5:
+		_cd["restaurar"] = 20.0
+		_restauras += 1
+		_restaura_hp = 0.0
+		_start_windup("restaurar", 2.2)
+		Net.call_all(world, "fx_named", ["curador_restaura_aviso", position, 3.0, Color(0.5, 1.0, 0.7, 0.5), _windup])
+		Net.call_all(world, "fx_text", [position + Vector3.UP * 4.4, "RESTAURAÇÃO! Bata pra interromper!", Color(0.6, 1.0, 0.7)])
+		return true
+	if _pronto("exposicao") and _helpers.size() < REFORCO_VIVOS:
+		_cd["exposicao"] = 15.0
+		_start_windup("exposicao", 1.0)
+		Net.call_all(world, "fx_named", ["curador_exposicao_aviso", position, 3.0, Color(0.95, 0.8, 0.3, 0.5), _windup])
+		return true
+	if _pronto("emoldurar") and is_instance_valid(_target) and dist < 12.0:
+		_cd["emoldurar"] = 9.0
+		_leap_to = Vector3(_target.position.x, 0, _target.position.z)
+		_start_windup("emoldurar", 1.0)
+		Net.call_all(world, "fx_named", ["moldura_aviso", _leap_to, 1.8, Color(0.95, 0.8, 0.3, 0.6), _windup])
+		return true
+	if _pronto("pinceladas") and dist > 3.0 and dist < 14.0:
+		_cd["pinceladas"] = 6.0
+		_dash_dir = dir
+		_start_windup("pinceladas", 0.8)
+		Net.call_all(self, "_fx_line", [dir, 13.0, 0.9, 0.8, Color(0.6, 0.6, 0.65, 0.4), false])
+		return true
+	return false
+
+func _curador_attack(nome: String) -> void:
+	match nome:
+		"pinceladas":
+			# uma pincelada grossa em linha: 6 manchas que explodem uma atrás da outra e deixam lento
+			for i in 6:
+				var spot := position + _dash_dir * (2.0 + i * 2.1)
+				_add_mark(spot, 0.25 + 0.15 * i, 1.4, 4.0, "pincelada_aviso", "pincelada", Color(0.55, 0.55, 0.6), 1.2)
+		"exposicao":
+			var n := mini(REFORCO_VIVOS - _helpers.size(), 2)
+			for i in n:
+				var tipo: String = CURADOR_REFORCO[(_reforcos + i) % CURADOR_REFORCO.size()]
+				var spot := position + Vector3.FORWARD.rotated(Vector3.UP, rotation.y + PI * 0.5 + PI * i) * (radius + 2.2)
+				var cell := Vector2i(floori(spot.x / world.CELL), floori(spot.z / world.CELL))
+				if "#WPT|X~".contains(world._cell_at(cell.x, cell.y)):
+					spot = position - global_transform.basis.z * (radius + 1.5)
+				var child = world.spawn_enemy(tipo, spot, 1.0, {"surge": true})
+				if child:
+					child.aggro = true
+					_helpers.append(child)
+					Net.call_all(world, "fx_named", ["curador_exposicao", spot, 1.3, Color(0.95, 0.8, 0.3, 0.8), 0.5])
+			_reforcos += n
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 4.4, "EXPOSIÇÃO! As obras ganham vida!", Color(1, 0.85, 0.35)])
+		"restaurar":
+			var cura := max_hp * CURADOR_RESTAURA
+			hp = minf(max_hp, hp + cura)
+			Net.call_all(world, "fx_text", [position + Vector3.UP * 4.4, "+%d" % int(cura), Color(0.5, 1, 0.6)])
+			Net.call_all(world, "fx_named", ["curador_restaura", position, 3.0, Color(0.5, 1.0, 0.7, 0.9), 0.6])

@@ -118,6 +118,7 @@ var _invuln := 0.0
 var _knock := Vector3.ZERO
 var _walk_vel := Vector3.ZERO
 var _slow_time := 0.0 # preso na teia
+var _root_time := 0.0 # preso num quadro (Moldura Vazia / Curador): não anda nem rola
 var _poison_left := 0 # veneno do Atirador (segundos)
 var _poison_tick := 0.0
 var _combat_time := 0.0
@@ -498,6 +499,7 @@ func _control(delta: float) -> void:
 	_invuln = max(0.0, _invuln - delta)
 	_tick_hab(delta)
 	_slow_time = max(0.0, _slow_time - delta)
+	_root_time = max(0.0, _root_time - delta)
 	if _poison_left > 0 and not downed:
 		_poison_tick -= delta
 		if _poison_tick <= 0:
@@ -560,6 +562,8 @@ func _control(delta: float) -> void:
 		var speed_mult: float = (kit.speed_mult() if kit else 1.0) * (1.0 + Itens.stat(character_id, "velocidade") + buff("velocidade")) * Prog.speed_mult(character_id) * Dev.speed()
 		if _slow_time > 0:
 			speed_mult *= 0.5
+		if _root_time > 0:
+			speed_mult = 0.0
 		speed_mult *= world.terrain_speed(position) # borda do penhasco: se esgueirando
 		var wanted := move.limit_length(1.0) * SPEED * speed_mult
 		var rate := ACCEL if wanted.length() > _walk_vel.length() else DECEL
@@ -670,7 +674,7 @@ func face_aim_now() -> void:
 	_combat_time = COMBAT_FACE_TIME
 
 func start_roll(move: Vector3) -> void:
-	if rolls_left <= 0 or downed or _roll_time > 0:
+	if rolls_left <= 0 or downed or _roll_time > 0 or _root_time > 0:
 		return
 	if roll_cd <= 0:
 		roll_cd = ROLL_COOLDOWN
@@ -1126,6 +1130,28 @@ func apply_slow(duration: float) -> void:
 	if _slow_time <= 0:
 		toast("Preso na teia!")
 	_slow_time = max(_slow_time, duration)
+
+## Moldura Vazia / Curador: preso num quadro (não anda nem rola; ainda dá pra bater e usar habilidades).
+@rpc("any_peer", "reliable")
+func apply_root(duration: float) -> void:
+	if not is_multiplayer_authority() or Net.sender_id() != 1 or downed or _resist_t > 0:
+		return
+	if _root_time <= 0:
+		toast("Preso no quadro! Bata e use habilidades até soltar.")
+	_root_time = clampf(max(_root_time, duration), 0.0, 4.0)
+	_roll_time = 0.0
+	rolling = false
+
+## Borracha Rolante: apaga o escudo e os buffs.
+@rpc("any_peer", "reliable")
+func apagar_buffs() -> void:
+	if not is_multiplayer_authority() or Net.sender_id() != 1 or downed:
+		return
+	var tinha := escudo > 0.0 or not _buffs.is_empty()
+	escudo = 0.0
+	_buffs.clear()
+	buff_tick += 1
+	toast("A Borracha apagou seu escudo e seus buffs!" if tinha else "Atropelado pela Borracha!")
 
 ## Flecha Venenosa do Atirador: 1 de dano por segundo.
 @rpc("any_peer", "reliable")
