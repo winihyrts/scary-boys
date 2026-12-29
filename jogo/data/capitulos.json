@@ -18112,7 +18112,7 @@
 			"nome_curto": "Ilha do Rascunho — Ato 1",
 			"descricao": "A Ilha das Mil Cores perdeu a cor: o porto, a vila, o bosque, o mercado e as oficinas viraram rascunho nas mãos do Clone do Prompt Supremo. Devolva as cores até o Ateliê Central.",
 			"objetivo": "Devolva as cores da ilha: siga os objetivos até o Ateliê Central.",
-			"chefe": "",
+			"chefe": "curador",
 			"guardiao": "O Curador",
 			"dificuldade": 1.3,
 			"vida_chefes": 1.8,
@@ -18616,6 +18616,15 @@
 						],
 						"nome": "Lena, a ilustradora",
 						"grupo": "pintores",
+						"emboscada": [
+							"apontador",
+							"pincel_seco",
+							"rascunho",
+							"rascunho",
+							"rascunho",
+							"respingo"
+						],
+						"emboscada_aviso": "ERA UMA ARMADILHA NO BOSQUE!",
 						"texto": "\"Os Apontadores giram antes de furar. Quando a linha aparece no chão, sai do caminho! Depois eles ficam tontos — aí é a sua vez.\""
 					},
 					{
@@ -18762,6 +18771,15 @@
 						],
 						"nome": "Beto, o leiloeiro",
 						"grupo": "feirantes",
+						"emboscada": [
+							"copia_torta",
+							"borracha",
+							"respingo",
+							"rascunho",
+							"rascunho",
+							"apontador"
+						],
+						"emboscada_aviso": "O LEILÃO VIROU BRIGA!",
 						"texto": "\"Escondi um pote de cada cor primária: VERMELHO na loja de tintas, AZUL embaixo de uma barraca e o AMARELO na casa de leilões. Não conta pra ninguém!\""
 					},
 					{

@@ -27,8 +27,10 @@ const PURPLE := Color("c79bff")
 
 const TABS := [["jogar", "Jogar"], ["herois", "Heróis"], ["mapa", "Mapa"], ["estatisticas", "Estatísticas"], ["loja", "Loja"]]
 const Moeda := preload("res://scripts/ui/moeda.gd") # habilidades e inventário ficam dentro do herói
-const NOVIDADES := ["Mais monstros: +50% em todos os mapas (masmorras e Ilha da Fome)", "Continua valendo: cada jogador a mais na partida traz mais 50% de monstros",
-	"v57: música nova dinâmica, partículas em tudo, sons novos nas habilidades e Clone do Devorador refeito"]
+const NOVIDADES := ["Capítulo 2 novo: A Ilha do Rascunho · Ato 1 — A Vila Desbotada (libera ao vencer a Ilha da Fome)",
+	"7 monstros novos, cada um com mecânica própria, e o guardião O Curador (3 fases)",
+	"Som em cada ação dos monstros novos, mais emboscadas e gráficos novos (luz, névoa, brilho, água)",
+	"Configurações > Vídeo: escolha a qualidade gráfica (baixa, média, alta)"]
 
 var main: Node
 var message := ""

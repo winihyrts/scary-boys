@@ -2292,6 +2292,11 @@ func _update_visuals() -> void:
 			if _slot.has_model() and _slot.has_state("surgir"):
 				_slot.play_once("surgir")
 		_was_buried = buried
+	# Moldura Vazia descoberta: sai do quadro (animação "surgir" do modelo, se tiver)
+	if disguised != _was_disguised:
+		if _was_disguised and not disguised and _slot.has_model() and _slot.has_state("surgir"):
+			_slot.play_once("surgir")
+		_was_disguised = disguised
 	if _mound:
 		_mound.visible = buried
 	visual.visible = not buried and not (stats.get("treino", false) and hp <= 0.0) # boneco caído some até renascer
@@ -3371,7 +3376,7 @@ func _banquet_rain() -> void:
 
 ## Quem a investida acertou (o Ladrão rouba).
 func _on_dash_hit(p: Node3D) -> void:
-	if kind == "borracha":
+	if kind == "borracha" or (kind == "copia_torta" and _imitando == "borracha"):
 		Net.call_peer(p, p.peer_id, "apagar_buffs", [])
 		Net.call_all(world, "fx_text", [p.position + Vector3.UP * 2.0, "APAGADO!", Color(1, 0.7, 0.75)])
 		Net.call_all(world, "fx_named", ["borracha_apaga", p.position, 1.2, Color(1, 0.75, 0.8, 0.8), 0.4])
@@ -3870,6 +3875,8 @@ var _sm_passo := 0.0
 var _sm_state := -1
 var _sm_hp := -1.0
 var _sm_aura := 0
+var _sm_tinta := 0.0
+var _was_disguised := false
 
 func _tem_som(acao: String) -> bool:
 	return Som._stream("sons", "mob_%s_%s" % [kind, acao]) != null
@@ -3888,10 +3895,16 @@ func _sons_mob(delta: float, moved: float) -> void:
 		if _sm_passo <= 0:
 			_sm_passo = 0.42 * stats.get("scale", 1.0)
 			_som_mob("passo", 0.45 if not is_boss() else 0.8)
+	# Pincel Seco: chiado da tinta cinza enquanto pinta o chão (o rastro só sai correndo atrás de alguém)
+	if kind == "pincel_seco" and aggro and state == State.CHASE and moved > 0.5:
+		_sm_tinta -= delta
+		if _sm_tinta <= 0:
+			_sm_tinta = TINTA_INTERVALO * 2.0
+			_som_mob("tinta", 0.4)
 	var st := int(state)
 	if st != _sm_state:
 		if state == State.WINDUP:
-			_som_mob(attack_name if attack_name in SOM_ESPECIAL and _tem_som(attack_name + "_prep") else "prep", 0.7)
+			_som_mob(attack_name + "_prep" if attack_name in SOM_ESPECIAL and _tem_som(attack_name + "_prep") else "prep", 0.7)
 		elif _sm_state == int(State.WINDUP):
 			if attack_name in SOM_ESPECIAL and _tem_som(attack_name):
 				_som_mob(attack_name, 0.95)

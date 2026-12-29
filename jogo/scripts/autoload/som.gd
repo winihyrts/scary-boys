@@ -32,6 +32,8 @@ const FX_SONS := {
 	"apontador_tonto": "mob_apontador_tonto", "curador_interrompido": "mob_curador_interrompido", "pincelada": "mob_respingo_golpe",
 	"moldura_aviso": "", "respingo_aviso": "", "pincelada_aviso": "", "curador_restaura_aviso": "", "curador_exposicao_aviso": "chefe_aviso",
 	"curador_exposicao": "rastejante_surge", "moldura_fecha": "", "emoldurado": "", "respingo_pouso": "", "curador_restaura": "", "rascunho_apagado": "",
+	# Martelo do Leilão: aviso e pancada tinham efeito sem som (o "golpe" do Curador toca junto)
+	"curador_leilao_aviso": "chefe_aviso", "curador_leilao_impacto": "tatame_queda",
 }
 const MAX_PLAYERS := 16
 const SFX_BUS_DB := -4.0

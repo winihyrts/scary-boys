@@ -420,7 +420,7 @@ for i, (x, y) in enumerate(raspas):
         **({'emboscada': ['respingo', 'respingo', 'rascunho', 'rascunho', 'copia_torta'], 'emboscada_aviso': 'ERA UMA TRILHA FALSA!'} if i == 3 else {}))
 obj('morador', 'pintor_rui', 30, 150, 'Rui, o paisagista', grupo='pintores',
     texto='"Os lampiões do bosque guardam o portão do norte. Acenda na ordem do arco-íris: VERMELHO, LARANJA, AMARELO, VERDE e, por último, AZUL. Errou, apaga tudo."')
-obj('morador', 'pintor_lena', 60, 166, 'Lena, a ilustradora', grupo='pintores',
+obj('morador', 'pintor_lena', 60, 166, 'Lena, a ilustradora', grupo='pintores', emboscada=EMB_B, emboscada_aviso='ERA UMA ARMADILHA NO BOSQUE!',
     texto='"Os Apontadores giram antes de furar. Quando a linha aparece no chão, sai do caminho! Depois eles ficam tontos — aí é a sua vez."')
 obj('morador', 'pintor_caio', 26, 132, 'Caio, o aprendiz', grupo='pintores',
     texto='"Os Pincéis Secos deixam tinta cinza no chão. Pisar ali deixa a gente lento. Rolar por cima não gruda!"')
@@ -437,7 +437,7 @@ registro(4, 112, 68)
 obj('fogueira', 'fogo_mercado', 99, 86, 'Fogueira do mercado')
 obj('morador', 'feirante_ana', 98, 61, 'Ana, a moldureira', grupo='feirantes',
     texto='"A Fonte das Cores secou quando ele comprou todas as tintas. Se alguém pôr as três cores primárias de volta, ela jorra e destrava o portão leste."')
-obj('morador', 'feirante_beto', 160, 96, 'Beto, o leiloeiro', grupo='feirantes',
+obj('morador', 'feirante_beto', 160, 96, 'Beto, o leiloeiro', grupo='feirantes', emboscada=EMB_M, emboscada_aviso='O LEILÃO VIROU BRIGA!',
     texto='"Escondi um pote de cada cor primária: VERMELHO na loja de tintas, AZUL embaixo de uma barraca e o AMARELO na casa de leilões. Não conta pra ninguém!"')
 obj('morador', 'feirante_lia', 146, 62, 'Lia, a florista', grupo='feirantes',
     texto='"As Cópias Tortas pegam o seu golpe e devolvem. Quando elas brilharem rosa, espere o golpe passar... ou bata mais forte e acabe logo."')
@@ -1107,7 +1107,7 @@ ATO = {
     'nome_curto': 'Ilha do Rascunho — Ato 1',
     'descricao': 'A Ilha das Mil Cores perdeu a cor: o porto, a vila, o bosque, o mercado e as oficinas viraram rascunho nas mãos do Clone do Prompt Supremo. Devolva as cores até o Ateliê Central.',
     'objetivo': 'Devolva as cores da ilha: siga os objetivos até o Ateliê Central.',
-    'chefe': '',
+    'chefe': 'curador',  # mapa do mundo e menu mostram o guardião do ato (antes: "em breve")
     'guardiao': 'O Curador',
     'dificuldade': 1.3,  # Ilha 1 = 1.0: monstros com +30% de vida e +18% de dano
     'vida_chefes': 1.8,

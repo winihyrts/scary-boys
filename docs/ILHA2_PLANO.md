@@ -27,7 +27,7 @@
 - [x] 4. Sons de cada ação dos monstros (passo, golpe, especial, dano, morte)
 - [x] 5. Gráficos mais reais (céu HDRI, luz, sombras, névoa, brilho, cor) — sem SSAO (o modo de vídeo do jogo não tem); usei céu procedural, névoa baixa, brilho, cor, sombra de quina e água com reflexo
 - [x] 6. Agentes 1–4: mapa · monstros/dificuldade · caça de bugs (corrijo na hora) · modelagem 3D
-- [ ] 7. Agente 5: confere se tudo foi aplicado → **publicar o Ato 1 pra você testar**
+- [x] 7. Agente 5: confere se tudo foi aplicado → **publicar o Ato 1 pra você testar**
 - [ ] 8. Ato 2: Fábrica de Cópias + 7 monstros + guardiã A Copiadora
 - [ ] 9. Ato 3: Museu do Supremo + 7 monstros + Clone do Prompt Supremo (3 fases)
 - [ ] 10. Agentes de novo na ilha inteira → publicar a Ilha 2 completa
