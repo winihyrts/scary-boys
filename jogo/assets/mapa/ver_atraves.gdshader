@@ -15,8 +15,15 @@ uniform float roughness_base = 0.92;
 uniform float vento = 1.0;
 
 varying vec3 v_world;
+varying vec3 v_loc; // posição dentro do bloco (0..tamanho em metros)
+varying vec3 v_tam;
+varying vec3 v_nl;
+uniform float quina = 0.18; // força do escurecido nas quinas (0 desliga)
 
 void vertex() {
+	v_tam = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	v_loc = (VERTEX + 0.5) * v_tam;
+	v_nl = abs(NORMAL);
 	float s = INSTANCE_CUSTOM.r;
 	if (s > 0.0) {
 		vec3 o = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -33,6 +40,17 @@ void vertex() {
 void fragment() {
 	ALBEDO = FRONT_FACING ? COLOR.rgb : COLOR.rgb * 0.55;
 	ROUGHNESS = roughness_base;
+	if (quina > 0.0) {
+		vec3 d = min(v_loc, v_tam - v_loc);           // distância até as bordas em cada eixo
+		d = mix(d, vec3(99.0), step(0.5, v_nl));       // ignora o eixo da face
+		float borda = min(d.x, min(d.y, d.z));
+		float largura = clamp(min(v_tam.x, min(v_tam.y, v_tam.z)) * 0.18, 0.02, 0.12);
+		float k = 1.0 - quina * (1.0 - smoothstep(0.0, largura, borda));
+		// faces de lado escurecem perto do pé do bloco (AO de contato barato)
+		float lado = 1.0 - v_nl.y;
+		k *= mix(1.0, mix(0.72, 1.0, smoothstep(0.0, 0.7, v_loc.y)), lado * step(0.3, v_tam.y));
+		ALBEDO *= k;
+	}
 	if (ativo > 0.5) {
 		vec3 heroi = alvo + vec3(0.0, 0.9, 0.0);
 		if (v_world.y > heroi.y - 0.1) {

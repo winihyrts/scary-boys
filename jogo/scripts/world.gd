@@ -273,12 +273,45 @@ func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = _env("fundo", Color("050c19"))
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = _env("luz", Color("96bad1"))
+	var luz: Color = _env("luz", Color("96bad1"))
+	var neb: Color = _env("neblina", Color(0.05, 0.04, 0.07))
+	# Céu procedural: a câmera de cima nunca vê o céu, mas ele ilumina (topo claro, base escura) e reflete na água
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = luz.darkened(0.25)
+	sky_mat.sky_horizon_color = luz.lerp(neb, 0.35).lightened(0.1)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color.darkened(0.35)
+	sky_mat.ground_bottom_color = luz.darkened(0.8)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_64 # reflexo borrado basta (e custa quase nada)
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL # tween de cor (arena tingida) não trava o quadro
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_color = luz
+	env.ambient_light_sky_contribution = 0.6 # 60% céu (direcional), 40% a cor do capítulo
 	env.ambient_light_energy = _env("luz_forca", 0.55) * CLIMA_LUZ
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
-	env.fog_light_color = _env("neblina", Color(0.05, 0.04, 0.07))
-	env.fog_density = _env("neblina_densidade", 0.008) * CLIMA_NEBLINA
+	env.fog_light_color = neb
+	env.fog_density = _env("neblina_densidade", 0.008) * CLIMA_NEBLINA * 0.75
+	env.fog_height = 0.4          # neblina baixa: mais grossa no mar, vales e pé das paredes
+	env.fog_height_density = 0.12
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.2 # o AgX tira cor; devolve um pouco
+	var g := Gradient.new() # leve "color grading": sombra puxando pro azul, luz pro quente
+	g.set_color(0, Color(0.015, 0.03, 0.05))
+	g.set_color(1, Color(1.0, 0.97, 0.92))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	env.adjustment_color_correction = gt
+	env.glow_intensity = 0.4
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.1 # só o que brilha de verdade (emissão, chamas, brilho da água)
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	for i in 7:
+		env.set_glow_level(i, [0.0, 1.0, 1.0, 0.6, 0.3, 0.0, 0.0][i])
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_env_res = env
@@ -289,8 +322,26 @@ func _build_environment() -> void:
 	sun.light_energy = _env("sol_forca", 0.79) * CLIMA_LUZ
 	sun.light_color = _env("sol", Color(0.75, 0.75, 0.95))
 	sun.shadow_enabled = true
+	sun.directional_shadow_split_1 = 0.4
+	sun.shadow_blur = 1.5
 	add_child(sun)
 	_sun = sun
+	add_to_group("mundo")
+	aplicar_qualidade()
+
+## Qualidade gráfica (Configurações > Vídeo): 0 = baixo, 1 = médio, 2 = alto. Dá pra chamar no meio da partida.
+func aplicar_qualidade() -> void:
+	if _env_res == null or _sun == null:
+		return
+	var q: int = Data.qualidade_grafica
+	_env_res.glow_enabled = q >= 1
+	_env_res.adjustment_enabled = q >= 1
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun.directional_shadow_max_distance = 45.0 if q == 0 else 70.0 # era 100 (padrão): sombra mais nítida e menos blocos no passe
+	_sun.directional_shadow_blend_splits = q >= 2
+	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+	if terreno_node and terreno_node.material:
+		terreno_node.material.set_shader_parameter("quina", 0.0 if q == 0 else 0.18)
 
 ## Fase final do Clone do Devorador: a arena fica avermelhada e roxa (e volta ao normal quando ele cai).
 var _tinta_orig := {}

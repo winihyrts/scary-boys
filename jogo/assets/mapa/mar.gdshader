@@ -8,6 +8,8 @@ uniform sampler2D costa : filter_linear, repeat_disable; // distância até a te
 uniform vec2 mapa_tam = vec2(428.0, 352.0); // tamanho do mapa em metros
 uniform float lago = 0.0; // 1 = lago/riacho (sem espuma de praia)
 uniform float altura_onda = 0.07;
+uniform vec3 cor_ceu = vec3(0.55, 0.75, 0.85); // reflexo do céu nas bordas (fresnel)
+uniform float brilho = 1.0; // brilhinhos do sol na água (0 desliga)
 
 varying vec3 v_world;
 
@@ -46,9 +48,20 @@ void fragment() {
 	col += vec3(0.07, 0.09, 0.09) * smoothstep(0.75, 1.0, b);
 	float espuma = clamp(max(faixa * 0.85, beira) * (1.0 - lago), 0.0, 1.0);
 	col = mix(col, vec3(0.92, 0.97, 0.98), espuma);
+	vec3 nw = normalize(vec3(cos(w.x * 0.35 + t * 1.3) * 0.12 + b * 0.04, 1.0, cos(w.z * 0.28 - t * 1.1) * 0.1));
+	// micro-ondas: duas camadas de seno cruzadas, baratas, quebram a superfície lisa
+	vec2 m = w.xz * 2.3;
+	nw.xz += vec2(sin(m.x + t * 2.7 + sin(m.y * 0.7)), sin(m.y * 1.1 - t * 2.3 + sin(m.x * 0.6))) * 0.06 * (1.0 - espuma);
+	nw = normalize(nw);
+	vec3 n_view = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	float fres = pow(1.0 - clamp(dot(n_view, VIEW), 0.0, 1.0), 4.0);
+	col = mix(col, cor_ceu, fres * 0.6 * (1.0 - espuma));
+	// brilho do sol "falso" vindo do alto da tela (a câmera olha de cima, o sol de verdade não reflete nela)
+	vec3 sol_v = normalize((VIEW_MATRIX * vec4(normalize(vec3(0.2, 0.55, -1.0)), 0.0)).xyz);
+	float glint = pow(max(dot(reflect(-VIEW, n_view), sol_v), 0.0), 90.0) * brilho * (1.0 - espuma);
+	EMISSION = vec3(1.0, 0.95, 0.85) * glint * 1.5;
 	ALBEDO = col;
 	ROUGHNESS = mix(0.14, 0.6, espuma);
 	METALLIC = 0.1;
-	vec3 nw = normalize(vec3(cos(w.x * 0.35 + t * 1.3) * 0.12 + b * 0.04, 1.0, cos(w.z * 0.28 - t * 1.1) * 0.1));
-	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	NORMAL = n_view;
 }

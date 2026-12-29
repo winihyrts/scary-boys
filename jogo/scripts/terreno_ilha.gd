@@ -370,6 +370,7 @@ func _flush() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://assets/mapa/ver_atraves.gdshader")
 	mat.set_shader_parameter("ativo", 1.0 if ver_atraves else 0.0)
+	mat.set_shader_parameter("quina", 0.0 if Data.qualidade_grafica == 0 else 0.18)
 	material = mat
 	cube.material = mat
 	if OS.get_environment("DUMP_CAIXAS") != "":

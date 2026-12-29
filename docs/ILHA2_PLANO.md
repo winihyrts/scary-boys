@@ -21,11 +21,11 @@
    5. confere se tudo foi aplicado.
 
 ## Ordem (checklist — vou marcando)
-- [ ] 1. Ato 1: mapa detalhado da Vila Desbotada (registros espalhados, mais emboscadas)
-- [ ] 2. Ato 1: 7 monstros + guardião O Curador (mecânica única de cada um) — **em andamento**
-- [ ] 3. Modelos 3D dos 7 monstros e do Curador
-- [ ] 4. Sons de cada ação dos monstros (passo, golpe, especial, dano, morte)
-- [ ] 5. Gráficos mais reais (céu HDRI, luz, sombras, névoa, brilho, cor)
+- [x] 1. Ato 1: mapa detalhado da Vila Desbotada (registros espalhados, mais emboscadas)
+- [x] 2. Ato 1: 7 monstros + guardião O Curador (mecânica única de cada um)
+- [x] 3. Modelos 3D dos 7 monstros e do Curador
+- [x] 4. Sons de cada ação dos monstros (passo, golpe, especial, dano, morte)
+- [x] 5. Gráficos mais reais (céu HDRI, luz, sombras, névoa, brilho, cor) — sem SSAO (o modo de vídeo do jogo não tem); usei céu procedural, névoa baixa, brilho, cor, sombra de quina e água com reflexo
 - [ ] 6. Agentes 1–4: mapa · monstros/dificuldade · caça de bugs (corrijo na hora) · modelagem 3D
 - [ ] 7. Agente 5: confere se tudo foi aplicado → **publicar o Ato 1 pra você testar**
 - [ ] 8. Ato 2: Fábrica de Cópias + 7 monstros + guardiã A Copiadora

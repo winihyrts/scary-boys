@@ -1569,6 +1569,7 @@ func _show_section(section: String) -> void:
 			var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 			_toggle("Tela cheia", full, func(on: bool):
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED), "")
+			_qualidade_row()
 		"jogo":
 			_settings_body.add_child(_label("JOGO", 18, ACCENT, true))
 			_toggle("Guia do tutorial", Data.tutorial, func(on: bool):
@@ -1679,6 +1680,24 @@ func _input(event: InputEvent) -> void:
 		_show_section("controles")
 
 ## Formato do minimapa do mapa aberto: quadrado ou redondo.
+func _qualidade_row() -> void:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 10)
+	var l := _label("Qualidade gráfica", 17, CREAM)
+	l.custom_minimum_size.x = 200
+	r.add_child(l)
+	for op in [["Baixa", 0], ["Média", 1], ["Alta", 2]]:
+		var on: bool = Data.qualidade_grafica == op[1]
+		var b := _button(("● " if on else "○ ") + str(op[0]), func():
+			Data.qualidade_grafica = op[1]
+			Data.save_config()
+			get_tree().call_group("mundo", "aplicar_qualidade")
+			Som.play("clique")
+			_show_section("video"), on, 15)
+		r.add_child(b)
+	_settings_body.add_child(r)
+	_settings_body.add_child(_label("Baixa: sem brilho, sombra simples, sem antisserrilhado. Alta: sombras em 2 faixas suaves e MSAA 4x.", 13, DIM))
+
 func _minimap_row() -> void:
 	var r := HBoxContainer.new()
 	r.name = "FormatoMinimapa"
